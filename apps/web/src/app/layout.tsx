@@ -1,0 +1,21 @@
+import type { Metadata, Viewport } from "next";
+import { Barlow, Barlow_Condensed } from "next/font/google";
+import "./globals.css";
+
+const body = Barlow({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-body" });
+const head = Barlow_Condensed({ subsets: ["latin"], weight: ["600", "700"], variable: "--font-head" });
+
+export const metadata: Metadata = {
+  title: "Snowcast · Snowmaking forecast",
+  description: "Is it cold enough to make snow? Live wet-bulb conditions, a 7-day snowmaking forecast and last year's snowmaking days for any town.",
+};
+
+export const viewport: Viewport = { themeColor: "#08172e", colorScheme: "dark" };
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  return (
+    <html lang="en" className={`${body.variable} ${head.variable}`}>
+      <body>{children}</body>
+    </html>
+  );
+}

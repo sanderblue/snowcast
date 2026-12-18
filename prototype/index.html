@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Snowmaking forecast</title>
+<meta name="claude:search" content="A snowmaking weather forecast for backyard snow guns. Pick a place to see whether it is cold enough to make snow right now, an hour-by-hour wet-bulb chart for the next seven days with the snowmaking windows marked, a calculator for your own thermometer readings, and a month-by-month map of last year's snowmaking days. Dark winter-night design with an illustrated snow gun.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#08172e;--panel:#0f2443;--line:#24456f;--ink:#eef5ff;--mute:#9db2d1;--q0:#ffffff;--q1:#8fd6ff;--q2:#5c8fdc;--q3:#ff6f61;--hd:"Barlow Condensed","Arial Narrow",sans-serif}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:auto}
+h1,h2,.big{font-family:var(--hd);font-weight:700;line-height:1.05;margin:0}
+h1{font-size:clamp(40px,6vw,64px)}
+h2{font-size:clamp(30px,4vw,44px)}
+p{margin:.4em 0;max-width:68ch}
+.mute{color:var(--mute)}
+small,.sm{font-size:14px}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:transparent;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--q1);outline-offset:2px}
+input{font-size:16px;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:var(--panel)}
+
+/* top bar */
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding-block:16px;border-bottom:1px solid var(--line)}
+.brand{font:700 26px/1 var(--hd);margin-right:auto;display:flex;gap:10px;align-items:center}
+.brand svg{width:28px;height:28px}
+.locs,.units{display:flex;flex-wrap:wrap;gap:8px}
+form{display:flex;gap:8px}
+form input{width:13em}
+#msg{flex-basis:100%;margin:0;color:var(--mute);font-size:14px}
+#msg:empty{display:none}
+
+/* hero */
+.hero{background:linear-gradient(#0b2a52,var(--bg));}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(20px,4vw,56px);align-items:center}
+.lead{font-size:clamp(18px,2vw,22px);margin-top:12px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:28px 0 0;padding:0}
+.stats div{border-top:1px solid var(--line);padding-top:8px}
+.stats dt{font-size:14px;color:var(--mute)}
+.stats dd{margin:0;font:600 28px/1.1 var(--hd)}
+.stats .wb dd{font-size:44px}
+.scene{width:100%;height:auto;display:block}
+@media(max-width:680px){.hero .wrap{grid-template-columns:1fr}.scene{max-width:400px;margin:auto}}
+@media(max-width:480px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* gauge */
+.gauge{margin-top:28px}
+.track{position:relative;display:grid;grid-template-columns:repeat(4,1fr);height:40px;border-radius:20px;overflow:hidden}
+.track span{display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;color:var(--bg);white-space:nowrap;overflow:hidden}
+.ticks{position:relative;height:20px;font-size:13px;color:var(--mute)}
+.ticks span{position:absolute;transform:translateX(-50%);top:4px}
+.pin{position:absolute;top:-6px;bottom:-6px;width:6px;margin-left:-3px;border-radius:3px;background:var(--ink);box-shadow:0 0 0 3px var(--bg)}
+.track-w{position:relative}
+
+/* chart */
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;align-items:end;margin-bottom:16px}
+#read{font-weight:500;min-height:1.6em;margin:0}
+#chart{width:100%;height:300px;display:block;touch-action:pan-y}
+#chart text{fill:var(--mute);font-size:13px;font-family:Barlow,sans-serif}
+.wins{margin-top:8px;display:grid;gap:10px}
+.win{padding-left:40px;padding-right:8px}
+.win p{margin:0 0 4px;font-size:15px}
+.win b{font-weight:600}
+.win i{font-style:normal;font-size:13px;font-weight:600;background:var(--ink);color:var(--bg);border-radius:10px;padding:1px 8px;margin-left:6px}
+.lane{position:relative;height:12px;background:var(--panel);border-radius:6px}
+.lane div{position:absolute;top:0;bottom:0;border-radius:6px}
+
+/* calc + about */
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,5vw,72px);border-top:1px solid var(--line)}
+@media(max-width:820px){.two{grid-template-columns:1fr}}
+.fields{display:flex;flex-wrap:wrap;gap:16px;margin-top:16px}
+.fields label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.fields input{width:8em}
+.out{display:flex;align-items:baseline;gap:14px;margin-top:20px;flex-wrap:wrap}
+.out .big{font-size:64px}
+ol.zones{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:10px}
+ol.zones li{display:grid;grid-template-columns:16px 7.5em minmax(0,1fr);gap:12px;align-items:baseline}
+ol.zones li:before{content:"";width:16px;height:16px;border-radius:50%;background:var(--c);align-self:center}
+
+/* past year */
+.past{background:var(--panel)}
+.months{display:grid;gap:6px;margin-top:20px}
+.mo{display:grid;grid-template-columns:4.2em minmax(0,1fr) 4.5em;gap:10px;align-items:center;font-size:14px}
+.mo .cells{display:grid;grid-template-columns:repeat(31,minmax(0,1fr));gap:2px}
+.mo .cells span{aspect-ratio:1;border-radius:2px;background:#183460;max-height:22px}
+.mo .cells span.x{background:transparent}
+.mo b{font-weight:600;text-align:right}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mute);margin-top:12px}
+.key span:before{content:"";display:inline-block;width:12px;height:12px;border-radius:2px;background:var(--c);margin-right:6px;vertical-align:-1px}
+footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
+footer a{color:var(--q1)}
+
+@keyframes fall{to{transform:translate(var(--dx),var(--dy));opacity:0}}
+.flake{animation:fall var(--t) linear infinite;animation-delay:var(--d)}
+@media(prefers-reduced-motion:reduce){.flake{animation:none}}
+</style>
+</head>
+<body>
+<header class="band top" style="padding-block:14px">
+  <div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9 4l3 2 3-2M9 20l3-2 3 2"/></svg>Snowcast</div>
+  <div class="locs" id="locs" role="group" aria-label="Location"></div>
+  <form id="find" role="search"><input id="q" type="search" placeholder="Search a town" aria-label="Search a town"><button>Go</button></form>
+  <div class="units" role="group" aria-label="Units"><button id="uF" aria-pressed="true">°F</button><button id="uC" aria-pressed="false">°C</button></div>
+  <p id="msg" role="status"></p>
+</header>
+
+<main>
+<section class="band hero">
+  <div class="wrap">
+    <div>
+      <p class="mute" id="where">Minnetonka, MN</p>
+      <h1 id="head">Checking the air…</h1>
+      <p class="lead" id="sub"></p>
+      <div class="gauge" id="gauge"></div>
+      <dl class="stats" id="stats"></dl>
+    </div>
+    <svg class="scene" id="scene" viewBox="0 0 420 320" role="img" aria-label="A snow gun on a stand"></svg>
+  </div>
+</section>
+
+<section class="band" id="week">
+  <div class="wrap">
+    <div class="head">
+      <div><h2 id="wkh">Next 7 days</h2><p class="mute" id="wks"></p></div>
+      <p id="read" aria-live="polite"></p>
+    </div>
+    <svg id="chart" aria-label="Hourly wet-bulb temperature for the next 7 days"></svg>
+    <div class="wins" id="wins"></div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap two" style="padding-top:clamp(28px,4vw,56px)">
+    <div>
+      <h2>Check your own thermometer</h2>
+      <p class="mute">Forecasts come from a grid point near you. A reading taken in your yard is better: enter it here.</p>
+      <div class="fields">
+        <label for="ct"><span>Air temperature (<span class="u">°F</span>)</span><input id="ct" type="number" inputmode="decimal" step="1" value="26"></label>
+        <label for="ch">Humidity (%)<input id="ch" type="number" inputmode="numeric" min="1" max="100" step="1" value="70"></label>
+      </div>
+      <div class="out"><span class="big" id="cw">22°</span><span id="cq"></span></div>
+      <div class="gauge" id="cg"></div>
+    </div>
+    <div>
+      <h2>Why wet bulb, not temperature</h2>
+      <p>Snow guns spray water into the air. As droplets fall, some evaporate, which cools the rest until they freeze. Dry air evaporates more, so <b>30°F at 40% humidity makes snow, while 30°F at 90% doesn't</b>. Wet-bulb temperature folds both numbers into one: the temperature a droplet actually reaches.</p>
+      <ol class="zones" id="zones"></ol>
+    </div>
+  </div>
+</section>
+
+<section class="band past">
+  <div class="wrap">
+    <h2 id="ph">Last 12 months</h2>
+    <p class="mute" id="ps"></p>
+    <div class="key"><span style="--c:#183460">None</span><span style="--c:#2c5288">1–3 hours, too short</span><span style="--c:var(--q2)">4–9 hours</span><span style="--c:var(--q1)">10–15 hours</span><span style="--c:var(--q0)">16+ hours</span></div>
+    <div class="months" id="months"></div>
+  </div>
+</section>
+</main>
+
+<footer class="band">
+  <div class="wrap">
+    <p id="src"></p>
+    <p>Weather from <a href="https://open-meteo.com/">Open-Meteo</a>. Wet bulb is calculated from temperature and relative humidity (Stull, 2011), within about 1°F for normal winter air.</p>
+  </div>
+</footer>
+
+<script type="application/json" id="data">[{"name":"Minnetonka, MN","lat":44.9133,"lon":-93.5033,"tz":"America/Chicago","now":{"time":"2026-12-17T15:45","t":0.8,"rh":75,"code":3,"wind":9.0},"hourly":{"start":"2026-12-17T00:00","t":[-0.9,-0.6,-0.2,0.7,0.7,0.4,0.3,0.4,0.3,1.0,0.9,1.1,1.5,1.5,1.2,1.2,0.7,-0.0,-0.6,-0.8,-1.0,-1.3,-1.7,-2.5,-3.5,-4.6,-5.2,-6.0,-6.8,-7.6,-8.0,-7.8,-6.9,-6.2,-5.7,-5.2,-4.4,-3.4,-2.8,-2.7,-2.9,-3.7,-4.2,-4.4,-4.3,-4.2,-3.6,-2.6,-1.6,-0.9,-0.5,-0.4,0.2,0.4,0.6,0.9,1.4,2.0,2.7,3.4,3.8,3.7,4.0,3.9,3.1,1.4,0.7,0.3,-0.5,-1.1,-1.4,-1.6,-1.4,-1.5,-1.6,-0.9,-0.6,-0.9,-0.2,-0.4,-0.3,0.5,1.6,2.3,2.6,2.6,2.7,2.6,1.6,1.0,1.0,0.8,0.7,0.6,0.1,-0.4,-0.8,-1.0,-1.0,-1.0,-1.1,-1.2,-1.2,-1.2,-1.2,-0.8,-0.2,0.5,1.2,1.7,2.0,2.1,2.0,2.0,2.0,1.9,2.2,2.4,2.8,3.1,3.2,3.2,3.2,3.4,3.6,4.2,3.9,3.7,3.4,3.4,4.1,5.0,5.7,5.9,5.8,5.7,5.6,5.6,5.7,6.2,6.9,7.5,7.7,7.8,8.0,8.7,9.6,9.7,8.4,6.2,4.0,2.1,0.3,-1.1,-1.9,-2.3,-2.6,-2.9,-3.2,-3.5,-3.9,-4.4,-4.8,-5.2,-5.4,-5.7,-5.9,-6.0],"rh":[91,93,94,94,79,79,78,79,80,80,84,79,79,77,76,76,75,72,75,73,69,69,68,67,70,72,77,78,81,84,85,81,73,74,73,72,69,66,64,64,68,74,79,83,88,88,87,85,82,81,81,83,81,80,80,79,78,77,75,72,71,72,70,69,72,78,79,79,81,82,83,83,82,82,84,82,81,82,79,80,80,75,71,72,75,79,80,82,87,87,84,85,86,87,89,88,87,87,86,85,85,85,84,83,82,80,77,74,72,72,72,72,74,75,77,82,85,92,93,95,96,98,99,99,100,98,99,99,98,98,98,99,99,99,99,99,98,98,97,97,97,97,97,98,98,97,96,95,95,96,95,90,83,76,71,66,63,62,62,62,62,61,61,61,60,60,60,61],"code":[3,1,2,3,1,3,3,1,3,3,3,2,3,3,3,3,3,3,3,3,3,1,3,2,1,0,0,0,0,0,3,3,3,3,3,3,2,1,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,0,1,2,3,3,3,3,0,0,0,0,0,1,3,3,3,3,3,3,3,3,3,3,3,3,1,3,3,3,3,3,0,3,3,3,3,3,3,3,1,1,3,3,0,1,1,1,3,3,3,3,3,3,3,3,3,3,3,3,51,51,51,51,51,51,3,3,3,3,3,3,3,3,3,3,51,51,51,3,3,3,51,51,51,51,51,51,53,53,53,51,51,51,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3],"wind":[3.1,3.8,4.6,7.4,9.1,7.8,7.8,7.9,6.4,4.6,5.2,9.7,8.2,8.8,8.2,8.9,9.1,8.4,9.1,9.3,8.5,9.2,7.9,7.7,6.9,4.1,5.8,6.1,5.4,1.1,2.9,3.5,1.8,1.8,1.4,1.5,1.1,2.0,2.7,6.5,5.8,4.1,4.9,6.2,7.7,8.5,10.6,11.8,12.3,13.7,13.6,12.5,12.7,10.3,9.7,10.3,11.0,12.4,11.7,12.0,12.1,11.9,11.4,10.7,9.0,7.9,7.4,6.9,5.6,4.8,4.7,4.1,4.3,4.7,3.3,5.0,5.0,4.7,6.0,5.8,6.9,8.5,8.5,8.3,8.8,7.7,6.9,6.1,5.6,6.3,6.1,6.2,5.6,7.5,5.8,5.3,4.7,3.6,3.6,4.8,5.0,5.2,6.5,7.6,8.0,9.0,9.7,10.0,10.6,11.5,12.5,13.3,13.8,13.7,14.0,13.3,12.8,12.4,11.8,11.1,9.8,8.1,7.6,5.8,4.7,5.1,4.9,5.2,5.0,4.7,3.9,3.1,2.5,2.6,3.4,4.0,4.3,4.0,4.2,5.0,6.5,7.8,7.5,6.8,6.9,9.5,12.8,13.6,10.5,9.9,13.5,14.9,14.6,14.4,14.6,15.0,15.1,14.8,14.1,13.6,13.2,13.2,13.0,12.4,11.8,11.5,11.5,11.4]},"past":{"start":"2025-12-17","hours":[8,14,24,24,24,3,24,11,10,0,0,12,24,16,14,24,24,24,21,13,4,13,9,18,23,24,11,1,24,22,18,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,12,12,24,24,11,13,20,10,4,9,4,0,0,9,13,24,24,24,24,20,24,15,12,24,24,11,0,0,0,0,9,0,0,0,18,10,17,24,24,24,24,11,5,0,0,2,10,0,0,2,24,11,0,0,1,8,0,0,1,3,13,12,0,0,2,0,0,0,0,0,0,0,10,2,8,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,12,10,9,0,0,0,0,0,0,3,24,24,18,19,11,0,0,6,0,0,0,0,0,1,10,4,0,2,3]}},{"name":"Bristol, CT","lat":41.6718,"lon":-72.9493,"tz":"America/New_York","now":{"time":"2026-12-17T16:45","t":3.0,"rh":73,"code":0,"wind":4.1},"hourly":{"start":"2026-12-17T00:00","t":[0.9,0.9,0.9,0.7,0.4,0.3,-0.1,-0.3,-0.2,1.1,2.2,3.6,4.5,5.3,5.7,5.5,4.2,2.7,1.8,1.2,1.1,1.2,0.9,0.7,0.8,0.7,0.6,0.5,0.5,0.4,0.4,0.3,0.4,2.3,3.4,4.4,5.2,5.8,6.0,5.6,4.2,3.6,3.6,3.7,3.6,2.7,2.0,1.4,0.8,0.6,0.6,0.4,0.3,0.3,0.2,0.2,0.4,1.6,2.0,2.5,2.8,3.2,3.2,2.7,1.2,-0.2,-0.5,-0.9,-1.2,-1.3,-1.5,-1.7,-1.6,-1.3,-1.7,-1.9,-1.9,-1.8,-1.9,-1.7,-0.6,0.4,2.1,3.5,4.6,5.2,5.7,5.6,3.8,1.4,0.8,2.0,1.7,0.8,0.3,0.3,0.1,0.4,0.2,0.2,0.4,0.8,1.3,1.5,2.1,3.5,5.0,6.1,7.2,7.7,7.7,6.9,6.4,4.3,3.1,1.8,2.6,1.5,0.9,0.7,0.7,0.8,0.4,0.2,0.2,0.5,0.4,-0.1,1.0,2.7,4.2,5.4,6.4,6.8,6.1,4.9,3.7,2.8,1.9,1.4,1.4,1.6,1.9,2.0,2.2,2.6,3.2,4.0,4.7,4.9,4.9,5.2,5.9,6.8,7.5,7.8,7.9,8.0,8.1,8.2,8.2,8.0,7.8,7.6,7.4,7.3,7.2,7.4],"rh":[58,61,63,63,64,63,65,71,69,62,60,57,53,51,54,62,72,73,71,76,77,78,76,74,73,75,77,79,79,76,75,76,78,77,74,71,68,66,66,69,76,79,80,82,84,88,87,83,81,80,78,76,77,75,77,76,76,69,59,58,55,53,51,52,61,66,67,69,69,68,68,69,68,66,68,69,69,69,70,69,63,62,63,62,59,58,58,60,69,82,86,80,83,88,89,88,88,85,85,85,85,86,86,87,85,78,73,70,68,68,69,71,69,78,79,84,81,86,89,90,89,89,89,86,83,81,81,82,74,62,53,47,42,41,45,53,60,66,71,75,78,81,84,87,90,93,94,95,96,97,97,98,99,99,99,99,98,97,96,95,94,93,91,91,92,94,96,97],"code":[0,0,0,0,0,0,0,0,0,3,0,0,0,0,0,0,0,0,0,0,3,3,3,3,2,2,2,3,3,0,0,0,1,0,0,0,0,0,0,0,1,3,3,3,3,51,0,0,0,0,0,0,0,0,0,2,1,0,0,1,3,3,2,2,0,0,0,0,0,0,0,2,3,3,1,0,0,2,1,3,3,3,0,0,0,0,0,0,0,0,0,3,3,1,0,0,2,3,3,2,3,2,3,3,3,3,3,3,3,0,0,3,3,3,2,2,3,3,0,0,1,1,1,3,2,3,3,2,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,2,3,3,3,3,3,3,3,3,51,51,51,51,51,51,3,3,3,3,3,3,3,3,3,3],"wind":[13.5,10.6,13.1,4.1,8.4,7.3,2.2,2.0,4.0,6.3,7.7,7.1,6.0,1.8,2.1,2.9,3.6,4.7,6.6,4.8,5.1,5.7,5.9,4.9,4.2,4.4,3.5,3.1,3.4,2.9,2.0,3.1,2.8,4.5,6.0,5.8,6.5,6.8,6.3,6.2,5.2,7.0,7.8,7.8,5.6,8.1,6.0,6.9,7.2,7.9,8.4,7.7,6.8,5.4,4.5,4.3,4.5,5.7,8.7,8.7,6.9,6.6,6.1,5.7,4.3,3.6,3.2,3.6,2.8,2.2,2.8,2.1,2.7,1.1,2.1,2.8,2.7,2.9,3.5,3.7,6.2,7.6,8.8,9.4,9.9,10.8,9.0,8.1,6.4,4.3,4.2,5.7,5.4,4.4,4.2,4.3,4.6,3.9,3.6,3.2,5.9,6.2,7.0,9.7,10.0,10.2,11.3,11.4,10.3,10.7,11.0,10.6,9.9,8.0,6.5,4.9,3.0,2.9,3.1,3.0,3.7,4.7,4.9,4.4,4.3,3.8,2.9,1.9,1.4,1.3,0.8,0.8,2.5,3.8,4.3,4.1,3.9,3.5,2.6,2.1,2.1,2.5,2.5,1.8,0.8,0.7,1.1,1.3,1.6,1.9,1.9,1.5,0.0,2.0,3.5,3.8,3.5,3.0,2.6,2.1,1.4,1.2,1.9,2.4,2.2,2.4,2.6,3.0]},"past":{"start":"2025-12-17","hours":[11,6,2,17,9,22,5,7,16,24,24,20,3,24,24,24,24,24,24,21,2,0,0,4,0,3,16,9,0,7,24,14,8,21,24,20,4,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,9,24,24,15,17,19,8,0,6,0,0,2,23,24,8,8,17,8,19,24,17,0,4,0,0,0,0,0,0,3,10,3,8,0,9,24,10,0,0,0,0,8,3,0,4,18,9,0,0,0,0,0,0,0,0,5,10,2,0,0,0,0,0,0,0,0,0,0,2,7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,10,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0]}},{"name":"Denver, CO","lat":39.7392,"lon":-104.9903,"tz":"America/Denver","now":{"time":"2026-12-17T14:45","t":11.2,"rh":11,"code":3,"wind":9.5},"hourly":{"start":"2026-12-17T00:00","t":[-5.6,-5.1,-4.8,-4.7,-5.7,-5.6,-5.5,-5.2,-4.4,-2.3,6.3,9.6,12.1,10.8,10.8,11.0,8.5,5.6,3.8,2.4,1.1,0.0,-1.4,-2.8,-2.9,-3.3,-3.3,-3.7,-4.2,-4.2,-4.0,-4.5,-3.8,-0.8,2.8,5.6,8.5,10.5,11.3,11.3,9.8,6.3,4.4,3.9,3.0,3.1,3.7,4.9,7.1,4.6,2.8,2.3,3.4,4.9,5.4,6.6,7.4,8.4,10.3,11.2,12.2,13.6,13.7,13.3,12.3,10.5,9.2,8.6,8.0,7.3,7.1,7.0,6.6,6.2,6.0,5.6,5.3,5.1,5.0,4.8,5.2,6.3,8.0,10.2,11.9,12.9,13.3,12.7,11.3,10.0,9.4,8.7,8.2,7.6,7.1,6.9,6.6,6.3,6.0,5.7,5.6,5.5,5.4,5.3,5.6,7.0,9.1,11.0,13.9,14.6,14.3,13.3,12.1,11.0,10.3,9.9,8.8,7.0,6.5,6.2,5.9,3.6,1.5,1.3,0.6,-0.2,-1.3,-2.6,-3.7,-4.2,-4.4,-4.7,-5.0,-5.4,-5.9,-6.4,-6.9,-7.4,-7.7,-7.8,-7.9,-7.9,-7.8,-7.8,-8.0,-8.1,-8.3,-8.5,-8.6,-8.7,-8.9,-9.0,-9.0,-8.7,-8.1,-7.5,-6.8,-6.0,-5.7,-6.0,-6.8,-7.4,-7.9,-8.3,-8.6,-8.6,-8.5,-8.5],"rh":[55,53,52,43,48,43,45,46,48,53,23,24,18,19,15,10,13,19,25,42,43,39,37,37,35,34,35,36,42,42,40,39,38,33,26,19,15,14,14,15,16,20,23,24,30,31,32,38,33,40,48,51,47,41,38,33,32,33,31,31,30,27,27,28,30,38,44,44,42,42,40,38,38,37,35,35,34,34,34,34,32,29,26,23,21,21,21,24,28,32,34,36,36,35,34,34,34,34,34,34,34,34,35,35,33,30,25,22,17,17,18,21,22,24,23,23,27,34,35,37,41,45,43,38,33,34,44,59,72,79,82,85,86,86,86,87,87,85,79,71,64,60,58,56,55,55,55,55,56,56,55,53,52,52,53,53,50,45,42,42,44,45,46,47,47,47,46,46],"code":[0,0,0,0,0,0,0,1,3,3,0,0,0,1,3,3,3,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,1,3,0,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,1,0,0,1,3,3,3,3,3,3,3,3,3,3,3,3,3,1,3,3,0,0,0,0,0,0,0,0,0,0,2,3,0,0,3,71,71,71,73,73,73,85,85,85,85,85,85,51,51,51,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,1,1,0,0,0,0],"wind":[4.3,3.7,2.6,5.1,3.8,4.1,5.6,2.3,4.2,2.7,7.8,5.0,7.7,13.1,11.2,15.7,13.3,15.1,17.9,8.2,6.3,6.1,4.0,0.9,6.1,2.1,2.7,5.5,5.4,5.4,5.0,5.0,5.6,6.3,10.1,7.3,4.7,1.6,3.5,2.7,2.9,4.6,2.7,6.5,6.5,5.9,6.3,6.5,10.1,7.6,5.9,8.5,9.6,11.9,10.9,11.7,11.7,6.1,3.7,5.6,6.4,6.4,5.2,3.4,3.0,6.3,6.3,6.5,6.2,6.9,4.8,4.3,5.1,4.8,4.3,5.4,5.0,5.0,5.0,5.5,6.0,5.7,5.0,4.2,4.6,4.6,5.3,5.8,5.2,5.7,6.4,6.0,5.8,5.8,5.4,5.2,5.9,6.1,6.6,7.2,8.8,8.7,8.8,8.9,8.5,5.9,3.9,3.8,9.2,12.1,13.9,16.4,21.5,19.0,20.3,19.3,13.7,8.6,7.5,8.9,2.9,12.8,11.6,9.7,9.4,9.4,10.4,11.8,12.7,12.6,12.4,12.1,13.0,14.0,14.7,14.3,13.1,12.4,12.2,12.0,11.8,11.4,10.8,10.6,10.8,11.5,11.7,11.6,11.2,10.5,9.7,8.6,6.7,3.2,2.7,4.5,2.7,1.7,4.3,6.3,10.1,12.6,11.5,8.5,6.3,5.6,5.9,5.6]},"past":{"start":"2025-12-17","hours":[1,14,3,0,4,0,4,0,0,3,9,22,24,19,9,3,0,0,0,8,1,10,3,23,24,15,10,0,0,3,20,24,10,18,16,16,21,24,24,24,20,17,15,13,15,11,12,11,10,9,8,7,6,0,4,0,10,2,3,0,10,3,0,7,24,24,18,15,10,2,0,0,6,3,0,0,0,0,2,0,12,5,0,0,5,6,0,0,22,12,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,8,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,11,0,1,13,11,9,11,9,0,0,13,9,5,5,0,4,6,8,19,21,8,9,8]}},{"name":"Burlington, VT","lat":44.4759,"lon":-73.2121,"tz":"America/New_York","now":{"time":"2026-12-17T16:45","t":-0.4,"rh":68,"code":3,"wind":3.5},"hourly":{"start":"2026-12-17T00:00","t":[-1.5,-2.0,-2.0,-2.1,-2.2,-2.3,-2.1,-2.7,-2.9,-3.1,-2.4,-1.3,-0.1,0.7,1.3,1.1,-0.2,-0.4,-0.5,-0.5,-0.7,-0.7,-0.6,-0.6,-1.0,-1.5,-1.4,-0.9,-1.3,-1.8,-1.5,-1.6,-1.5,0.1,1.3,2.4,2.7,3.3,3.4,3.2,2.4,1.9,2.1,1.9,1.9,1.9,1.5,0.8,0.7,0.5,0.2,-0.0,-0.1,-0.4,-0.5,-0.6,-1.0,-1.1,-0.9,-0.7,-0.2,0.3,0.4,0.1,-0.6,-1.1,-1.3,-1.5,-1.5,-1.4,-1.4,-1.3,-1.3,-1.3,-1.2,-1.2,-1.2,-1.2,-0.9,-1.0,-1.5,-1.0,-0.4,0.3,0.8,1.4,1.7,0.7,-0.0,0.2,0.1,-0.1,0.1,-0.2,-0.5,-0.0,0.0,0.0,0.4,0.6,1.0,1.2,0.9,0.7,1.1,1.4,1.6,1.4,1.3,1.3,1.9,2.1,2.3,2.8,2.6,2.4,1.9,2.1,1.9,0.6,0.2,-0.3,-0.4,-0.6,-1.0,-1.5,-1.9,-2.1,-1.6,-0.9,-0.1,0.7,1.6,2.0,1.9,1.4,0.9,0.5,0.0,0.1,0.9,2.3,3.3,3.6,3.6,3.6,3.5,3.4,3.4,3.4,3.4,3.7,4.5,5.5,6.3,7.0,7.5,7.6,7.3,6.6,6.0,5.8,5.7,5.6,5.7,5.8,5.8,5.7],"rh":[64,66,64,65,67,69,66,63,66,72,70,64,60,56,52,57,67,69,74,76,75,74,69,69,69,69,69,71,70,73,75,77,81,84,80,76,75,75,77,78,80,81,82,85,88,90,69,68,67,68,69,69,69,68,69,70,70,70,70,65,61,56,54,56,64,69,73,75,74,72,71,69,69,68,68,70,72,74,69,67,73,76,74,66,63,63,68,86,95,92,93,95,94,94,93,89,86,86,87,88,86,86,94,98,97,91,90,96,97,99,97,91,83,77,79,78,78,68,69,71,73,71,70,71,73,76,78,80,76,70,65,61,58,57,61,69,74,76,75,73,68,62,58,59,63,67,71,75,78,81,83,85,85,85,85,85,85,86,87,89,91,92,93,93,93,92,92,92],"code":[1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1,3,3,3,0,3,3,3,3,3,3,3,3,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,73,51,3,3,3,3,1,3,3,3,3,3,3,3,3,45,51,3,71,71,73,53,51,3,3,3,51,51,85,3,3,0,2,0,0,0,0,0,1,1,1,1,2,2,3,3,3,3,3,3,3,3,3,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,51,51,51,51,51,51,3,3,3,3],"wind":[11.9,9.4,9.6,6.8,6.1,5.4,5.2,4.1,2.9,4.5,5.6,4.2,4.8,6.1,3.5,3.6,3.4,4.1,3.4,3.0,3.0,3.5,4.0,3.5,4.2,4.2,4.1,3.5,3.6,4.2,4.0,3.6,3.7,4.6,8.5,8.8,8.8,9.4,9.5,10.0,10.4,9.6,10.7,11.2,10.2,8.4,8.3,7.4,8.1,9.2,8.5,8.6,9.0,9.9,10.5,11.3,11.6,10.8,9.7,9.1,9.0,8.5,7.5,5.1,4.7,4.7,4.7,4.7,3.3,2.6,1.5,1.9,2.4,2.6,3.5,3.8,4.2,4.6,6.9,7.5,7.0,7.2,9.5,10.3,10.7,11.7,10.8,9.6,8.4,5.8,5.5,5.1,4.3,3.5,2.8,4.3,4.4,4.6,4.3,6.2,6.1,6.4,5.6,5.4,6.8,9.9,10.8,9.1,7.9,6.1,8.4,7.4,8.1,10.2,11.3,13.4,11.4,13.5,11.9,10.0,8.6,8.3,7.4,7.1,5.2,3.3,3.2,3.6,3.9,3.2,3.2,4.1,5.2,6.1,6.0,5.5,5.6,6.0,6.6,7.3,8.4,10.1,11.6,12.5,13.0,13.1,13.1,12.9,12.3,10.8,9.0,7.8,7.5,7.7,7.9,8.3,8.8,9.0,8.1,6.8,6.0,5.6,5.5,5.6,5.7,6.2,6.4,6.3]},"past":{"start":"2025-12-17","hours":[11,10,3,23,15,24,10,19,24,24,24,23,5,24,24,24,24,24,24,24,20,0,2,0,0,5,14,0,0,12,24,24,24,24,24,24,20,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,3,22,24,10,17,21,24,24,17,24,21,6,24,24,16,6,22,11,0,0,0,0,0,13,15,4,14,0,18,24,11,5,16,5,24,18,9,0,20,24,9,0,0,0,4,0,0,0,3,16,12,0,0,0,0,0,0,0,0,0,0,0,4,7,0,0,0,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,12,18,10,0,0,0,0,13,8,0,0,0,4,0,0,0,2,3]}}]</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+
+// wet bulb in °C from air °C and RH % (Stull 2011)
+const wbC = (t, rh) => t * Math.atan(0.151977 * Math.sqrt(rh + 8.313659)) + Math.atan(t + rh) - Math.atan(rh - 1.676331) + 0.00391838 * rh ** 1.5 * Math.atan(0.023101 * rh) - 4.686035;
+console.assert(Math.abs(wbC(20, 50) - 13.7) < 0.2, 'Stull wet bulb self-check');
+const toF = c => c * 9 / 5 + 32, toC = f => (f - 32) * 5 / 9;
+const LINE = toC(28), MIN = 4; // MIN: cold hours a day needs to count as a snowmaking day
+// quality zones by wet bulb °F; colours are --q0..--q3
+const Q = [
+  {n: 'Ideal', lo: 5, hi: 20, d: 'Dry, light powder. Best coverage per gallon.'},
+  {n: 'Good', lo: 20, hi: 24, d: 'Solid, packable snow.'},
+  {n: 'Marginal', lo: 24, hi: 28, d: 'Wet, heavy snow. Runs slow and can ice up.'},
+  {n: 'Too warm', lo: 28, hi: 45, d: 'Droplets land as water.'}
+];
+const qi = c => { const f = toF(c); return f <= 20 ? 0 : f <= 24 ? 1 : f <= 28 ? 2 : 3; };
+console.assert(qi(toC(28)) === 2 && qi(toC(28.5)) === 3 && qi(toC(10)) === 0, 'zone self-check');
+
+let unit = 'F', L = [], cur = 0;
+try { unit = localStorage.getItem('snow-unit') || 'F'; cur = +localStorage.getItem('snow-loc') || 0; } catch (e) {}
+const deg = c => Math.round(unit === 'F' ? toF(c) : c) + '°';
+const sky = code => code === 0 ? 'Clear' : code <= 2 ? 'Partly cloudy' : code === 3 ? 'Cloudy' : code <= 48 ? 'Fog' : code <= 57 ? 'Drizzle' : code <= 67 ? 'Rain' : code <= 77 ? 'Snow' : code <= 82 ? 'Showers' : code <= 86 ? 'Snow showers' : 'Storms';
+const parse = s => { const [d, t] = s.split('T'), [y, m, dd] = d.split('-'), [h, mi] = t.split(':'); return new Date(y, m - 1, dd, h, mi); };
+const hr = d => (d.getHours() % 12 || 12) + (d.getHours() < 12 ? ' AM' : ' PM');
+const dayN = d => d.toLocaleDateString('en-US', {weekday: 'long'});
+
+// turn the raw Open-Meteo shape into hours with wet bulb + quality
+function prep(raw) {
+  const s = parse(raw.hourly.start), at = parse(raw.now.time);
+  const h = raw.hourly.t.map((t, i) => { const rh = raw.hourly.rh[i], wb = wbC(t, rh); return {d: new Date(+s + i * 36e5), t, rh, wb, q: qi(wb), code: raw.hourly.code[i], wind: raw.hourly.wind[i]}; });
+  const i0 = Math.max(0, Math.min(h.length - 1, Math.floor((at - s) / 36e5)));
+  const wins = [];
+  for (let i = i0; i < h.length; i++) {
+    if (h[i].wb > LINE) continue;
+    let j = i, min = h[i].wb;
+    while (j < h.length && h[j].wb <= LINE) min = Math.min(min, h[j++].wb);
+    wins.push({a: i, b: j, n: j - i, min, q: qi(min)});
+    i = j;
+  }
+  return {...raw, h, i0, at, wins, nowWb: wbC(raw.now.t, raw.now.rh)};
+}
+
+function when(d, now) {
+  const days = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5);
+  if (days === 0) return (d.getHours() >= 17 ? 'tonight' : 'today') + ' around ' + hr(d);
+  if (days === 1) return (d.getHours() >= 17 ? 'tomorrow night' : 'tomorrow') + ' around ' + hr(d);
+  return dayN(d) + ' around ' + hr(d);
+}
+const span = (w, x, now) => { const a = x.h[w.a].d, b = new Date(+x.h[w.b - 1].d + 36e5); return (w.a === x.i0 ? 'Now' : dayN(a).slice(0, 3) + ' ' + hr(a)) + ' → ' + (w.b >= x.h.length ? 'beyond the forecast' : dayN(b).slice(0, 3) + ' ' + hr(b)); };
+
+function gauge(el, c) {
+  const f = toF(c), k = qi(c), z = Q[k];
+  const pos = Math.max(1, Math.min(99, (k + (Math.max(z.lo, Math.min(z.hi, f)) - z.lo) / (z.hi - z.lo)) * 25));
+  el.innerHTML = '<div class="track-w"><div class="track">' + Q.map((z, j) => '<span style="background:var(--q' + j + ')">' + z.n + '</span>').join('') +
+    '</div><div class="pin" style="left:' + pos + '%" title="' + deg(c) + '"></div></div><div class="ticks">' +
+    [20, 24, 28].map((f, j) => '<span style="left:' + (j + 1) * 25 + '%">' + deg(toC(f)) + '</span>').join('') + '</div>';
+}
+
+function hero(x) {
+  const q = qi(x.nowWb), w = x.wins[0], inW = w && w.a === x.i0, gap = (unit === 'F' ? toF(x.nowWb) - 28 : x.nowWb - LINE);
+  $('where').textContent = x.name + ' · ' + (x.live ? '' : 'Saved forecast, ' + x.at.toLocaleDateString('en-US', {month: 'short', day: 'numeric'}) + ', ') + x.at.toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'});
+  if (q < 3) {
+    $('head').textContent = 'Yes — make snow now';
+    $('sub').textContent = Q[q].n + ' conditions: ' + Q[q].d.split('.')[0].toLowerCase() + '. ' + (inW ? (w.b >= x.h.length ? 'The cold holds through the whole forecast.' : 'The cold holds until ' + when(new Date(+x.h[w.b - 1].d + 36e5), x.at).replace(' around ', ' at ') + ', about ' + Math.round((+x.h[w.b - 1].d + 36e5 - x.at) / 36e5) + ' hours from now.') : '');
+  } else if (w) {
+    $('head').textContent = 'Not yet — ' + Math.max(1, Math.round(gap)) + '° too warm';
+    $('sub').textContent = 'Snowmaking opens ' + when(x.h[w.a].d, x.at) + ' and holds for ' + w.n + ' hours, reaching ' + Q[w.q].n.toLowerCase() + ' conditions.';
+  } else {
+    $('head').textContent = 'No snowmaking this week';
+    $('sub').textContent = 'Wet bulb stays above ' + deg(LINE) + ' for the next 7 days. Keep the guns drained.';
+  }
+  gauge($('gauge'), x.nowWb);
+  $('stats').innerHTML = [['Wet bulb', deg(x.nowWb), 'wb'], ['Air', deg(x.now.t)], ['Humidity', Math.round(x.now.rh) + '%'], ['Wind', Math.round(x.now.wind) + ' mph']]
+    .map(([a, b, c]) => '<div class="' + (c || '') + '"><dt>' + a + '</dt><dd>' + esc(b) + '</dd></div>').join('');
+  scene(q);
+}
+
+// snow gun illustration; flake count follows quality
+function scene(q) {
+  let s = 7, r = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+  const n = [120, 90, 55, 0][q], flakes = Array.from({length: n}, () => {
+    const t = r(), a = -0.95 + r() * 0.5, dist = 60 + t * 230;
+    return '<circle class="flake" r="' + (1.4 + r() * 2.2).toFixed(1) + '" cx="146" cy="160" fill="var(--q' + Math.min(q, 1) + ')" style="--dx:' + (Math.cos(a) * dist).toFixed(0) + 'px;--dy:' + (Math.sin(a) * dist * 0.35 + 120 + r() * 50).toFixed(0) + 'px;--t:' + (2.4 + r() * 2).toFixed(1) + 's;--d:-' + (r() * 4).toFixed(1) + 's"/>';
+  }).join('');
+  const drips = q === 3 ? [0, 1, 2].map(i => '<path class="flake" d="M146 164q3 5 0 8q-3-3 0-8z" fill="var(--q2)" style="--dx:0px;--dy:' + (96 + i * 6) + 'px;--t:2.2s;--d:-' + (i * 0.7) + 's"/>').join('') : '';
+  const pile = [1, 0.8, 0.5, 0.15][q];
+  $('scene').innerHTML =
+    '<defs><linearGradient id="sn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cfe3f7"/></linearGradient>' +
+    '<linearGradient id="mt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#cfd8e3"/><stop offset="1" stop-color="#6d7f96"/></linearGradient></defs>' +
+    '<clipPath id="fr"><rect width="420" height="320" rx="28"/></clipPath><g clip-path="url(#fr)"><rect width="420" height="320" fill="#0e2f5c"/>' + '<circle cx="356" cy="52" r="22" fill="#e9f1ff"/><circle cx="366" cy="46" r="20" fill="#0e2f5c"/>' +
+    [[40, 40], [90, 22], [210, 36], [290, 20], [250, 70], [170, 12]].map(([x, y]) => '<circle cx="' + x + '" cy="' + y + '" r="1.3" fill="#cfe0ff"/>').join('') +
+    '<path d="M0 250 Q90 226 190 240 T420 232 V320 H0Z" fill="#1d3f6e"/>' +
+    '<ellipse cx="300" cy="' + (282 - 30 * pile) + '" rx="' + (40 + 90 * pile) + '" ry="' + (14 + 40 * pile) + '" fill="url(#sn)"/>' +
+    '<path d="M0 278 Q140 262 260 276 T420 270 V320 H0Z" fill="url(#sn)"/>' +
+    '<ellipse cx="95" cy="282" rx="46" ry="6" fill="#9fb8d6" opacity=".6"/>' +
+    '<path d="M95 182 L62 280 M95 182 L128 280 M95 182 L96 282" stroke="#3a4b63" stroke-width="5" stroke-linecap="round"/>' +
+    '<g transform="rotate(-22 95 182)"><rect x="70" y="170" width="70" height="20" rx="6" fill="url(#mt)"/><rect x="136" y="166" width="12" height="28" rx="3" fill="#e7edf5"/><rect x="74" y="173" width="60" height="4" rx="2" fill="#fff" opacity=".6"/></g>' +
+    '<path d="M74 196 Q40 230 20 290" stroke="#c2412f" stroke-width="5" fill="none" stroke-linecap="round"/>' +
+    '<path d="M80 200 Q60 250 70 300" stroke="#2c2f36" stroke-width="5" fill="none" stroke-linecap="round"/>' +
+    flakes + drips + '</g>';
+}
+
+function chart(x) {
+  const svg = $('chart'), W = svg.clientWidth || 700, H = svg.clientHeight || 300, l = 40, r = 8, t = 18, b = 28;
+  const v = c => unit === 'F' ? toF(c) : c, n = x.h.length;
+  const vals = x.h.map(p => v(p.wb)), line = v(LINE);
+  const lo = Math.floor(Math.min(...vals, line) - 3), hi = Math.ceil(Math.max(...vals, line) + 3);
+  const X = i => l + (W - l - r) * i / (n - 1), Y = y => t + (H - t - b) * (hi - y) / (hi - lo);
+  const step = unit === 'F' ? 10 : 5, pts = vals.map((y, i) => X(i).toFixed(1) + ',' + Y(y).toFixed(1));
+  let g = '<defs><clipPath id="below"><rect x="0" y="' + Y(line) + '" width="' + W + '" height="' + H + '"/></clipPath></defs>';
+  for (let y = Math.ceil(lo / step) * step; y <= hi; y += step) g += '<line x1="' + l + '" x2="' + (W - r) + '" y1="' + Y(y) + '" y2="' + Y(y) + '" stroke="var(--line)"/><text x="' + (l - 6) + '" y="' + (Y(y) + 4) + '" text-anchor="end">' + y + '°</text>';
+  x.h.forEach((p, i) => { if (p.d.getHours() === 0) g += '<line x1="' + X(i) + '" x2="' + X(i) + '" y1="' + t + '" y2="' + (H - b) + '" stroke="var(--line)"/>'; if (p.d.getHours() === 12) g += '<text x="' + X(i) + '" y="' + (H - 8) + '" text-anchor="middle">' + (W < 520 ? 'SMTWTFS'[p.d.getDay()] : dayN(p.d).slice(0, 3) + ' ' + p.d.getDate()) + '</text>'; });
+  g += '<path clip-path="url(#below)" d="M' + X(0) + ',' + Y(line) + ' L' + pts.join(' L') + ' L' + X(n - 1) + ',' + Y(line) + 'Z" fill="var(--q1)" opacity=".45"/>';
+  g += '<line x1="' + l + '" x2="' + (W - r) + '" y1="' + Y(line) + '" y2="' + Y(line) + '" stroke="var(--q3)" stroke-width="2" stroke-dasharray="6 5"/>';
+  g += '<text x="' + (W - r) + '" y="' + (Y(line) - 6) + '" text-anchor="end" style="fill:var(--q3);font-weight:600">Snowmaking line ' + deg(LINE) + '</text>';
+  g += '<polyline points="' + pts.join(' ') + '" fill="none" stroke="var(--ink)" stroke-width="2.2" stroke-linejoin="round"/>';
+  g += '<rect x="' + l + '" y="' + t + '" width="' + Math.max(0, X(x.i0) - l) + '" height="' + (H - t - b) + '" fill="var(--bg)" opacity=".6"/>';
+  g += '<line x1="' + X(x.i0) + '" x2="' + X(x.i0) + '" y1="' + t + '" y2="' + (H - b) + '" stroke="var(--ink)"/><text x="' + (X(x.i0) + 4) + '" y="' + (t + 10) + '" style="fill:var(--ink)">Now</text>';
+  g += '<g id="hov" style="display:none"><line id="hl" y1="' + t + '" y2="' + (H - b) + '" stroke="var(--q1)"/><circle id="hc" r="5" fill="var(--q1)" stroke="var(--bg)" stroke-width="2"/></g>';
+  svg.innerHTML = g;
+  const show = i => { const p = x.h[i]; $('read').textContent = dayN(p.d).slice(0, 3) + ' ' + hr(p.d) + ' · wet bulb ' + deg(p.wb) + ' · air ' + deg(p.t) + ' · ' + Math.round(p.rh) + '% · ' + Q[p.q].n; };
+  svg.onpointermove = e => { const bx = svg.getBoundingClientRect(), i = Math.max(0, Math.min(n - 1, Math.round((e.clientX - bx.left - l) / (W - l - r) * (n - 1)))); $('hov').style.display = ''; $('hl').setAttribute('x1', X(i)); $('hl').setAttribute('x2', X(i)); $('hc').setAttribute('cx', X(i)); $('hc').setAttribute('cy', Y(vals[i])); show(i); };
+  svg.onpointerleave = () => { $('hov').style.display = 'none'; show(x.i0); };
+  show(x.i0);
+}
+
+function week(x) {
+  const tot = x.wins.reduce((s, w) => s + w.n, 0), best = x.wins.reduce((a, w) => !a || w.n > a.n ? w : a, null), n = x.h.length;
+  $('wkh').textContent = tot ? tot + ' snowmaking hours in the next 7 days' : 'No snowmaking hours in the next 7 days';
+  $('wks').textContent = best ? 'Longest run starts ' + when(x.h[best.a].d, x.at) + '. Shaded area is below the snowmaking line. Hover or drag across the chart for any hour.' : 'The wet-bulb line never drops below the dashed snowmaking line.';
+  $('wins').innerHTML = x.wins.map(w => '<div class="win"><p><b>' + span(w, x) + '</b> · ' + w.n + (w.n === 1 ? ' hr' : ' hrs') + ' · down to ' + deg(w.min) + ', ' + Q[w.q].n.toLowerCase() + (w === best ? '<i>Longest</i>' : '') + '</p><div class="lane"><div style="left:' + (w.a / n * 100) + '%;width:' + (w.n / n * 100) + '%;background:var(--q' + w.q + ')"></div></div></div>').join('');
+  chart(x);
+}
+
+function past(x) {
+  if (!x.past?.hours?.length) { $('ph').textContent = 'No history for this place'; $('ps').textContent = 'Last year\'s data couldn\'t be loaded.'; $('months').innerHTML = ''; return; }
+  const s = parse(x.past.start + 'T00:00'), days = x.past.hours.map((h, i) => ({d: new Date(s.getFullYear(), s.getMonth(), s.getDate() + i), h}));
+  const ms = [];
+  days.forEach(p => { const k = p.d.getFullYear() * 12 + p.d.getMonth(); let m = ms[ms.length - 1]; if (!m || m.k !== k) ms.push(m = {k, d: p.d, c: Array(31).fill(null)}); m.c[p.d.getDate() - 1] = p.h; });
+  const ok = h => h >= MIN, yes = days.filter(p => ok(p.h)).length, top = ms.reduce((a, m) => m.c.filter(ok).length > a.c.filter(ok).length ? m : a, ms[0]);
+  $('ph').textContent = yes + ' days with snowmaking weather in the past year';
+  $('ps').textContent = 'A day counts if it had at least ' + MIN + ' hours at or below ' + deg(LINE) + ' wet bulb, enough time to set up and build a pile. Most were in ' + top.d.toLocaleDateString('en-US', {month: 'long'}) + '.';
+  const col = h => h == null ? '' : h === 0 ? '' : h < MIN ? 'background:#2c5288' : 'background:var(--q' + (h >= 16 ? 0 : h >= 10 ? 1 : 2) + ')';
+  $('months').innerHTML = ms.map(m => { const c = m.c.filter(ok).length; return '<div class="mo"><span>' + m.d.toLocaleDateString('en-US', {month: 'short', year: '2-digit'}) + '</span><div class="cells">' + m.c.map((h, i) => '<span class="' + (h == null ? 'x' : '') + '" style="' + col(h) + '" title="' + (h == null ? '' : m.d.toLocaleDateString('en-US', {month: 'short'}) + ' ' + (i + 1) + ': ' + h + ' hrs') + '"></span>').join('') + '</div><b>' + (c ? c + ' days' : '—') + '</b></div>'; }).join('');
+}
+
+function calc() {
+  const t = parseFloat($('ct').value), rh = Math.max(1, Math.min(100, parseFloat($('ch').value)));
+  if (isNaN(t) || isNaN(rh)) { $('cw').textContent = '–'; $('cq').textContent = 'Enter both readings'; return; }
+  const c = wbC(unit === 'F' ? toC(t) : t, rh), q = qi(c);
+  $('cw').textContent = deg(c);
+  $('cq').textContent = Q[q].n + ' · ' + Q[q].d;
+  gauge($('cg'), c);
+}
+
+function render() {
+  const x = L[cur];
+  document.querySelectorAll('.u').forEach(e => e.textContent = '°' + unit);
+  $('uF').setAttribute('aria-pressed', unit === 'F'); $('uC').setAttribute('aria-pressed', unit === 'C');
+  $('locs').innerHTML = L.map((l, i) => '<button data-i="' + i + '" aria-pressed="' + (i === cur) + '">' + esc(l.name.split(',')[0]) + '</button>').join('');
+  $('zones').innerHTML = Q.map((z, i) => '<li style="--c:var(--q' + i + ')"><b>' + z.n + '</b><span>' + (i === 0 ? deg(toC(20)) + ' and below' : i === 3 ? 'above ' + deg(toC(28)) : deg(toC(z.lo + 1)) + ' to ' + deg(toC(z.hi))) + ' wet bulb. ' + z.d + '</span></li>').join('');
+  hero(x); week(x); past(x); calc();
+  $('src').textContent = x.live ? 'Live forecast, updated ' + new Date().toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'}) + '.'
+    : 'This preview can’t reach the internet, so it shows a saved forecast from ' + x.at.toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'}) + ', ' + hr(x.at) + ' local time. Hosted on its own web server, the page is built to load live data and search from Open-Meteo.';
+}
+
+// live data: works when hosted normally; the artifact sandbox blocks it and we keep the snapshot
+const api = 'https://api.open-meteo.com/v1/forecast?current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&hourly=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&forecast_days=7&timezone=auto&wind_speed_unit=mph';
+async function live(l) {
+  const ll = '&latitude=' + l.lat + '&longitude=' + l.lon;
+  const f = await (await fetch(api + ll)).json(), c = f.current, h = f.hourly;
+  const s = new Date(Date.now() - 365 * 864e5), e = new Date(Date.now() - 6 * 864e5), iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  let p = l.past || null;
+  try {
+    const a = (await (await fetch('https://archive-api.open-meteo.com/v1/archive?hourly=temperature_2m,relative_humidity_2m&timezone=auto' + ll + '&start_date=' + iso(s) + '&end_date=' + iso(e))).json()).hourly, by = {};
+    a.time.forEach((t, i) => { const d = t.slice(0, 10); by[d] = (by[d] || 0) + (a.temperature_2m[i] != null && wbC(a.temperature_2m[i], a.relative_humidity_2m[i]) <= LINE ? 1 : 0); });
+    const k = Object.keys(by).sort(); p = {start: k[0], hours: k.map(d => by[d])};
+  } catch (err) {}
+  return prep({name: l.name, lat: l.lat, lon: l.lon, live: true, past: p,
+    now: {time: c.time, t: c.temperature_2m, rh: c.relative_humidity_2m, code: c.weather_code, wind: c.wind_speed_10m},
+    hourly: {start: h.time[0], t: h.temperature_2m, rh: h.relative_humidity_2m, code: h.weather_code, wind: h.wind_speed_10m}});
+}
+async function pick(i) {
+  cur = i; try { localStorage.setItem('snow-loc', i); } catch (e) {}
+  render();
+  if (!L[i].live && !L[i].noLive) try { L[i] = await live(L[i]); if (cur === i) render(); } catch (e) { L.forEach(l => l.noLive = true); $('find').hidden = true; }
+}
+
+L = JSON.parse($('data').textContent).map(prep);
+if (!L[cur]) cur = 0;
+$('locs').onclick = e => { const b = e.target.closest('button'); if (b) pick(+b.dataset.i); };
+$('uF').onclick = () => setU('F'); $('uC').onclick = () => setU('C');
+function setU(u) {
+  if (u === unit) return;
+  const t = parseFloat($('ct').value);
+  if (!isNaN(t)) $('ct').value = Math.round(u === 'C' ? toC(t) : toF(t));
+  unit = u; try { localStorage.setItem('snow-unit', u); } catch (e) {}
+  render();
+}
+['ct', 'ch'].forEach(id => $(id).addEventListener('input', calc));
+$('find').onsubmit = async e => {
+  e.preventDefault();
+  const q = $('q').value.trim(); if (!q) return;
+  $('msg').textContent = 'Searching…';
+  try {
+    const g = (await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&name=' + encodeURIComponent(q))).json()).results?.[0];
+    if (!g) { $('msg').textContent = 'No place called “' + q + '” found.'; return; }
+    const l = await live({name: g.name + (g.admin1 ? ', ' + g.admin1 : ''), lat: g.latitude, lon: g.longitude});
+    L.push(l); $('msg').textContent = ''; $('q').value = ''; pick(L.length - 1);
+  } catch (err) { $('msg').textContent = 'Search needs live weather, which this preview can’t reach. Pick one of the saved places for now.'; }
+};
+const ro = new ResizeObserver(() => chart(L[cur])); ro.observe($('chart'));
+// put calculator on the current reading the first time
+$('ct').value = Math.round(unit === 'F' ? toF(L[cur].now.t) : L[cur].now.t); $('ch').value = Math.round(L[cur].now.rh);
+pick(cur);
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

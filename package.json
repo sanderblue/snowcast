@@ -1,0 +1,12 @@
+{
+  "name": "snowcast",
+  "private": true,
+  "packageManager": "pnpm@12.14.0",
+  "scripts": {
+    "build:shared": "pnpm --filter @snow/shared build",
+    "dev": "pnpm build:shared && pnpm --parallel --filter api --filter web --filter @snow/shared dev",
+    "build": "pnpm -r build",
+    "test": "pnpm build:shared && pnpm -r test",
+    "lint": "pnpm -r lint"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "snowcast",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--dir", "/Users/sblue/dev/snow-app", "dev"],
+      "port": 3000,
+      "env": { "API_PORT": "3001" }
+    }
+  ]
+}
