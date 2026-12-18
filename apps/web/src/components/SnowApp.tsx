@@ -162,7 +162,7 @@ export default function SnowApp() {
           </svg>
           Snowcast
         </div>
-        <div className="chips" role="group" aria-label="Places">
+        <div className="chips places" role="group" aria-label="Places">
           {places.map((p) => (
             <button key={keyOf(p)} aria-pressed={!!place && sameKey(p, place)} onClick={() => { stopSearch(); setResults(null); setSearchMsg(""); setPlace(p); }}>
               {p.name}
@@ -173,7 +173,7 @@ export default function SnowApp() {
           <input ref={searchBox} id="q" name="q" type="search" placeholder="Search a town" aria-label="Search a town" maxLength={80} autoComplete="off" />
           <button>Go</button>
         </form>
-        <div className="chips" role="group" aria-label="Units">
+        <div className="chips units" role="group" aria-label="Units">
           {(["F", "C"] as const).map((u) => (
             <button key={u} aria-pressed={unit === u} onClick={() => setUnit(u)}>°{u}</button>
           ))}

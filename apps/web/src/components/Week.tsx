@@ -55,7 +55,9 @@ function Chart({ f, unit }: { f: Forecast; unit: Unit }) {
       <p className="read" aria-live="polite">
         {weekday(wall(p.time)).slice(0, 3)} {hour(wall(p.time))} · wet bulb <b>{deg(p.wbC, unit)}</b> · air {deg(p.tempC, unit)} · {Math.round(p.rh)}% · {QUALITY[p.q].name}
       </p>
-      <svg ref={ref} className="chart" height={H} tabIndex={0} onPointerMove={pick} onPointerLeave={() => setHover(null)}
+      <svg ref={ref} className="chart" height={H} tabIndex={0} onPointerDown={pick} onPointerMove={pick}
+        // A finger lifting also counts as leaving, so on touch the picked hour stays until the next tap.
+        onPointerLeave={(e) => e.pointerType === "mouse" && setHover(null)}
         onKeyDown={keys} onBlur={() => setHover(null)}
         aria-label="Hourly wet-bulb temperature for the next 7 days. Use the arrow keys to step through hours.">
         {W > 0 && (
@@ -114,7 +116,7 @@ export default function Week({ fc, unit }: { fc: Loaded<Forecast>; unit: Unit })
         <h2>{total ? `${plural(total, "snowmaking hour")} in the next 7 days` : "No snowmaking hours in the next 7 days"}</h2>
         <p className="mute">
           {longest
-            ? `Longest run ${longest.start === f.nowIndex ? "is under way now" : `starts ${when(wall(f.hours[longest.start].time), now)}`}. The shaded area is below the snowmaking line. Hover, drag or use the arrow keys to read any hour.`
+            ? `Longest run ${longest.start === f.nowIndex ? "is under way now" : `starts ${when(wall(f.hours[longest.start].time), now)}`}. The shaded area is below the snowmaking line. Touch or point at the chart to read any hour.`
             : "The wet-bulb line never drops below the dashed snowmaking line."}
         </p>
         <Chart f={f} unit={unit} />

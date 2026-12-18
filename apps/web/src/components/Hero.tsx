@@ -52,12 +52,13 @@ const PINES = [[14, 52], [38, 70], [62, 46], [196, 40], [218, 58], [244, 44], [3
 // Nozzle tip of the snow gun, where the plume and every particle start.
 const NX = 117, NY = 80;
 
-function Scene({ q }: { q: Quality }) {
-  const pile = [1, 0.8, 0.5, 0.15][q];
-  const plume = [0.6, 0.45, 0.28, 0][q];
+/** `q` is null while the forecast loads: the gun stands idle. */
+function Scene({ q }: { q: Quality | null }) {
+  const pile = q == null ? 0.5 : [1, 0.8, 0.5, 0.15][q];
+  const plume = q == null ? 0 : [0.6, 0.45, 0.28, 0][q];
     return (
     <svg className="scene" viewBox="0 0 420 320" role="img"
-      aria-label={q === 3 ? "A tower snow gun spraying water that falls as rain" : "A tower snow gun blowing a plume of snow onto a growing pile"}>
+      aria-label={q == null ? "A tower snow gun" : q === 3 ? "A tower snow gun spraying water that falls as rain" : "A tower snow gun blowing a plume of snow onto a growing pile"}>
       <defs>
         <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#061a38" /><stop offset="1" stopColor="#163f74" /></linearGradient>
         <linearGradient id="sn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f4f8ff" /><stop offset="1" stopColor="#bcd3ee" /></linearGradient>
@@ -103,7 +104,7 @@ function Scene({ q }: { q: Quality }) {
           <path d="M112 82 L121 84 L121 88 L112 90 Z" fill="#eef3f9" />
           <rect x="93" y="83" width="15" height="2" rx="1" fill="#fff" opacity=".7" />
         </g>
-        {q < 3 && CRYSTALS.slice(0, [110, 80, 45][q]).map((c, i) => (
+        {q != null && q < 3 && CRYSTALS.slice(0, [110, 80, 45][q]).map((c, i) => (
           <g key={i} className="fx" style={c.style}>
             <circle className="fy" r={c.r} cx={NX} cy={NY} fill={q === 2 ? "#dcecff" : "#fff"} opacity={c.o} style={c.style} />
           </g>
@@ -178,7 +179,7 @@ export default function Hero({ place, fc, unit, onRetry }: { place: Place | null
             </>
           )}
         </div>
-        <Scene q={f ? f.now.q : 3} />
+        <Scene q={f ? f.now.q : null} />
       </div>
     </section>
   );

@@ -64,7 +64,7 @@ export default function PastYear({ hist, unit }: { hist: Loaded<History>; unit: 
                     <span key={i} style={{ background: shade(n, h.minHours) }} title={n == null ? undefined : `${m.first.toLocaleDateString("en-US", { month: "short" })} ${i + 1}: ${n} hrs`} />
                   ))}
                 </div>
-                <b>{count ? plural(count, "day") : "—"}</b>
+                <b>{count ? <>{count}<span className="wide"> {count === 1 ? "day" : "days"}</span></> : "—"}</b>
               </div>
             );
           })}
