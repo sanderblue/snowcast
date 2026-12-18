@@ -202,6 +202,7 @@ export default function SnowApp() {
 
       <footer className="band">
         <div className="wrap">
+          <p className="eyebrow">Snowcast</p>
           <p className="mute">
             Weather from <a href="https://open-meteo.com/">Open-Meteo</a>. Wet bulb is calculated from temperature and relative humidity
             (Stull, 2011), within about 1°F for winter air. Forecasts are for a grid point near you: a thermometer in your yard is better.

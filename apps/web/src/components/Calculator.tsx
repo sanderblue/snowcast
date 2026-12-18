@@ -1,5 +1,5 @@
 import { QUALITY, quality, toC, wetBulbC, type Forecast } from "@snow/shared";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { deg, fromUnit, inUnit, type Unit } from "@/lib/format";
 import { Gauge } from "./Hero";
 
@@ -26,9 +26,10 @@ export default function Calculator({ unit, now }: { unit: Unit; now?: Forecast["
   return (
     <section className="band">
       <div className="wrap two">
-        <div>
-          <h2>Check your own thermometer</h2>
-          <p className="mute">Forecasts come from a grid point near you. A reading taken in your yard is better: enter it here.</p>
+        <div className="panel">
+          <p className="eyebrow">Your thermometer</p>
+          <h2>Check your own reading</h2>
+          <p className="mute">Forecasts are for a grid point near you. A reading from your own yard is more accurate.</p>
           <div className="fields">
             <label htmlFor="ct">
               <span>Air temperature (°{unit})</span>
@@ -47,14 +48,19 @@ export default function Calculator({ unit, now }: { unit: Unit; now?: Forecast["
               (temp || rhText != null) && <span className="mute">Enter a temperature and a humidity from 1 to 100%.</span>
             ) : (
               <>
-                <span className="big">{deg(wb, unit)}</span>
-                <span>wet bulb · <b>{QUALITY[quality(wb)].name}</b>. {QUALITY[quality(wb)].about}</span>
+                <span className="num">{deg(wb, unit)}</span>
+                <span className="cap">
+                  <b>Wet bulb</b>
+                  <span className="chip" style={{ "--c": `var(--q${quality(wb)})` } as CSSProperties}>{QUALITY[quality(wb)].name}</span>{" "}
+                  {QUALITY[quality(wb)].about}
+                </span>
               </>
             )}
           </div>
           {wb != null && <Gauge wbC={wb} unit={unit} />}
         </div>
-        <div>
+        <div className="panel">
+          <p className="eyebrow">The science</p>
           <h2 id="why">Why wet bulb, not temperature</h2>
           <p>
             Snow guns spray water into the air. As droplets fall, some evaporate, which cools the rest until they freeze. Dry air
@@ -63,12 +69,14 @@ export default function Calculator({ unit, now }: { unit: Unit; now?: Forecast["
           </p>
           <ol className="zones">
             {QUALITY.map((z, i) => (
-              <li key={z.name} style={{ "--c": `var(--q${i})` } as React.CSSProperties}>
-                <b>{z.name}</b>
-                <span>
-                  {i === 0 ? `Up to ${deg(toC(z.hiF), unit)}` : i === 3 ? `Above ${deg(toC(z.loF), unit)}` : `Above ${deg(toC(z.loF), unit)}, up to ${deg(toC(z.hiF), unit)}`}{" "}
-                  wet bulb. {z.about}
-                </span>
+              <li key={z.name} style={{ "--c": `var(--q${i})` } as CSSProperties}>
+                <p>
+                  <b>{z.name}</b>{" "}
+                  <span className="mute">
+                    {i === 0 ? `up to ${deg(toC(z.hiF), unit)}` : i === 3 ? `above ${deg(toC(z.loF), unit)}` : `above ${deg(toC(z.loF), unit)}, up to ${deg(toC(z.hiF), unit)}`}
+                  </span>
+                </p>
+                <p>{z.about}</p>
               </li>
             ))}
           </ol>
