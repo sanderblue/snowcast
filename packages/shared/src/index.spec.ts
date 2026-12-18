@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { coldHoursPerDay, findWindows, quality, SNOW_LINE_C, toC, wetBulbC } from './index.js';
+import { analyseForecast, coldHoursPerDay, findWindows, quality, snowable, SNOW_LINE_C, toC, wetBulbC, type RawForecast } from './index.js';
+import sample from './sample-data.json' with { type: 'json' };
 
 describe('wetBulbC', () => {
   it('matches the published Stull example (20°C, 50% → 13.7°C)', () => {
@@ -48,5 +49,42 @@ describe('coldHoursPerDay', () => {
       [50, 50, 50, 50],
     );
     expect(r).toEqual({ start: '2026-01-01', hours: [1, 1] });
+  });
+});
+
+describe('analyseForecast', () => {
+  // Saved Open-Meteo forecast for Minnetonka, MN, taken 17 Dec 2026 at 15:45 local time.
+  const m = sample[0];
+  const start = Date.parse(m.hourly.start + 'Z');
+  const raw: RawForecast = {
+    lat: m.place.lat, lon: m.place.lon, timezone: m.timezone, now: m.now,
+    hourly: { ...m.hourly, time: m.hourly.tempC.map((_, i) => new Date(start + i * 36e5).toISOString().slice(0, 16)) },
+  };
+
+  it('finds the current hour and the snowmaking windows', () => {
+    const f = analyseForecast(raw);
+    expect(f.hours).toHaveLength(168);
+    expect(f.hours[f.nowIndex].time).toBe('2026-12-17T15:00');
+    expect(f.now.q).toBe(3); // too warm at the time of the sample
+    expect(f.windows[0]).toMatchObject({ start: 17, hours: 34, q: 0, open: false });
+    for (const w of f.windows) {
+      expect(f.hours.slice(w.start, w.end).every((h) => snowable(h.wbC))).toBe(true);
+      if (w.start > f.nowIndex) expect(snowable(f.hours[w.start - 1].wbC)).toBe(false);
+      if (!w.open) expect(snowable(f.hours[w.end].wbC)).toBe(false);
+    }
+  });
+
+  it('puts "now" in the right hour when the forecast starts mid-day', () => {
+    const f = analyseForecast({
+      lat: 0, lon: 0, timezone: 'UTC',
+      now: { time: '2026-01-01T02:30', tempC: -10, rh: 50, code: 0, windMph: 0 },
+      hourly: { time: ['2026-01-01T00:00', '2026-01-01T01:00', '2026-01-01T02:00', '2026-01-01T03:00'], tempC: [-10, -10, 5, -10], rh: [50, 50, 50, 50], code: [0, 0, 0, 0], windMph: [0, 0, 0, 0] },
+    });
+    expect(f.nowIndex).toBe(2);
+    expect(f.windows).toEqual([expect.objectContaining({ start: 3, end: 4, open: true })]);
+  });
+
+  it('refuses a forecast too short to chart', () => {
+    expect(() => analyseForecast({ ...raw, hourly: { time: ['2026-01-01T00:00'], tempC: [0], rh: [0], code: [0], windMph: [0] } })).toThrow();
   });
 });

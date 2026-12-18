@@ -1,0 +1,14 @@
+{
+  "name": "Snowcast · Snowmaking forecast",
+  "short_name": "Snowcast",
+  "description": "Can I make snow tonight? Wet-bulb snowmaking forecast for backyard snow guns.",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#08172e",
+  "theme_color": "#08172e",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

@@ -2,7 +2,7 @@
 
 import type { Forecast, History, Place } from "@snow/shared";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { api } from "@/lib/api";
+import { api, FEATURED as featured } from "@/lib/api";
 import type { Unit } from "@/lib/format";
 import Calculator from "./Calculator";
 import Hero from "./Hero";
@@ -50,10 +50,8 @@ function placeFromUrl(): Place | undefined {
 
 export default function SnowApp() {
   const [unit, setUnitState] = useState<Unit>("F");
-  const [featured, setFeatured] = useState<Place[]>([]);
   const [recent, setRecent] = useState<Place[]>([]);
   const [place, setPlace] = useState<Place | null>(null);
-  const [bootError, setBootError] = useState("");
   const [forecast, setForecast] = useState<Loaded<Forecast>>({ key: "" });
   const [past, setPast] = useState<Loaded<History>>({ key: "" });
   const [attempt, setAttempt] = useState(0);
@@ -67,35 +65,53 @@ export default function SnowApp() {
     searching.current = null;
   }
 
-  const [boot, setBoot] = useState(0);
+  // Saved choices and the URL exist only in the browser, so they're read after the static page loads.
   useEffect(() => {
-    api.featured().then(
-      (feat) => {
-        const saved = (load("recent", (x): x is unknown[] => Array.isArray(x)) ?? []).filter(isPlace);
-        const start = placeFromUrl() ?? load("place", isPlace) ?? feat[0];
-        setUnitState(load("unit", (x): x is Unit => x === "F" || x === "C") ?? "F");
-        setFeatured(feat);
-        setRecent(addRecent(feat, saved, start));
-        setPlace(start);
-      },
-      () => setBootError("Can’t reach the Snowcast API. Is it running?"),
-    );
-  }, [boot]);
+    const saved = (load("recent", (x): x is unknown[] => Array.isArray(x)) ?? []).filter(isPlace);
+    const start = placeFromUrl() ?? load("place", isPlace) ?? featured[0];
+    /* eslint-disable react-hooks/set-state-in-effect */
+    setUnitState(load("unit", (x): x is Unit => x === "F" || x === "C") ?? "F");
+    setRecent(addRecent(featured, saved, start));
+    setPlace(start);
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, []);
 
   useEffect(() => {
     if (!place) return;
     const key = keyOf(place);
     const ac = new AbortController();
-    const fail = (set: typeof setForecast | typeof setPast) => (e: Error) => {
-      if (!ac.signal.aborted) set({ key, error: e.message });
-    };
-    api.forecast(place, ac.signal).then((data) => setForecast({ key, data }), fail(setForecast));
-    api.history(place, ac.signal).then((data) => setPast({ key, data }), fail(setPast));
+    api.forecast(place, ac.signal).then(
+      (data) => setForecast({ key, data }),
+      (e: Error) => !ac.signal.aborted && setForecast({ key, error: e.message }),
+    );
     save("place", place);
     const q = new URLSearchParams({ name: place.name, region: place.region, lat: String(place.lat), lon: String(place.lon) });
     window.history.replaceState(null, "", `?${q}`);
     return () => ac.abort();
   }, [place, attempt]);
+
+  // The past year is the heaviest request, so it waits until the calendar is about to scroll into view. Watching starts
+  // once the forecast has settled: while it loads the page is short and the calendar would look close.
+  const pastRef = useRef<HTMLDivElement>(null);
+  const [showPast, setShowPast] = useState(false);
+  const settled = forecast.data !== undefined || forecast.error !== undefined;
+  useEffect(() => {
+    const el = pastRef.current;
+    if (!el || showPast || !settled) return;
+    const io = new IntersectionObserver((seen) => seen.some((e) => e.isIntersecting) && setShowPast(true), { rootMargin: "300px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [showPast, settled]);
+  useEffect(() => {
+    if (!place || !showPast) return;
+    const key = keyOf(place);
+    const ac = new AbortController();
+    api.history(place, ac.signal).then(
+      (data) => setPast({ key, data }),
+      (e: Error) => !ac.signal.aborted && setPast({ key, error: e.message }),
+    );
+    return () => ac.abort();
+  }, [place, attempt, showPast]);
 
   const key = place ? keyOf(place) : "";
   const fc = forecast.key === key ? forecast : { key };
@@ -178,24 +194,14 @@ export default function SnowApp() {
       </header>
 
       <main>
-        {bootError ? (
-          <section className="band hero"><div className="wrap"><h1>Something’s off</h1><p className="lead">{bootError}</p>
-            <button className="solid" onClick={() => { setBootError(""); setBoot((n) => n + 1); }}>Try again</button></div></section>
-        ) : (
-          <>
-            <Hero place={place} fc={fc} unit={unit} onRetry={() => setAttempt((n) => n + 1)} />
-            <Week fc={fc} unit={unit} />
-            <Calculator unit={unit} now={fc.data?.now} />
-            <PastYear hist={hist} unit={unit} />
-          </>
-        )}
+        <Hero place={place} fc={fc} unit={unit} onRetry={() => setAttempt((n) => n + 1)} />
+        <Week fc={fc} unit={unit} />
+        <Calculator unit={unit} now={fc.data?.now} />
+        <div ref={pastRef}><PastYear hist={hist} unit={unit} /></div>
       </main>
 
       <footer className="band">
         <div className="wrap">
-          {fc.data?.source === "sample" && (
-            <p><b>Sample data.</b> The API is running with <code>WEATHER_SOURCE=sample</code>, so these are saved forecasts from Dec 17, 2026.</p>
-          )}
           <p className="mute">
             Weather from <a href="https://open-meteo.com/">Open-Meteo</a>. Wet bulb is calculated from temperature and relative humidity
             (Stull, 2011), within about 1°F for winter air. Forecasts are for a grid point near you: a thermometer in your yard is better.

@@ -24,59 +24,94 @@ export function Gauge({ wbC, unit }: { wbC: number; unit: Unit }) {
   );
 }
 
-// Flake paths for the plume, fixed so the picture doesn't change between renders.
-const FLAKES = (() => {
-  let s = 7;
-  const r = () => (s = (s * 9301 + 49297) % 233280) / 233280;
-  return Array.from({ length: 120 }, () => {
-    const t = r(), a = -0.95 + r() * 0.5, dist = 60 + t * 230;
-    return {
-      r: (1.4 + r() * 2.2).toFixed(1),
-      style: {
-        "--dx": `${(Math.cos(a) * dist).toFixed(0)}px`,
-        "--dy": `${(Math.sin(a) * dist * 0.35 + 120 + r() * 50).toFixed(0)}px`,
-        "--t": `${(2.4 + r() * 2).toFixed(1)}s`,
-        "--d": `-${(r() * 4).toFixed(1)}s`,
-      } as CSSProperties,
-    };
-  });
+// Particle paths, fixed so the picture doesn't change between renders. Each one flies out of the nozzle with drag
+// (x eases out) and gravity (y rises a little, then falls), which together trace a ballistic arc.
+const rand = (seed: number) => () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+const path = (r: () => number, dx: number, up: number, dy: number, t: number) =>
+  ({
+    "--dx": `${dx.toFixed(0)}px`,
+    "--up": `${-up.toFixed(0)}px`,
+    "--dy": `${dy.toFixed(0)}px`,
+    "--t": `${t.toFixed(2)}s`,
+    "--d": `-${(r() * t).toFixed(2)}s`,
+  }) as CSSProperties;
+const CRYSTALS = (() => {
+  const r = rand(7);
+  return Array.from({ length: 110 }, () => ({
+    r: (0.7 + r() * 1.3).toFixed(1),
+    o: (0.55 + r() * 0.45).toFixed(2),
+    style: path(r, 110 + r() * 170, 14 + r() * 36, 172 + r() * 26, 3.2 + r() * 2.4),
+  }));
 })();
+const DROPS = (() => {
+  const r = rand(11);
+  return Array.from({ length: 28 }, () => ({ style: path(r, 30 + r() * 70, 6 + r() * 14, 194 + r() * 8, 1.1 + r() * 0.6) }));
+})();
+const PINES = [[14, 52], [38, 70], [62, 46], [196, 40], [218, 58], [244, 44], [384, 62], [408, 48]];
 
-/** Snow gun on a stand; the plume follows snow quality and drips when it's too warm. */
+// Nozzle tip of the snow gun, where the plume and every particle start.
+const NX = 117, NY = 80;
+
 function Scene({ q }: { q: Quality }) {
-  const flakes = FLAKES.slice(0, [120, 90, 55, 0][q]).map((f, i) => (
-    <circle key={i} className="flake" r={f.r} cx="146" cy="160" fill={`var(--q${Math.min(q, 1)})`} style={f.style} />
-  ));
   const pile = [1, 0.8, 0.5, 0.15][q];
-  const sky0 = "#0e2f5c";
-  return (
-    <svg className="scene" viewBox="0 0 420 320" role="img" aria-label={q === 3 ? "A snow gun dripping water" : "A snow gun spraying snow onto a growing pile"}>
+  const plume = [0.6, 0.45, 0.28, 0][q];
+    return (
+    <svg className="scene" viewBox="0 0 420 320" role="img"
+      aria-label={q === 3 ? "A tower snow gun spraying water that falls as rain" : "A tower snow gun blowing a plume of snow onto a growing pile"}>
       <defs>
-        <linearGradient id="sn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" /><stop offset="1" stopColor="#cfe3f7" /></linearGradient>
-        <linearGradient id="mt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#cfd8e3" /><stop offset="1" stopColor="#6d7f96" /></linearGradient>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#061a38" /><stop offset="1" stopColor="#163f74" /></linearGradient>
+        <linearGradient id="sn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f4f8ff" /><stop offset="1" stopColor="#bcd3ee" /></linearGradient>
+        <linearGradient id="beam" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stopColor="#fff6d8" stopOpacity=".28" /><stop offset="1" stopColor="#fff6d8" stopOpacity="0" /></linearGradient>
+        <filter id="mist" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7" /></filter>
+        <filter id="soft"><feGaussianBlur stdDeviation="2" /></filter>
         <clipPath id="fr"><rect width="420" height="320" rx="28" /></clipPath>
       </defs>
       <g clipPath="url(#fr)">
-        <rect width="420" height="320" fill={sky0} />
+        <rect width="420" height="320" fill="url(#sky)" />
         <circle cx="356" cy="52" r="22" fill="#e9f1ff" />
-        <circle cx="366" cy="46" r="20" fill={sky0} />
-        {[[40, 40], [90, 22], [210, 36], [290, 20], [250, 70], [170, 12]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="1.3" fill="#cfe0ff" />)}
-        <path d="M0 250 Q90 226 190 240 T420 232 V320 H0Z" fill="#1d3f6e" />
-        <ellipse cx="300" cy={282 - 30 * pile} rx={40 + 90 * pile} ry={14 + 40 * pile} fill="url(#sn)" className="pile" />
-        <path d="M0 278 Q140 262 260 276 T420 270 V320 H0Z" fill="url(#sn)" />
-        <ellipse cx="95" cy="282" rx="46" ry="6" fill="#9fb8d6" opacity=".6" />
-        <path d="M95 182 L62 280 M95 182 L128 280 M95 182 L96 282" stroke="#3a4b63" strokeWidth="5" strokeLinecap="round" />
-        <g transform="rotate(-22 95 182)">
-          <rect x="70" y="170" width="70" height="20" rx="6" fill="url(#mt)" />
-          <path d="M140 168 L156 160 L156 200 L140 192 Z" fill="#e7edf5" />
-          <rect x="74" y="173" width="60" height="4" rx="2" fill="#fff" opacity=".6" />
+        <circle cx="366" cy="46" r="20" fill="#071d3d" />
+        {[[40, 34], [90, 18], [170, 12], [210, 32], [262, 16], [300, 40], [404, 92]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="1.2" fill="#cfe0ff" />)}
+        {/* Tree line and far snowfield */}
+        <path d="M0 248 Q110 236 220 244 T420 238 V320 H0Z" fill="#1b3d6c" />
+        {PINES.map(([x, h]) => (
+          <path key={x} fill="#04142c"
+            d={`M${x} ${248 - h} l${h * 0.22} ${h * 0.42} h-${h * 0.08} l${h * 0.16} ${h * 0.3} h-${h * 0.08} l${h * 0.14} ${h * 0.28} h-${h * 0.88} l${h * 0.14} -${h * 0.28} h-${h * 0.08} l${h * 0.16} -${h * 0.3} h-${h * 0.08}z`} />
+        ))}
+        {/* Floodlight lighting up the plume, as backyard snowmakers do at night */}
+        <path d="M34 262 L250 18 L404 170 Z" fill="url(#beam)" filter="url(#mist)" />
+        <path d="M30 288 L34 266" stroke="#33445d" strokeWidth="3" />
+        <rect x="27" y="258" width="14" height="9" rx="2" fill="#4a5a72" transform="rotate(-40 34 262)" />
+        <circle cx="38" cy="259" r="3" fill="#fff6d8" filter="url(#soft)" />
+        {/* The growing pile, then the yard in front of it */}
+        <ellipse cx="300" cy={284 - 30 * pile} rx={40 + 90 * pile} ry={14 + 40 * pile} fill="url(#sn)" className="pile" />
+        <path d="M0 278 Q140 264 260 276 T420 270 V320 H0Z" fill="url(#sn)" />
+        {q === 3 && <ellipse cx="190" cy="286" rx="50" ry="5" fill="#5c8fdc" opacity=".45" />}
+        {/* Mist plume: dense at the nozzle, spreading and sagging downwind */}
+        {plume > 0 && (
+          <g className="plume" filter="url(#mist)" fill="#fff">
+            <path opacity={plume} d={`M${NX} ${NY} C150 50 230 40 300 80 C340 110 350 170 330 230 C300 200 250 140 200 110 C160 95 135 92 ${NX} ${NY + 4}Z`} />
+            <path opacity={plume * 0.6} d={`M${NX} ${NY} C170 30 280 40 340 110 C370 160 370 220 350 270 C320 220 260 150 ${NX} ${NY + 6}Z`} />
+          </g>
+        )}
+        {/* Tower gun: a stand, a tall pole and an angled nozzle head, fed by water and air hoses */}
+        <path d="M86 288 L70 291 M86 288 L104 291 M86 288 L88 278" stroke="#33445d" strokeWidth="4" strokeLinecap="round" />
+        <path d="M86 288 L98 86" stroke="#aebdd0" strokeWidth="6" strokeLinecap="round" />
+        <path d="M91 100 Q80 120 79 200 L78 280 Q74 294 40 298 L-4 300" stroke="#20242c" strokeWidth="3.5" fill="none" strokeLinecap="round" />
+        <path d="M92 102 Q75 130 74 210 L73 286 Q70 302 50 306 L-4 310" stroke="#d9a21b" strokeWidth="3" fill="none" strokeLinecap="round" />
+        <g transform="rotate(-24 98 86)">
+          <rect x="90" y="81" width="22" height="10" rx="3" fill="#c9d4e2" />
+          <path d="M112 82 L121 84 L121 88 L112 90 Z" fill="#eef3f9" />
+          <rect x="93" y="83" width="15" height="2" rx="1" fill="#fff" opacity=".7" />
         </g>
-        <path d="M74 196 Q40 230 20 290" stroke="#c2412f" strokeWidth="5" fill="none" strokeLinecap="round" />
-        <path d="M80 200 Q60 250 70 300" stroke="#2c2f36" strokeWidth="5" fill="none" strokeLinecap="round" />
-        {flakes}
-        {q === 3 && [0, 1, 2].map((i) => (
-          <path key={i} className="flake" d="M150 166q3 5 0 8q-3-3 0-8z" fill="var(--q2)"
-            style={{ "--dx": "0px", "--dy": `${96 + i * 6}px`, "--t": "2.2s", "--d": `-${i * 0.7}s` } as CSSProperties} />
+        {q < 3 && CRYSTALS.slice(0, [110, 80, 45][q]).map((c, i) => (
+          <g key={i} className="fx" style={c.style}>
+            <circle className="fy" r={c.r} cx={NX} cy={NY} fill={q === 2 ? "#dcecff" : "#fff"} opacity={c.o} style={c.style} />
+          </g>
+        ))}
+        {q === 3 && DROPS.map((d, i) => (
+          <g key={i} className="fx" style={d.style}>
+            <ellipse className="fy" rx="1.3" ry="2.4" cx={NX} cy={NY} fill="var(--q2)" style={d.style} />
+          </g>
         ))}
       </g>
     </svg>
@@ -116,7 +151,7 @@ export default function Hero({ place, fc, unit, onRetry }: { place: Place | null
         <div>
           <p className="mute">
             {place ? `${place.name}${place.region ? `, ${place.region}` : ""}` : "Finding your place"}
-            {f && ` · ${f.source === "sample" ? "Sample from Dec 17, " : ""}${clock(wall(f.now.time))} · ${sky(f.now.code)}`}
+            {f && ` · ${clock(wall(f.now.time))} · ${sky(f.now.code)}`}
           </p>
           {fc.error ? (
             <>

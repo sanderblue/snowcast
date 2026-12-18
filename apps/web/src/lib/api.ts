@@ -1,19 +1,116 @@
-import type { Forecast, History, Place } from "@snow/shared";
+import { analyseForecast, coldHoursPerDay, MIN_HOURS_PER_DAY, type Forecast, type History, type Place } from "@snow/shared";
 
-async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
-  const res = await fetch(`/api${path}`, { signal });
-  if (!res.ok) {
-    const body = (await res.json().catch(() => null)) as { message?: string } | null;
-    throw new Error(body?.message ?? `Request failed (${res.status})`);
-  }
+/** Starter places for the location picker. */
+export const FEATURED: Place[] = [
+  { name: "Minnetonka", region: "Minnesota, US", lat: 44.9133, lon: -93.5033 },
+  { name: "Bristol", region: "Connecticut, US", lat: 41.6718, lon: -72.9493 },
+  { name: "Denver", region: "Colorado, US", lat: 39.7392, lon: -104.9903 },
+  { name: "Burlington", region: "Vermont, US", lat: 44.4759, lon: -73.2121 },
+];
+
+/** Calls Open-Meteo's free API straight from the browser (it allows that and needs no key for non-commercial use). */
+async function get<T>(host: string, path: string, params: Record<string, string | number>, signal?: AbortSignal): Promise<T> {
+  const url = new URL(`https://${host}${path}`);
+  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, String(v));
+  const timeout = AbortSignal.timeout(10_000);
+  const res = await fetch(url, { signal: signal ? AbortSignal.any([signal, timeout]) : timeout }).catch((e: Error) => {
+    if (signal?.aborted) throw e;
+    return null;
+  });
+  if (!res?.ok) throw new Error("The weather service is not answering. Try again in a minute.");
   return (await res.json()) as T;
 }
 
-const at = (p: Place) => `lat=${p.lat}&lon=${p.lon}`;
+/**
+ * Keeps a result in localStorage for `ttl` ms, so repeat visits load instantly and call Open-Meteo less.
+ * Only finished results are stored (never errors), and a full or blocked storage just means no cache.
+ */
+async function cached<T>(key: string, ttl: number, load: () => Promise<T>): Promise<T> {
+  const k = `snowcast:cache:${key}`;
+  try {
+    const hit = JSON.parse(localStorage.getItem(k) ?? "null") as { until: number; value: T } | null;
+    if (hit && hit.until > Date.now()) return hit.value;
+  } catch {}
+  const value = await load();
+  try {
+    for (const old of Object.keys(localStorage)) {
+      if (old.startsWith("snowcast:cache:") && (JSON.parse(localStorage.getItem(old)!) as { until: number }).until <= Date.now()) localStorage.removeItem(old);
+    }
+    localStorage.setItem(k, JSON.stringify({ until: Date.now() + ttl, value }));
+  } catch {}
+  return value;
+}
+const MIN = 60_000;
 
-export const api = {
-  featured: () => get<Place[]>("/places/featured"),
-  search: (q: string, signal?: AbortSignal) => get<Place[]>(`/places?q=${encodeURIComponent(q)}`, signal),
-  forecast: (p: Place, signal?: AbortSignal) => get<Forecast>(`/forecast?${at(p)}`, signal),
-  history: (p: Place, signal?: AbortSignal) => get<History>(`/history?${at(p)}`, signal),
-};
+// About 1 km: enough for a forecast grid point, and nearby places share the browser's cache.
+const round = (n: number) => Math.round(n * 100) / 100;
+const pad = (n: number) => String(n).padStart(2, "0");
+const isoDate = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+const at = (p: Place) => `${round(p.lat)},${round(p.lon)}`;
+const forecast = (p: Place, signal?: AbortSignal) => cached(`f:${at(p)}`, 30 * MIN, () => loadForecast(p, signal));
+const history = (p: Place, signal?: AbortSignal) => cached(`h:${at(p)}`, 24 * 60 * MIN, () => loadHistory(p, signal));
+const search = (q: string, signal?: AbortSignal) => cached(`s:${q.toLowerCase()}`, 24 * 60 * MIN, () => loadSearch(q, signal));
+
+async function loadForecast(p: Place, signal?: AbortSignal): Promise<Forecast> {
+  type R = {
+    latitude: number;
+    longitude: number;
+    timezone: string;
+    current: Record<string, number> & { time: string };
+    hourly: { time: string[] } & Record<string, (number | null)[]>;
+  };
+  const vars = "temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m";
+  const r = await get<R>("api.open-meteo.com", "/v1/forecast", {
+    latitude: round(p.lat), longitude: round(p.lon), current: vars, hourly: vars, forecast_days: 7, timezone: "auto", wind_speed_unit: "mph",
+  }, signal);
+  const h = r.hourly;
+  // Missing values only occur at the far end of a forecast: cut there so every hour is complete.
+  let n = h.time.length;
+  for (const k of ["temperature_2m", "relative_humidity_2m"]) {
+    const i = h[k].findIndex((v) => v == null);
+    if (i >= 0) n = Math.min(n, i);
+  }
+  const nums = (k: string) => h[k].slice(0, n).map((v) => v ?? 0);
+  try {
+    return analyseForecast({
+      lat: r.latitude,
+      lon: r.longitude,
+      timezone: r.timezone,
+      now: {
+        time: r.current.time,
+        tempC: r.current.temperature_2m,
+        rh: r.current.relative_humidity_2m,
+        code: r.current.weather_code,
+        windMph: r.current.wind_speed_10m,
+      },
+      hourly: { time: h.time.slice(0, n), tempC: nums("temperature_2m"), rh: nums("relative_humidity_2m"), code: nums("weather_code"), windMph: nums("wind_speed_10m") },
+    });
+  } catch {
+    throw new Error("The forecast for this place is incomplete. Try again later.");
+  }
+}
+
+async function loadHistory(p: Place, signal?: AbortSignal): Promise<History> {
+  const day = 864e5;
+  // The archive trails real time by about 5 days.
+  const r = await get<{ hourly: { time: string[]; temperature_2m: (number | null)[]; relative_humidity_2m: (number | null)[] } }>(
+    "archive-api.open-meteo.com", "/v1/archive", {
+      latitude: round(p.lat), longitude: round(p.lon), timezone: "auto", hourly: "temperature_2m,relative_humidity_2m",
+      start_date: isoDate(new Date(Date.now() - 365 * day)), end_date: isoDate(new Date(Date.now() - 6 * day)),
+    }, signal);
+  return { ...coldHoursPerDay(r.hourly.time, r.hourly.temperature_2m, r.hourly.relative_humidity_2m), minHours: MIN_HOURS_PER_DAY };
+}
+
+async function loadSearch(q: string, signal?: AbortSignal): Promise<Place[]> {
+  const r = await get<{ results?: { name: string; latitude: number; longitude: number; admin1?: string; country_code?: string }[] }>(
+    "geocoding-api.open-meteo.com", "/v1/search", { name: q.slice(0, 80), count: 6, language: "en", format: "json" }, signal);
+  return (r.results ?? []).map((g) => ({
+    name: g.name,
+    region: [g.admin1, g.country_code].filter(Boolean).join(", "),
+    lat: g.latitude,
+    lon: g.longitude,
+  }));
+}
+
+export const api = { forecast, history, search };

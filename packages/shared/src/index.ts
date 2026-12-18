@@ -70,13 +70,10 @@ export interface SnowWindow {
   open: boolean;
 }
 
-export type Source = 'live' | 'sample';
-
 export interface Forecast {
-  /** Coordinates the forecast is for (rounded; in sample mode, the nearest sample place). */
+  /** Coordinates of the forecast's grid point. */
   lat: number;
   lon: number;
-  source: Source;
   timezone: string;
   now: Omit<Hour, 'q'> & { q: Quality };
   /** Hourly from local midnight today, about 7 days. */
@@ -88,12 +85,41 @@ export interface Forecast {
 }
 
 export interface History {
-  source: Source;
   /** Local date of `hours[0]`, "YYYY-MM-DD". */
   start: string;
   /** Hours at or below the snow line, one entry per day. */
   hours: number[];
   minHours: number;
+}
+
+/** Weather as Open-Meteo gives it, before snowmaking analysis. */
+export interface RawForecast {
+  lat: number;
+  lon: number;
+  timezone: string;
+  now: { time: string; tempC: number; rh: number; code: number; windMph: number };
+  hourly: { time: string[]; tempC: number[]; rh: number[]; code: number[]; windMph: number[] };
+}
+
+/** Adds wet bulb and quality to every hour, finds the current hour and the snowmaking windows from it on. */
+export function analyseForecast(r: RawForecast): Forecast {
+  if (r.hourly.time.length < 2) throw new Error(`forecast has only ${r.hourly.time.length} complete hours`);
+  const hours: Hour[] = r.hourly.time.map((time, i) => {
+    const wbC = wetBulbC(r.hourly.tempC[i], r.hourly.rh[i]);
+    return { time, tempC: r.hourly.tempC[i], rh: r.hourly.rh[i], wbC, q: quality(wbC), windMph: r.hourly.windMph[i], code: r.hourly.code[i] };
+  });
+  // Hour containing "now": the last hour that starts at or before it (times are same-format local strings).
+  const nowIndex = Math.max(0, hours.findLastIndex((h) => h.time <= r.now.time));
+  const nowWb = wetBulbC(r.now.tempC, r.now.rh);
+  return {
+    lat: r.lat,
+    lon: r.lon,
+    timezone: r.timezone,
+    now: { ...r.now, wbC: nowWb, q: quality(nowWb) },
+    hours,
+    nowIndex,
+    windows: findWindows(hours, nowIndex),
+  };
 }
 
 /** Runs of consecutive hours at or below the snow line, from `from` onward. */

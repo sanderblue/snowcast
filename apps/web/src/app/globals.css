@@ -117,6 +117,17 @@ form input { width: 13em; }
 
 footer { border-top: 1px solid var(--line); font-size: 14px; }
 
-@keyframes fall { to { transform: translate(var(--dx), var(--dy)); opacity: 0; } }
-.flake { animation: fall var(--t) linear infinite; animation-delay: var(--d); }
-@media (prefers-reduced-motion: reduce) { .flake { animation: none; } .pin, .pile { transition: none; } }
+/* Snow gun particles: x decelerates (drag) while y rises briefly then falls (gravity), giving an arc. */
+@keyframes fly-x { to { transform: translateX(var(--dx)); } }
+@keyframes fly-y {
+  0% { transform: translateY(0); opacity: 0; animation-timing-function: cubic-bezier(.3, .7, .6, 1); }
+  6% { opacity: 1; }
+  22% { transform: translateY(var(--up)); animation-timing-function: cubic-bezier(.5, 0, .9, .6); }
+  88% { opacity: 1; }
+  100% { transform: translateY(var(--dy)); opacity: 0; }
+}
+.fx { animation: fly-x var(--t) cubic-bezier(.15, .65, .35, 1) infinite; animation-delay: var(--d); }
+.fy { animation: fly-y var(--t) linear infinite; animation-delay: var(--d); }
+@keyframes billow { 50% { transform: translate(4px, 3px) scale(1.03); } }
+.plume { animation: billow 5s ease-in-out infinite; transform-origin: 117px 80px; }
+@media (prefers-reduced-motion: reduce) { .fx { display: none; } .plume { animation: none; } .pin, .pile { transition: none; } }
