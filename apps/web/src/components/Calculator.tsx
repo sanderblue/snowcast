@@ -6,7 +6,52 @@ import { Gauge } from "./Hero";
 /** Temperature text remembers the unit it was typed in, so switching units converts it instead of reinterpreting it. */
 type Typed = { text: string; unit: Unit };
 
-export default function Calculator({ unit, now }: { unit: Unit; now?: Forecast["now"] }) {
+/**
+ * The classic snowmaker's chart: wet bulb for each air temperature and humidity, computed with the same formula and
+ * zones as the rest of the page, so it can never disagree with the forecast. The cell nearest to the calculator's
+ * reading (the current conditions, until the visitor types their own) is outlined.
+ */
+function WetBulbChart({ unit, now }: { unit: Unit; now?: { tempC: number; rh: number } }) {
+  const step = unit === "F" ? 2 : 1;
+  const temps = Array.from({ length: 13 }, (_, i) => (unit === "F" ? 38 : 2) - i * step);
+  const hums = [20, 30, 40, 50, 60, 70, 80, 90, 100];
+  const nowT = now && temps.find((t) => Math.abs(inUnit(now.tempC, unit) - t) <= step / 2);
+  const nowH = now && Math.max(20, Math.round(now.rh / 10) * 10);
+  return (
+    <table className="wb">
+      <caption>
+        Air temperature runs down the side and humidity across the top. Each number is the wet bulb.
+        {nowT != null && " The outlined cell is the closest to the reading in the calculator."}
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Air</th>
+          {hums.map((h) => <th key={h} scope="col">{h}%</th>)}
+        </tr>
+      </thead>
+      <tbody>
+        {temps.map((t) => (
+          <tr key={t}>
+            <th scope="row">{t}°</th>
+            {hums.map((h) => {
+              const wb = wetBulbC(fromUnit(t, unit), h);
+              const q = quality(wb);
+              const here = t === nowT && h === nowH;
+              return (
+                <td key={h} className={`q${q}${here ? " now" : ""}`} aria-current={here || undefined}
+                  title={`${t}°${unit} air at ${h}% humidity: ${deg(wb, unit)} wet bulb, ${QUALITY[q].name.toLowerCase()}`}>
+                  {Math.round(inUnit(wb, unit))}<span className="sr"> {QUALITY[q].name}</span>
+                </td>
+              );
+            })}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+export default function Calculator({ unit, now, ask }: { unit: Unit; now?: Forecast["now"]; ask: boolean }) {
   const [temp, setTemp] = useState<Typed | null>(null);
   const [rhText, setRh] = useState<string | null>(null);
 
@@ -25,7 +70,7 @@ export default function Calculator({ unit, now }: { unit: Unit; now?: Forecast["
 
   return (
     <section className="band">
-      <div className="wrap two">
+      <div className={`wrap two${ask ? " solo" : ""}`}>
         <div className="panel">
           <p className="eyebrow">Your thermometer</p>
           <h2>Check your own reading</h2>
@@ -65,10 +110,12 @@ export default function Calculator({ unit, now }: { unit: Unit; now?: Forecast["
           <p className="eyebrow">The science</p>
           <h2 id="why">Why wet bulb, not temperature</h2>
           <p>
-            Snow guns spray water into the air. As droplets fall, some evaporate, which cools the rest until they freeze. Dry air
-            evaporates more, so <b>30°F at 40% humidity makes snow, while 30°F at 90% doesn’t</b>. Wet-bulb temperature folds both
-            numbers into one: the temperature a droplet actually reaches.
+            Snow guns spray water into the air. As the droplets fall, some of the water evaporates, which cools the rest until it
+            freezes. Dry air evaporates more, so{" "}
+            <b>{deg(toC(30), unit)}{unit} at 40% humidity makes snow, while {deg(toC(30), unit)}{unit} at 90% doesn’t</b>. The
+            wet-bulb temperature folds both numbers into one: how cold a droplet actually gets.
           </p>
+          <WetBulbChart unit={unit} now={wb != null ? { tempC: tC, rh } : undefined} />
           <ol className="zones">
             {QUALITY.map((z, i) => (
               <li key={z.name} style={{ "--c": `var(--q${i})` } as CSSProperties}>
@@ -82,6 +129,7 @@ export default function Calculator({ unit, now }: { unit: Unit; now?: Forecast["
               </li>
             ))}
           </ol>
+          <p className="mute note">Water matters too: the colder it is when it reaches the gun, the drier the snow.</p>
         </div>
       </div>
     </section>

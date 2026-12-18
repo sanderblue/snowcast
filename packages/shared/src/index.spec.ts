@@ -16,9 +16,9 @@ describe('quality', () => {
   it('puts band edges in the colder band', () => {
     expect(quality(toC(20))).toBe(0);
     expect(quality(toC(24))).toBe(1);
-    expect(quality(toC(28))).toBe(2);
-    expect(quality(toC(28.4))).toBe(2); // shows as 28°
-    expect(quality(toC(28.5))).toBe(3); // shows as 29°
+    expect(quality(toC(27))).toBe(2);
+    expect(quality(toC(27.4))).toBe(2); // shows as 27°
+    expect(quality(toC(27.5))).toBe(3); // shows as 28°: no snowmaking on Snow at Home's chart
   });
 });
 
@@ -66,7 +66,7 @@ describe('analyseForecast', () => {
     expect(f.hours).toHaveLength(168);
     expect(f.hours[f.nowIndex].time).toBe('2026-12-17T15:00');
     expect(f.now.q).toBe(3); // too warm at the time of the sample
-    expect(f.windows[0]).toMatchObject({ start: 17, hours: 34, q: 0, open: false });
+    expect(f.windows[0]).toMatchObject({ start: 18, hours: 31, q: 0, open: false });
     for (const w of f.windows) {
       expect(f.hours.slice(w.start, w.end).every((h) => snowable(h.wbC))).toBe(true);
       if (w.start > f.nowIndex) expect(snowable(f.hours[w.start - 1].wbC)).toBe(false);

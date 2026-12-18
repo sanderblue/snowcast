@@ -27,8 +27,8 @@ function Chart({ f, unit }: { f: Forecast; unit: Unit }) {
   const p = hover == null ? f.now : f.hours[hover];
 
   const vals = f.hours.map((h) => inUnit(h.wbC, unit));
-  // Hours count as cold up to 28.4°F (they display as 28°), so draw the line where the rule actually flips.
-  const line = inUnit(toC(28.5), unit);
+  // Hours count as cold until they display as one degree above the snow line, so draw the line where the rule flips.
+  const line = inUnit(toC(QUALITY[2].hiF + 0.5), unit);
   const lo = Math.floor(Math.min(...vals, line) - 3);
   const hi = Math.ceil(Math.max(...vals, line) + 3);
   const X = (k: number) => PAD.l + ((W - PAD.l - PAD.r) * k) / (n - 1);

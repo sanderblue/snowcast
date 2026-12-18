@@ -3,7 +3,7 @@
 A snowmaking forecast for backyard snow guns. Pick a town and it answers: **can I make snow right now, and when is the next cold window?**
 
 - **Right now:** a yes/no verdict, the current wet-bulb temperature on a quality gauge (Ideal / Good / Marginal / Too warm), and an illustrated snow gun that sprays harder as it gets colder.
-- **Next 7 days:** an hourly wet-bulb chart against the 28°F snowmaking line, with every snowmaking window listed on the same timeline.
+- **Next 7 days:** an hourly wet-bulb chart against the 27°F snowmaking line, with every snowmaking window listed on the same timeline.
 - **Your own thermometer:** enter a yard reading of temperature and humidity and get the wet bulb and a quality rating.
 - **Last 12 months:** a day-by-day calendar of snowmaking weather.
 - **Where:** your current location if you allow it, shown by its town name. The coordinates are rounded to about 1 km, kept only in your browser and never put in the URL; they are sent to Open-Meteo for the weather and to BigDataCloud's free reverse-geocoding service for the town name; otherwise a simple "Where are you making snow?" screen with a search box. A town you search for is remembered and gets a shareable link (`?name=…&lat=…&lon=…`). °F/°C is remembered too.
@@ -32,7 +32,7 @@ apps/web          Next.js app: the UI, built as a static site
 prototype/        The original single-file design prototype
 ```
 
-**packages/shared** holds the rules in one place: the wet-bulb formula (Stull, 2011), the quality bands, the 28°F snow line, the 4-hour minimum for a snowmaking day, finding the current hour and the snowmaking windows, and counting cold hours per day. Its tests use a saved Minnetonka forecast (`sample-data.json`).
+**packages/shared** holds the rules in one place: the wet-bulb formula (Stull, 2011), the quality bands, the 27°F snow line, the 4-hour minimum for a snowmaking day, finding the current hour and the snowmaking windows, and counting cold hours per day. Its tests use a saved Minnetonka forecast (`sample-data.json`).
 
 **apps/web** (Next.js 16.5, React 19). `src/lib/api.ts` fetches from Open-Meteo (forecast, archive and town search) and runs the shared analysis in the browser. `next build` produces a static export, so it can be hosted anywhere that serves files. The chart is hand-drawn SVG, so there's no chart library.
 
@@ -49,7 +49,8 @@ prototype/        The original single-file design prototype
 ## Things to know
 
 - **Open-Meteo's free API is for non-commercial use**, which covers a hobby site. The footer credits Open-Meteo, as their licence asks. Each visitor's browser calls Open-Meteo directly, so their limits apply per visitor. If the site ever earns money, it would need their paid plan, whose key must not sit in browser code, so it would need a small server again.
-- Quality is judged on the wet bulb rounded to a whole °F, the number people see, so 28.4°F counts as 28° (snowmaking) and 28.5°F as 29° (too warm).
-- The quality cutoffs (20 / 24 / 28°F wet bulb) and the 4-hour minimum are our choices, in `packages/shared/src/index.ts`. They haven't been checked against Snow at Home's own wet-bulb chart.
+- Quality is judged on the wet bulb rounded to a whole °F, the number people see, so 27.4°F counts as 27° (snowmaking) and 27.5°F as 28° (too warm).
+- The snow line (27°F wet bulb) and the "best snow" line (20°F) come from Snow at Home's wet-bulb chart: best at 20 and below, wet snow from 21 to 27, no snowmaking from 28 up. The split at 24°F between Good and Marginal and the 4-hour minimum are our own choices. All of it is in `packages/shared/src/index.ts`.
+- Our wet-bulb formula (Stull) reads about half a degree °F colder than that chart on average, and up to 2°F in places, so the page is still slightly more optimistic than the chart.
 - Wet bulb is calculated, not measured. It's accurate to about 1°F for winter air, and a forecast is for a grid point, not your yard.
 - The archive trails real time by about 5 days, so the yearly calendar ends a few days ago.

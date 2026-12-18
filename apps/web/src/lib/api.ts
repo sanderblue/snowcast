@@ -28,7 +28,8 @@ async function get<T>(host: string, path: string, params: Record<string, string 
  * Only finished results are stored (never errors), and a full or blocked storage just means no cache.
  */
 async function cached<T>(key: string, ttl: number, load: () => Promise<T>): Promise<T> {
-  const k = `snowcast:cache:${key}`;
+  // v2: the snow line moved to 27°F, so results analysed under the old line must not be reused.
+  const k = `snowcast:cache:v2:${key}`;
   try {
     const hit = JSON.parse(localStorage.getItem(k) ?? "null") as { until: number; value: T } | null;
     if (hit && hit.until > Date.now()) return hit.value;

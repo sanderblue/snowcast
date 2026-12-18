@@ -256,7 +256,7 @@ export default function SnowApp() {
       <main>
         <Hero place={place} fc={fc} unit={unit} onRetry={() => setAttempt((n) => n + 1)}>{picker}</Hero>
         {place !== null && !fc.error && <Week fc={fc} unit={unit} />}
-        <Calculator unit={unit} now={fc.data?.now} />
+        <Calculator unit={unit} now={fc.data?.now} ask={place === null} />
         {place !== null && <div ref={pastRef}><PastYear hist={hist} unit={unit} /></div>}
       </main>
 

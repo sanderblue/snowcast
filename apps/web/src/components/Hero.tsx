@@ -16,8 +16,8 @@ export function Gauge({ wbC, unit }: { wbC: number; unit: Unit }) {
   return (
     <div className="gauge" role="img" aria-label={`${deg(wbC, unit)} wet bulb: ${z.name}`} style={{ "--c": `var(--q${k})` } as CSSProperties}>
       <div className="g-ticks" aria-hidden="true">
-        {[28, 24, 20].map((t, i) => (
-          <span key={t} className={t === 28 ? "line" : undefined} style={{ top: `${(i + 1) * 25}%` }}>{deg(toC(t), unit)}</span>
+        {[QUALITY[2].hiF, QUALITY[1].hiF, QUALITY[0].hiF].map((t, i) => (
+          <span key={t} className={i === 0 ? "line" : undefined} style={{ top: `${(i + 1) * 25}%` }}>{deg(toC(t), unit)}</span>
         ))}
       </div>
       <div className="g-track" aria-hidden="true">
@@ -145,7 +145,7 @@ function verdict(f: Forecast, unit: Unit): { status: string; head: string; sub: 
   }
   if (w) {
     // Difference of the displayed (rounded) numbers, so the sentence agrees with the gauge and the line label.
-    const gap = unit === "F" ? Math.round(toF(f.now.wbC)) - 28 : Math.round(f.now.wbC) - Math.round(SNOW_LINE_C);
+    const gap = unit === "F" ? Math.round(toF(f.now.wbC)) - QUALITY[2].hiF : Math.round(f.now.wbC) - Math.round(SNOW_LINE_C);
     return {
       status: "Too warm right now",
       head: "Not yet.",
@@ -207,7 +207,7 @@ export default function Hero({ place, fc, unit, onRetry, children }: { place: Pl
             </>
           ) : (
             <>
-              <p className={`status${f.now.q < 3 ? " live" : ""}`} style={{ "--c": `var(--q${f.now.q})` } as CSSProperties}>
+              <p className="status" style={{ "--c": `var(--q${f.now.q})` } as CSSProperties}>
                 <i aria-hidden="true" />{v.status}
               </p>
               <h1>{v.head}</h1>
