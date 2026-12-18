@@ -13,11 +13,14 @@ import Week from "./Week";
 export type Loaded<T> = { key: string; data?: T; error?: string };
 
 const keyOf = (p: Place) => `${p.lat},${p.lon}`;
-/** Name of the place made from the device's location. It has no town name: nothing here can look one up. */
+/** What the visitor's own location is called until (or unless) its town name has been looked up. */
 const HERE = "Your location";
+/** A place to show. `here` marks the visitor's own location: it is re-read on each visit and never put in the URL. */
+type Spot = Place & { here?: boolean };
+const isHere = (p: Spot) => !!p.here || p.name === HERE;
 
-function isPlace(x: unknown): x is Place {
-  const p = x as Place;
+function isPlace(x: unknown): x is Spot {
+  const p = x as Spot;
   return !!p && typeof p.name === "string" && typeof p.region === "string" && Number.isFinite(p.lat) && Number.isFinite(p.lon)
     && Math.abs(p.lat) <= 90 && Math.abs(p.lon) <= 180;
 }
@@ -46,7 +49,7 @@ function placeFromUrl(): Place | undefined {
 export default function SnowApp() {
   const [unit, setUnitState] = useState<Unit>("F");
   // undefined until the saved choice has been read (the static page can't know it); null when there is none.
-  const [place, setPlace] = useState<Place | null | undefined>(undefined);
+  const [place, setPlace] = useState<Spot | null | undefined>(undefined);
   const [forecast, setForecast] = useState<Loaded<Forecast>>({ key: "" });
   const [past, setPast] = useState<Loaded<History>>({ key: "" });
   const [attempt, setAttempt] = useState(0);
@@ -65,8 +68,10 @@ export default function SnowApp() {
    * Shows a place and remembers it. A town the visitor picked also goes in the URL, so the link can be shared;
    * their own location never does, and is rounded to about 1 km before it is used or stored.
    */
-  function show(p: Place) {
+  function show(p: Spot) {
     stopSearch();
+    naming.current?.abort();
+    locating.current++;
     if (searchBox.current) searchBox.current.value = "";
     setResults(null);
     setSearchMsg("");
@@ -74,16 +79,44 @@ export default function SnowApp() {
     setPlace((cur) => (cur && cur.name === p.name && keyOf(cur) === keyOf(p) ? cur : p));
     save("spot", p);
     const q = new URLSearchParams({ name: p.name, region: p.region, lat: String(p.lat), lon: String(p.lon) });
-    window.history.replaceState(null, "", p.name === HERE ? location.pathname : `?${q}`);
+    window.history.replaceState(null, "", isHere(p) ? location.pathname : `?${q}`);
+  }
+
+  // Only the latest name lookup may rename the place; showing any other place cancels it.
+  const naming = useRef<AbortController | null>(null);
+  async function nameHere(here: Spot) {
+    const ac = (naming.current = new AbortController());
+    try {
+      const n = await api.nameOf(here, ac.signal);
+      if (ac.signal.aborted || !n.name) return;
+      const named = { ...here, ...n };
+      setPlace(named);
+      save("spot", named);
+    } catch {
+      // The name is a nicety: without it the place stays "Your location".
+    }
   }
 
   /** Asks the device where it is. `quiet` is the automatic try on load, which says nothing if it fails. */
+  // A position can take seconds to arrive. It is dropped if the visitor has shown another place in the meantime.
+  const locating = useRef(0);
   function locate(quiet = false) {
     const fail = (why: string) => !quiet && setSearchMsg(`${why} Search for a town instead.`);
     if (!navigator.geolocation) return fail("This browser can’t share its location.");
     if (!quiet) setSearchMsg("Finding you…");
+    const mine = ++locating.current;
     navigator.geolocation.getCurrentPosition(
-      ({ coords }) => show({ name: HERE, region: "", lat: Math.round(coords.latitude * 100) / 100, lon: Math.round(coords.longitude * 100) / 100 }),
+      ({ coords }) => {
+        if (mine !== locating.current) return;
+        const here: Spot = { name: HERE, region: "", lat: Math.round(coords.latitude * 100) / 100, lon: Math.round(coords.longitude * 100) / 100, here: true };
+        // Still in the same spot as last time: keep its town name instead of flashing "Your location" again.
+        const last = load("spot", isPlace);
+        const known = last && isHere(last) && last.name !== HERE && keyOf(last) === keyOf(here) ? last : null;
+        // The automatic check on load found nothing new: leave the page (and anything being typed) alone.
+        if (quiet && known) return;
+        show(known ?? here);
+        if (!known) void nameHere(here);
+      },
       (e) => fail(e.code === e.PERMISSION_DENIED ? "Location is turned off for this site." : "Couldn’t find your location."),
       { maximumAge: 600_000, timeout: 10_000 },
     );
@@ -98,7 +131,7 @@ export default function SnowApp() {
     setUnitState(load("unit", (x): x is Unit => x === "F" || x === "C") ?? "F");
     setPlace(link ?? spot ?? null);
     /* eslint-enable react-hooks/set-state-in-effect */
-    if (link || (spot && spot.name !== HERE)) return;
+    if (link || (spot && !isHere(spot))) return;
     // No town chosen: use the device's location, unless the visitor has already said no. The page doesn't wait for
     // the answer; it shows the last known location, or asks where they are, and swaps when a position arrives.
     const ask = () => locate(true);
@@ -222,7 +255,7 @@ export default function SnowApp() {
 
       <main>
         <Hero place={place} fc={fc} unit={unit} onRetry={() => setAttempt((n) => n + 1)}>{picker}</Hero>
-        {place !== null && <Week fc={fc} unit={unit} />}
+        {place !== null && !fc.error && <Week fc={fc} unit={unit} />}
         <Calculator unit={unit} now={fc.data?.now} />
         {place !== null && <div ref={pastRef}><PastYear hist={hist} unit={unit} /></div>}
       </main>
@@ -231,7 +264,8 @@ export default function SnowApp() {
         <div className="wrap">
           <p className="eyebrow">Snowcast</p>
           <p className="mute">
-            Weather from <a href="https://open-meteo.com/">Open-Meteo</a>. Wet bulb is calculated from temperature and relative humidity
+            Weather from <a href="https://open-meteo.com/">Open-Meteo</a>; the name of your location from{" "}
+            <a href="https://www.bigdatacloud.com/">BigDataCloud</a>. Wet bulb is calculated from temperature and relative humidity
             (Stull, 2011), within about 1°F for winter air. Forecasts are for a grid point near you: a thermometer in your yard is better.
           </p>
         </div>

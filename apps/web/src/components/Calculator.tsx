@@ -43,7 +43,8 @@ export default function Calculator({ unit, now }: { unit: Unit; now?: Forecast["
               <button type="button" className="link" onClick={() => { setTemp(null); setRh(null); }}>Use current conditions</button>
             )}
           </div>
-          <div className="out" aria-live="polite">
+          <div className="reading">
+          <div className="r-main out" aria-live="polite">
             {wb == null ? (
               (temp || rhText != null) && <span className="mute">Enter a temperature and a humidity from 1 to 100%.</span>
             ) : (
@@ -58,6 +59,7 @@ export default function Calculator({ unit, now }: { unit: Unit; now?: Forecast["
             )}
           </div>
           {wb != null && <Gauge wbC={wb} unit={unit} />}
+          </div>
         </div>
         <div className="panel">
           <p className="eyebrow">The science</p>

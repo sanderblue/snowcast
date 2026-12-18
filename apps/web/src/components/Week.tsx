@@ -91,8 +91,8 @@ function Chart({ f, unit }: { f: Forecast; unit: Unit }) {
             ))}
             <path clipPath="url(#below)" d={`M${X(0)},${Y(line)} L${pts.join(" L")} L${X(n - 1)},${Y(line)}Z`} fill="url(#tint)" />
             <line x1={PAD.l} x2={W - PAD.r} y1={Y(line)} y2={Y(line)} stroke="var(--q3)" strokeWidth="1.5" strokeDasharray="5 5" />
-            <text x={W - PAD.r} y={Y(line) - 6} textAnchor="end" className="warn">Snow line {deg(SNOW_LINE_C, unit)}</text>
             <polyline points={pts.join(" ")} fill="none" stroke="var(--ink)" strokeWidth="2" strokeLinejoin="round" />
+            <text x={W - PAD.r} y={Y(line) - 6} textAnchor="end" className="warn">Snow line {deg(SNOW_LINE_C, unit)}</text>
             <rect x={PAD.l} y={PAD.t} width={Math.max(0, X(f.nowIndex) - PAD.l)} height={H - PAD.t - PAD.b} fill="var(--bg)" opacity=".6" />
             <line x1={X(f.nowIndex)} x2={X(f.nowIndex)} y1={PAD.t} y2={H - PAD.b} stroke="var(--ink)" strokeDasharray="2 3" />
             <text x={X(f.nowIndex) + 4} y={PAD.t + 10} className="now">Now</text>

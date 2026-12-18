@@ -6,7 +6,7 @@ A snowmaking forecast for backyard snow guns. Pick a town and it answers: **can 
 - **Next 7 days:** an hourly wet-bulb chart against the 28°F snowmaking line, with every snowmaking window listed on the same timeline.
 - **Your own thermometer:** enter a yard reading of temperature and humidity and get the wet bulb and a quality rating.
 - **Last 12 months:** a day-by-day calendar of snowmaking weather.
-- **Where:** your current location if you allow it (rounded to about 1 km, kept only in your browser, never put in the URL); otherwise a simple "Where are you making snow?" screen with a search box. A town you search for is remembered and gets a shareable link (`?name=…&lat=…&lon=…`). °F/°C is remembered too.
+- **Where:** your current location if you allow it, shown by its town name. The coordinates are rounded to about 1 km, kept only in your browser and never put in the URL; they are sent to Open-Meteo for the weather and to BigDataCloud's free reverse-geocoding service for the town name; otherwise a simple "Where are you making snow?" screen with a search box. A town you search for is remembered and gets a shareable link (`?name=…&lat=…&lon=…`). °F/°C is remembered too.
 
 ## Run it
 

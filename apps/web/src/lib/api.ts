@@ -12,8 +12,10 @@ export const FEATURED: Place[] = [
 async function get<T>(host: string, path: string, params: Record<string, string | number>, signal?: AbortSignal): Promise<T> {
   const url = new URL(`https://${host}${path}`);
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, String(v));
-  const timeout = AbortSignal.timeout(10_000);
-  const res = await fetch(url, { signal: signal ? AbortSignal.any([signal, timeout]) : timeout }).catch((e: Error) => {
+  // Phones from before 2024 lack AbortSignal.any (and older ones .timeout): there the request simply has no time limit.
+  const timeout: AbortSignal | undefined = AbortSignal.timeout?.(10_000);
+  const both = signal && timeout && AbortSignal.any ? AbortSignal.any([signal, timeout]) : signal ?? timeout;
+  const res = await fetch(url, { signal: both }).catch((e: Error) => {
     if (signal?.aborted) throw e;
     return null;
   });
@@ -113,4 +115,15 @@ async function loadSearch(q: string, signal?: AbortSignal): Promise<Place[]> {
   }));
 }
 
-export const api = { forecast, history, search };
+/**
+ * Town name for the visitor's own location. Open-Meteo can't look one up, so this asks BigDataCloud's free
+ * client-side service, sending the same rounded (about 1 km) coordinates and nothing else.
+ */
+const nameOf = (p: Place, signal?: AbortSignal) =>
+  cached(`n:${at(p)}`, 30 * 24 * 60 * MIN, async () => {
+    const r = await get<{ city?: string; locality?: string; principalSubdivision?: string; countryCode?: string }>(
+      "api-bdc.io", "/data/reverse-geocode-client", { latitude: round(p.lat), longitude: round(p.lon), localityLanguage: "en" }, signal);
+    return { name: (r.city || r.locality || "").slice(0, 80), region: [r.principalSubdivision, r.countryCode].filter(Boolean).join(", ").slice(0, 80) };
+  });
+
+export const api = { forecast, history, search, nameOf };

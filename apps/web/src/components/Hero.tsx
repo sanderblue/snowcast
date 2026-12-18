@@ -4,27 +4,28 @@ import { clock, deg, plural, sky, wall, when, type Unit } from "@/lib/format";
 import type { Loaded } from "./SnowApp";
 
 export function Gauge({ wbC, unit }: { wbC: number; unit: Unit }) {
-  // Four equal zones; only the current one is lit, and the marker always sits inside it (never on a seam).
+  // A thermometer: four equal zones stacked warm (top) to cold (bottom). Only the current zone is lit, and the
+  // marker always sits inside it (never on a seam).
   const k = quality(wbC);
   const z = QUALITY[k];
   const f = Math.round(toF(wbC));
   const frac = (Math.max(z.loF, Math.min(z.hiF, f)) - z.loF) / (z.hiF - z.loF);
-  const pos = (k + Math.max(0.1, Math.min(0.9, frac))) * 25;
+  // Kept to the middle half of the zone, so the marker never covers a seam or its temperature label.
+  const pos = (3 - k + 1 - Math.max(0.3, Math.min(0.7, frac))) * 25;
+  const zones = QUALITY.map((q, i) => ({ q, i })).reverse();
   return (
     <div className="gauge" role="img" aria-label={`${deg(wbC, unit)} wet bulb: ${z.name}`} style={{ "--c": `var(--q${k})` } as CSSProperties}>
-      <div className="g-names" aria-hidden="true">
-        {QUALITY.map((q, i) => <span key={q.name} className={i === k ? "on" : undefined}>{q.name}</span>)}
+      <div className="g-ticks" aria-hidden="true">
+        {[28, 24, 20].map((t, i) => (
+          <span key={t} className={t === 28 ? "line" : undefined} style={{ top: `${(i + 1) * 25}%` }}>{deg(toC(t), unit)}</span>
+        ))}
       </div>
       <div className="g-track" aria-hidden="true">
-        {QUALITY.map((q, i) => <span key={q.name} className={i === k ? "on" : undefined} style={{ "--z": `var(--q${i})` } as CSSProperties} />)}
-        <i className="g-pin" style={{ left: `${pos}%` }} />
+        {zones.map(({ q, i }) => <span key={q.name} className={i === k ? "on" : undefined} style={{ "--z": `var(--q${i})` } as CSSProperties} />)}
+        <i className="g-pin" style={{ top: `${pos}%` }} />
       </div>
-      <div className="g-ticks" aria-hidden="true">
-        {[20, 24, 28].map((t, i) => (
-          <span key={t} className={t === 28 ? "line" : undefined} style={{ left: `${(i + 1) * 25}%` }}>
-            {deg(toC(t), unit)}{t === 28 && " snow line"}
-          </span>
-        ))}
+      <div className="g-names" aria-hidden="true">
+        {zones.map(({ q, i }) => <span key={q.name} className={i === k ? "on" : undefined}>{q.name}</span>)}
       </div>
     </div>
   );
@@ -63,7 +64,8 @@ function Scene({ q }: { q: Quality | null }) {
   const pile = q == null ? 0.5 : [1, 0.8, 0.5, 0.15][q];
   const plume = q == null ? 0 : [0.6, 0.45, 0.28, 0][q];
     return (
-    <svg className="scene" viewBox="0 0 420 320" role="img"
+    <div className="scene">
+    <svg viewBox="0 0 420 320" role="img"
       aria-label={q == null ? "A tower snow gun" : q === 3 ? "A tower snow gun spraying water that falls as rain" : "A tower snow gun blowing a plume of snow onto a growing pile"}>
       <defs>
         <mask id="crescent"><circle cx="356" cy="52" r="22" fill="#fff" /><circle cx="366" cy="46" r="20" fill="#000" /></mask>
@@ -121,6 +123,7 @@ function Scene({ q }: { q: Quality | null }) {
         ))}
       </g>
     </svg>
+    </div>
   );
 }
 
@@ -210,13 +213,15 @@ export default function Hero({ place, fc, unit, onRetry, children }: { place: Pl
               <h1>{v.head}</h1>
               <p className="lead">{v.sub}</p>
               <div className="reading">
-                <span className="num">{deg(f.now.wbC, unit)}</span>
-                <span className="cap">
-                  <b>Wet bulb</b>
-                  <span className="long">How cold sprayed water gets as it falls. </span>Snow needs {deg(SNOW_LINE_C, unit)} or colder. <a href="#why">Why?</a>
-                </span>
+                <div className="r-main">
+                  <span className="num">{deg(f.now.wbC, unit)}</span>
+                  <span className="cap">
+                    <b>Wet bulb</b>
+                    <span className="long">How cold sprayed water gets as it falls. </span>Snow needs {deg(SNOW_LINE_C, unit)} or colder. <a href="#why">Why?</a>
+                  </span>
+                </div>
+                <Gauge wbC={f.now.wbC} unit={unit} />
               </div>
-              <Gauge wbC={f.now.wbC} unit={unit} />
               <dl className="stats">
                 <div><dt>Air</dt><dd>{deg(f.now.tempC, unit)}</dd></div>
                 <div><dt>Humidity</dt><dd>{Math.round(f.now.rh)}%</dd></div>
