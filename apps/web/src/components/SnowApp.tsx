@@ -2,7 +2,7 @@
 
 import type { Forecast, History, Place } from "@snow/shared";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { api, FEATURED as featured } from "@/lib/api";
+import { api, FEATURED } from "@/lib/api";
 import type { Unit } from "@/lib/format";
 import Calculator from "./Calculator";
 import Hero from "./Hero";
@@ -13,7 +13,8 @@ import Week from "./Week";
 export type Loaded<T> = { key: string; data?: T; error?: string };
 
 const keyOf = (p: Place) => `${p.lat},${p.lon}`;
-const sameKey = (a: Place, b: Place) => keyOf(a) === keyOf(b);
+/** Name of the place made from the device's location. It has no town name: nothing here can look one up. */
+const HERE = "Your location";
 
 function isPlace(x: unknown): x is Place {
   const p = x as Place;
@@ -36,12 +37,6 @@ function save(k: string, v: unknown) {
   } catch {}
 }
 
-/** Searched places shown after the featured ones: newest last, at most 6, no duplicates. */
-function addRecent(featured: Place[], recent: Place[], p: Place): Place[] {
-  if ([...featured, ...recent].some((x) => sameKey(x, p))) return recent;
-  return [...recent, p].slice(-6);
-}
-
 function placeFromUrl(): Place | undefined {
   const s = new URLSearchParams(location.search);
   const p = { name: (s.get("name") ?? "").slice(0, 80), region: (s.get("region") ?? "").slice(0, 80), lat: Number(s.get("lat")), lon: Number(s.get("lon")) };
@@ -50,13 +45,14 @@ function placeFromUrl(): Place | undefined {
 
 export default function SnowApp() {
   const [unit, setUnitState] = useState<Unit>("F");
-  const [recent, setRecent] = useState<Place[]>([]);
-  const [place, setPlace] = useState<Place | null>(null);
+  // undefined until the saved choice has been read (the static page can't know it); null when there is none.
+  const [place, setPlace] = useState<Place | null | undefined>(undefined);
   const [forecast, setForecast] = useState<Loaded<Forecast>>({ key: "" });
   const [past, setPast] = useState<Loaded<History>>({ key: "" });
   const [attempt, setAttempt] = useState(0);
   const [results, setResults] = useState<Place[] | null>(null);
   const [searchMsg, setSearchMsg] = useState("");
+  const [menu, setMenu] = useState(false);
   const searchBox = useRef<HTMLInputElement>(null);
   // Only the latest search may update the results; picking a place cancels any search still running.
   const searching = useRef<AbortController | null>(null);
@@ -65,15 +61,50 @@ export default function SnowApp() {
     searching.current = null;
   }
 
+  /**
+   * Shows a place and remembers it. A town the visitor picked also goes in the URL, so the link can be shared;
+   * their own location never does, and is rounded to about 1 km before it is used or stored.
+   */
+  function show(p: Place) {
+    stopSearch();
+    if (searchBox.current) searchBox.current.value = "";
+    setResults(null);
+    setSearchMsg("");
+    setMenu(false);
+    setPlace((cur) => (cur && cur.name === p.name && keyOf(cur) === keyOf(p) ? cur : p));
+    save("spot", p);
+    const q = new URLSearchParams({ name: p.name, region: p.region, lat: String(p.lat), lon: String(p.lon) });
+    window.history.replaceState(null, "", p.name === HERE ? location.pathname : `?${q}`);
+  }
+
+  /** Asks the device where it is. `quiet` is the automatic try on load, which says nothing if it fails. */
+  function locate(quiet = false) {
+    const fail = (why: string) => !quiet && setSearchMsg(`${why} Search for a town instead.`);
+    if (!navigator.geolocation) return fail("This browser can’t share its location.");
+    if (!quiet) setSearchMsg("Finding you…");
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => show({ name: HERE, region: "", lat: Math.round(coords.latitude * 100) / 100, lon: Math.round(coords.longitude * 100) / 100 }),
+      (e) => fail(e.code === e.PERMISSION_DENIED ? "Location is turned off for this site." : "Couldn’t find your location."),
+      { maximumAge: 600_000, timeout: 10_000 },
+    );
+  }
+
   // Saved choices and the URL exist only in the browser, so they're read after the static page loads.
+  // Order: a shared link, then the town the visitor last picked, then their own location.
   useEffect(() => {
-    const saved = (load("recent", (x): x is unknown[] => Array.isArray(x)) ?? []).filter(isPlace);
-    const start = placeFromUrl() ?? load("place", isPlace) ?? featured[0];
+    const link = placeFromUrl();
+    const spot = load("spot", isPlace);
     /* eslint-disable react-hooks/set-state-in-effect */
     setUnitState(load("unit", (x): x is Unit => x === "F" || x === "C") ?? "F");
-    setRecent(addRecent(featured, saved, start));
-    setPlace(start);
+    setPlace(link ?? spot ?? null);
     /* eslint-enable react-hooks/set-state-in-effect */
+    if (link || (spot && spot.name !== HERE)) return;
+    // No town chosen: use the device's location, unless the visitor has already said no. The page doesn't wait for
+    // the answer; it shows the last known location, or asks where they are, and swaps when a position arrives.
+    const ask = () => locate(true);
+    if (navigator.permissions) navigator.permissions.query({ name: "geolocation" }).then((s) => s.state !== "denied" && ask(), ask);
+    else ask();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once on load
   }, []);
 
   useEffect(() => {
@@ -84,9 +115,6 @@ export default function SnowApp() {
       (data) => setForecast({ key, data }),
       (e: Error) => !ac.signal.aborted && setForecast({ key, error: e.message }),
     );
-    save("place", place);
-    const q = new URLSearchParams({ name: place.name, region: place.region, lat: String(place.lat), lon: String(place.lon) });
-    window.history.replaceState(null, "", `?${q}`);
     return () => ac.abort();
   }, [place, attempt]);
 
@@ -116,22 +144,10 @@ export default function SnowApp() {
   const key = place ? keyOf(place) : "";
   const fc = forecast.key === key ? forecast : { key };
   const hist = past.key === key ? past : { key };
-  const places = [...featured, ...recent];
 
   function setUnit(u: Unit) {
     setUnitState(u);
     save("unit", u);
-  }
-
-  function choose(p: Place) {
-    stopSearch();
-    if (searchBox.current) searchBox.current.value = "";
-    setResults(null);
-    setSearchMsg("");
-    const next = addRecent(featured, recent, p);
-    setRecent(next);
-    save("recent", next);
-    setPlace(p);
   }
 
   async function search(e: FormEvent<HTMLFormElement>) {
@@ -153,6 +169,33 @@ export default function SnowApp() {
     }
   }
 
+  const picker = (
+    <div id="picker" className="picker" onKeyDown={(e) => e.key === "Escape" && setMenu(false)}>
+      <button className="solid" onClick={() => locate()}>Use my location</button>
+      {place && (
+        <div className="chips" role="group" aria-label="Units">
+          {(["F", "C"] as const).map((u) => (
+            <button key={u} aria-pressed={unit === u} onClick={() => setUnit(u)}>°{u}</button>
+          ))}
+        </div>
+      )}
+      <form role="search" onSubmit={search}>
+        <input ref={searchBox} id="q" name="q" type="search" placeholder="Search a town" aria-label="Search a town" maxLength={80} autoComplete="off" />
+        <button>Go</button>
+      </form>
+      <p className="msg" role="status">{searchMsg}</p>
+      <ul className="results" aria-label={results?.length ? "Search results" : "Popular places"}>
+        {(results?.length ? results : place ? FEATURED : []).map((p) => (
+          <li key={keyOf(p)}>
+            <button onClick={() => show(p)}>
+              <b>{p.name}</b> <span className="mute">{p.region}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+
   return (
     <>
       <header className="band top">
@@ -162,42 +205,26 @@ export default function SnowApp() {
           </svg>
           Snowcast
         </div>
-        <div className="chips places" role="group" aria-label="Places">
-          {places.map((p) => (
-            <button key={keyOf(p)} aria-pressed={!!place && sameKey(p, place)} onClick={() => { stopSearch(); setResults(null); setSearchMsg(""); setPlace(p); }}>
-              {p.name}
-            </button>
-          ))}
-        </div>
-        <form role="search" onSubmit={search}>
-          <input ref={searchBox} id="q" name="q" type="search" placeholder="Search a town" aria-label="Search a town" maxLength={80} autoComplete="off" />
-          <button>Go</button>
-        </form>
-        <div className="chips units" role="group" aria-label="Units">
-          {(["F", "C"] as const).map((u) => (
-            <button key={u} aria-pressed={unit === u} onClick={() => setUnit(u)}>°{u}</button>
-          ))}
-        </div>
-        <p className="msg" role="status">{searchMsg}</p>
-        {results && results.length > 0 && (
-          <ul className="results" aria-label="Search results">
-            {results.map((p) => (
-              <li key={keyOf(p)}>
-                <button onClick={() => choose(p)}>
-                  <b>{p.name}</b> <span className="mute">{p.region}</span>
-                </button>
-              </li>
-            ))}
-            <li><button className="mute" onClick={() => setResults(null)}>Close</button></li>
-          </ul>
+        {/* One button holds everything about "where" and units. With no place yet, the same controls sit in the hero. */}
+        {place !== null && (
+          <button className="place" aria-expanded={menu} aria-controls="picker" onClick={() => setMenu(!menu)}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" />
+            </svg>
+            <span>{place ? place.name : "…"}</span>
+            <svg className="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M6 9l6 6 6-6" />
+            </svg>
+          </button>
         )}
+        {place && menu && picker}
       </header>
 
       <main>
-        <Hero place={place} fc={fc} unit={unit} onRetry={() => setAttempt((n) => n + 1)} />
-        <Week fc={fc} unit={unit} />
+        <Hero place={place} fc={fc} unit={unit} onRetry={() => setAttempt((n) => n + 1)}>{picker}</Hero>
+        {place !== null && <Week fc={fc} unit={unit} />}
         <Calculator unit={unit} now={fc.data?.now} />
-        <div ref={pastRef}><PastYear hist={hist} unit={unit} /></div>
+        {place !== null && <div ref={pastRef}><PastYear hist={hist} unit={unit} /></div>}
       </main>
 
       <footer className="band">

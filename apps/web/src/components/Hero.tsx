@@ -177,18 +177,21 @@ function Ribbon({ f }: { f: Forecast }) {
   );
 }
 
-export default function Hero({ place, fc, unit, onRetry }: { place: Place | null; fc: Loaded<Forecast>; unit: Unit; onRetry: () => void }) {
+/** `children` are the place controls, shown here only while no place is chosen. */
+export default function Hero({ place, fc, unit, onRetry, children }: { place: Place | null | undefined; fc: Loaded<Forecast>; unit: Unit; onRetry: () => void; children: ReactNode }) {
   const f = fc.data;
   const v = f && verdict(f, unit);
   return (
-    <section className="band hero" aria-busy={!f && !fc.error}>
+    <section className="band hero" aria-busy={place !== null && !f && !fc.error}>
       <div className="wrap">
         <div className="h-main">
-          <p className="where">
-            {place ? `${place.name}${place.region ? `, ${place.region}` : ""}` : "Finding your place"}
-            {f && ` · ${clock(wall(f.now.time))} · ${sky(f.now.code)}`}
-          </p>
-          {fc.error ? (
+          {place === null ? (
+            <>
+              <h1>Where are you making snow?</h1>
+              <p className="lead">Use your location, or search for a town.</p>
+              {children}
+            </>
+          ) : fc.error ? (
             <>
               <h1>Can’t load the forecast</h1>
               <p className="lead">{fc.error}</p>
@@ -210,7 +213,7 @@ export default function Hero({ place, fc, unit, onRetry }: { place: Place | null
                 <span className="num">{deg(f.now.wbC, unit)}</span>
                 <span className="cap">
                   <b>Wet bulb</b>
-                  How cold sprayed water gets as it falls. Snow needs {deg(SNOW_LINE_C, unit)} or colder. <a href="#why">Why?</a>
+                  <span className="long">How cold sprayed water gets as it falls. </span>Snow needs {deg(SNOW_LINE_C, unit)} or colder. <a href="#why">Why?</a>
                 </span>
               </div>
               <Gauge wbC={f.now.wbC} unit={unit} />
@@ -219,6 +222,7 @@ export default function Hero({ place, fc, unit, onRetry }: { place: Place | null
                 <div><dt>Humidity</dt><dd>{Math.round(f.now.rh)}%</dd></div>
                 <div><dt>Wind</dt><dd>{Math.round(f.now.windMph)} mph</dd></div>
               </dl>
+              <p className="asof">{place?.name}{place?.region && `, ${place.region}`} · {sky(f.now.code)} · as of {clock(wall(f.now.time))}</p>
             </>
           )}
         </div>
