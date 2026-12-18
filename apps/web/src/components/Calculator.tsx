@@ -55,7 +55,7 @@ export default function Calculator({ unit, now }: { unit: Unit; now?: Forecast["
           {wb != null && <Gauge wbC={wb} unit={unit} />}
         </div>
         <div>
-          <h2>Why wet bulb, not temperature</h2>
+          <h2 id="why">Why wet bulb, not temperature</h2>
           <p>
             Snow guns spray water into the air. As droplets fall, some evaporate, which cools the rest until they freeze. Dry air
             evaporates more, so <b>30°F at 40% humidity makes snow, while 30°F at 90% doesn’t</b>. Wet-bulb temperature folds both

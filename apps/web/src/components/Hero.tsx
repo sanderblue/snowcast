@@ -1,24 +1,30 @@
 import { QUALITY, quality, SNOW_LINE_C, toC, toF, type Forecast, type Place, type Quality } from "@snow/shared";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { clock, deg, plural, sky, wall, when, type Unit } from "@/lib/format";
 import type { Loaded } from "./SnowApp";
 
 export function Gauge({ wbC, unit }: { wbC: number; unit: Unit }) {
-  // Four equal-width zones; the marker is placed proportionally inside its zone.
-  const f = toF(wbC);
+  // Four equal zones; only the current one is lit, and the marker always sits inside it (never on a seam).
   const k = quality(wbC);
   const z = QUALITY[k];
-  const pos = Math.max(1, Math.min(99, (k + (Math.max(z.loF, Math.min(z.hiF, f)) - z.loF) / (z.hiF - z.loF)) * 25));
+  const f = Math.round(toF(wbC));
+  const frac = (Math.max(z.loF, Math.min(z.hiF, f)) - z.loF) / (z.hiF - z.loF);
+  const pos = (k + Math.max(0.1, Math.min(0.9, frac))) * 25;
   return (
-    <div className="gauge">
-      <div className="track-w">
-        <div className="track">
-          {QUALITY.map((q, i) => <span key={q.name} style={{ background: `var(--q${i})` }}>{q.name}</span>)}
-        </div>
-        <div className="pin" style={{ left: `${pos}%` }} role="img" aria-label={`${deg(wbC, unit)} wet bulb: ${z.name}`} />
+    <div className="gauge" role="img" aria-label={`${deg(wbC, unit)} wet bulb: ${z.name}`} style={{ "--c": `var(--q${k})` } as CSSProperties}>
+      <div className="g-names" aria-hidden="true">
+        {QUALITY.map((q, i) => <span key={q.name} className={i === k ? "on" : undefined}>{q.name}</span>)}
       </div>
-      <div className="ticks" aria-hidden="true">
-        {[20, 24, 28].map((t, i) => <span key={t} style={{ left: `${(i + 1) * 25}%` }}>{deg(toC(t), unit)}</span>)}
+      <div className="g-track" aria-hidden="true">
+        {QUALITY.map((q, i) => <span key={q.name} className={i === k ? "on" : undefined} style={{ "--z": `var(--q${i})` } as CSSProperties} />)}
+        <i className="g-pin" style={{ left: `${pos}%` }} />
+      </div>
+      <div className="g-ticks" aria-hidden="true">
+        {[20, 24, 28].map((t, i) => (
+          <span key={t} className={t === 28 ? "line" : undefined} style={{ left: `${(i + 1) * 25}%` }}>
+            {deg(toC(t), unit)}{t === 28 && " snow line"}
+          </span>
+        ))}
       </div>
     </div>
   );
@@ -60,17 +66,16 @@ function Scene({ q }: { q: Quality | null }) {
     <svg className="scene" viewBox="0 0 420 320" role="img"
       aria-label={q == null ? "A tower snow gun" : q === 3 ? "A tower snow gun spraying water that falls as rain" : "A tower snow gun blowing a plume of snow onto a growing pile"}>
       <defs>
-        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#061a38" /><stop offset="1" stopColor="#163f74" /></linearGradient>
+        <mask id="crescent"><circle cx="356" cy="52" r="22" fill="#fff" /><circle cx="366" cy="46" r="20" fill="#000" /></mask>
         <linearGradient id="sn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f4f8ff" /><stop offset="1" stopColor="#bcd3ee" /></linearGradient>
         <linearGradient id="beam" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stopColor="#fff6d8" stopOpacity=".28" /><stop offset="1" stopColor="#fff6d8" stopOpacity="0" /></linearGradient>
         <filter id="mist" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7" /></filter>
         <filter id="soft"><feGaussianBlur stdDeviation="2" /></filter>
-        <clipPath id="fr"><rect width="420" height="320" rx="28" /></clipPath>
+        <linearGradient id="mound" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#ffffff" /><stop offset="1" stopColor="#9fbbe0" /></linearGradient>
       </defs>
-      <g clipPath="url(#fr)">
-        <rect width="420" height="320" fill="url(#sky)" />
-        <circle cx="356" cy="52" r="22" fill="#e9f1ff" />
-        <circle cx="366" cy="46" r="20" fill="#071d3d" />
+      <g>
+        {/* No sky of its own: the page background shows through, so the scene has no box around it. */}
+        <circle cx="356" cy="52" r="22" fill="#e9f1ff" mask="url(#crescent)" />
         {[[40, 34], [90, 18], [170, 12], [210, 32], [262, 16], [300, 40], [404, 92]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="1.2" fill="#cfe0ff" />)}
         {/* Tree line and far snowfield */}
         <path d="M0 248 Q110 236 220 244 T420 238 V320 H0Z" fill="#1b3d6c" />
@@ -84,7 +89,7 @@ function Scene({ q }: { q: Quality | null }) {
         <rect x="27" y="258" width="14" height="9" rx="2" fill="#4a5a72" transform="rotate(-40 34 262)" />
         <circle cx="38" cy="259" r="3" fill="#fff6d8" filter="url(#soft)" />
         {/* The growing pile, then the yard in front of it */}
-        <ellipse cx="300" cy={284 - 30 * pile} rx={40 + 90 * pile} ry={14 + 40 * pile} fill="url(#sn)" className="pile" />
+        <path className="pile" d="M150 290 C205 236 255 214 300 214 C345 214 395 236 450 290 Z" fill="url(#mound)" style={{ transform: `scale(${0.3 + 0.7 * pile})` }} />
         <path d="M0 278 Q140 264 260 276 T420 270 V320 H0Z" fill="url(#sn)" />
         {q === 3 && <ellipse cx="190" cy="286" rx="50" ry="5" fill="#5c8fdc" opacity=".45" />}
         {/* Mist plume: dense at the nozzle, spreading and sagging downwind */}
@@ -119,28 +124,57 @@ function Scene({ q }: { q: Quality | null }) {
   );
 }
 
-function verdict(f: Forecast, unit: Unit): { head: string; sub: string } {
+/** The answer in three layers: a status label, a short headline, and one sentence with the facts that matter in bold. */
+function verdict(f: Forecast, unit: Unit): { status: string; head: string; sub: ReactNode } {
   const now = wall(f.now.time);
   const w = f.windows[0];
   // A closed run ends exactly at the start of hours[end]: read it instead of doing date math across time zones.
   const left = (end: number) => end - f.nowIndex - Number(f.now.time.slice(14, 16)) / 60;
   if (f.now.q < 3) {
-    const lead = `${QUALITY[f.now.q].name} conditions: ${QUALITY[f.now.q].about.split(".")[0].toLowerCase()}.`;
-    if (!w || w.start !== f.nowIndex) return { head: "Yes — make snow now", sub: `${lead} It’s borderline, though: the forecast turns warmer within the hour.` };
-    if (w.open) return { head: "Yes — make snow now", sub: `${lead} The cold holds past the end of the 7-day forecast.` };
+    const z = QUALITY[f.now.q];
+    const lead = `${z.name}: ${z.about.split(".")[0].toLowerCase()}. `;
+    const yes = { status: "Snowmaking on", head: "Make snow now." };
+    if (!w || w.start !== f.nowIndex) return { ...yes, sub: <>{lead}But it <b>turns warmer within the hour</b>.</> };
+    if (w.open) return { ...yes, sub: <>{lead}The cold holds <b>past the end of the 7-day forecast</b>.</> };
     const h = left(w.end);
     const until = when(wall(f.hours[w.end].time), now).replace(" around ", " at ");
-    return { head: "Yes — make snow now", sub: `${lead} The cold holds until ${until}, ${h < 1 ? "less than an hour from now" : `about ${plural(Math.round(h), "hour")} from now`}.` };
+    return { ...yes, sub: <>{lead}The cold holds until <b>{until}</b>, {h < 1 ? <b>less than an hour</b> : <>about <b>{plural(Math.round(h), "hour")}</b></>} from now.</> };
   }
   if (w) {
-    // Difference of the displayed (rounded) numbers, so the headline agrees with the gauge and the line label.
+    // Difference of the displayed (rounded) numbers, so the sentence agrees with the gauge and the line label.
     const gap = unit === "F" ? Math.round(toF(f.now.wbC)) - 28 : Math.round(f.now.wbC) - Math.round(SNOW_LINE_C);
     return {
-      head: gap < 1 ? "Not yet — just above the line" : `Not yet — ${gap}° too warm`,
-      sub: `Snowmaking opens ${w.start === f.nowIndex ? "within the hour" : when(wall(f.hours[w.start].time), now)} and holds for ${plural(w.hours, "hour")}${w.open ? " or more" : ""}, reaching ${QUALITY[w.q].name.toLowerCase()} conditions.`,
+      status: "Too warm right now",
+      head: "Not yet.",
+      sub: <>{gap < 1 ? "Just above the snow line" : `${gap}° above the snow line`}. Snowmaking opens <b>{w.start === f.nowIndex ? "within the hour" : when(wall(f.hours[w.start].time), now)}</b> for <b>{plural(w.hours, "hour")}{w.open ? " or more" : ""}</b>, reaching {QUALITY[w.q].name.toLowerCase()} conditions.</>,
     };
   }
-  return { head: "No snowmaking this week", sub: `Wet bulb stays above ${deg(SNOW_LINE_C, unit)} for the next 7 days. Keep the guns drained.` };
+  return { status: "Too warm all week", head: "Not this week.", sub: <>Wet bulb stays above {deg(SNOW_LINE_C, unit)} for the <b>next 7 days</b>. Keep the guns drained.</> };
+}
+
+/** Each of the next 48 hours as one cell, colored by quality: when it's on, and for how long, at a glance. */
+function Ribbon({ f }: { f: Forecast }) {
+  const hrs = f.hours.slice(f.nowIndex, f.nowIndex + 48);
+  // The first cell is "now": color it from the current reading so it agrees with the headline and gauge.
+  const qs = hrs.map((h, i) => (i === 0 ? f.now.q : h.q));
+  const cold = qs.filter((q) => q < 3).length;
+  const days = hrs.flatMap((h, i) => (i >= 6 && h.time.endsWith("T00:00") ? [{ i, d: wall(h.time).toLocaleDateString("en-US", { weekday: "short" }) }] : []));
+  return (
+    <div className="ribbon">
+      <p className="r-head"><b>Next {hrs.length} hours</b><span>{cold ? plural(cold, "snowmaking hour") : "No snowmaking"}</span></p>
+      <div className="r-cells" role="img" aria-label={`Next ${hrs.length} hours: ${plural(cold, "snowmaking hour")}`}
+        style={{ gridTemplateColumns: `repeat(${hrs.length}, minmax(0, 1fr))` }}>
+        {hrs.map((h, i) => <span key={h.time} className={qs[i] === 3 ? "warm" : undefined} style={{ "--z": `var(--q${qs[i]})` } as CSSProperties} />)}
+      </div>
+      <div className="r-days" aria-hidden="true">
+        <span style={{ left: 0 }}>Now</span>
+        {days.map(({ i, d }) => <span key={i} style={{ left: `${(i / hrs.length) * 100}%` }}>{d}</span>)}
+      </div>
+      <p className="r-key" aria-hidden="true">
+        {QUALITY.map((z, i) => <span key={z.name} className={i === 3 ? "warm" : undefined} style={{ "--z": `var(--q${i})` } as CSSProperties}>{z.name}</span>)}
+      </p>
+    </div>
+  );
 }
 
 export default function Hero({ place, fc, unit, onRetry }: { place: Place | null; fc: Loaded<Forecast>; unit: Unit; onRetry: () => void }) {
@@ -149,8 +183,8 @@ export default function Hero({ place, fc, unit, onRetry }: { place: Place | null
   return (
     <section className="band hero" aria-busy={!f && !fc.error}>
       <div className="wrap">
-        <div>
-          <p className="mute">
+        <div className="h-main">
+          <p className="where">
             {place ? `${place.name}${place.region ? `, ${place.region}` : ""}` : "Finding your place"}
             {f && ` · ${clock(wall(f.now.time))} · ${sky(f.now.code)}`}
           </p>
@@ -167,11 +201,20 @@ export default function Hero({ place, fc, unit, onRetry }: { place: Place | null
             </>
           ) : (
             <>
+              <p className={`status${f.now.q < 3 ? " live" : ""}`} style={{ "--c": `var(--q${f.now.q})` } as CSSProperties}>
+                <i aria-hidden="true" />{v.status}
+              </p>
               <h1>{v.head}</h1>
               <p className="lead">{v.sub}</p>
+              <div className="reading">
+                <span className="num">{deg(f.now.wbC, unit)}</span>
+                <span className="cap">
+                  <b>Wet bulb</b>
+                  How cold sprayed water gets as it falls. Snow needs {deg(SNOW_LINE_C, unit)} or colder. <a href="#why">Why?</a>
+                </span>
+              </div>
               <Gauge wbC={f.now.wbC} unit={unit} />
               <dl className="stats">
-                <div className="wb"><dt>Wet bulb</dt><dd>{deg(f.now.wbC, unit)}</dd></div>
                 <div><dt>Air</dt><dd>{deg(f.now.tempC, unit)}</dd></div>
                 <div><dt>Humidity</dt><dd>{Math.round(f.now.rh)}%</dd></div>
                 <div><dt>Wind</dt><dd>{Math.round(f.now.windMph)} mph</dd></div>
@@ -179,6 +222,7 @@ export default function Hero({ place, fc, unit, onRetry }: { place: Place | null
             </>
           )}
         </div>
+        {f && !fc.error && <Ribbon f={f} />}
         <Scene q={f ? f.now.q : null} />
       </div>
     </section>
