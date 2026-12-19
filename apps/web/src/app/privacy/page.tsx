@@ -7,7 +7,7 @@ export default function Privacy() {
   return (
     <main className="band legal">
       <div className="wrap">
-        <p className="eyebrow"><a href="./">Snowcast</a></p>
+        <p className="eyebrow"><a href="./">← Snowcast</a></p>
         <h1>Privacy</h1>
         <p className="mute">Last updated December 18, 2026. This covers the Snowcast website and the Snowcast iOS app.</p>
 

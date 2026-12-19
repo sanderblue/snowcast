@@ -17,6 +17,8 @@
 * { box-sizing: border-box; min-width: 0; }
 html { scroll-padding-top: 72px; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 var(--font-body), system-ui, sans-serif; overflow-x: clip; }
+/* Keeps the clock readable when the page scrolls under it (iOS app, installed web app). */
+body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top, 0px); background: var(--bg); z-index: 100; pointer-events: none; }
 .band {
   padding-block: clamp(28px, 4vw, 56px);
   padding-left: max(5vw, 16px, env(safe-area-inset-left, 0px));
@@ -231,6 +233,7 @@ form input { flex: 1; width: auto; }
 }
 
 footer { font-size: 14px; border-top: 1px solid rgba(143, 214, 255, 0.1); }
+footer.band { padding-bottom: max(clamp(28px, 4vw, 56px), calc(env(safe-area-inset-bottom, 0px) + 24px)); }
 footer .eyebrow, footer .eyebrow a { color: var(--ink); }
 
 /* Snow gun particles: x decelerates (drag) while y rises briefly then falls (gravity), giving an arc. */
