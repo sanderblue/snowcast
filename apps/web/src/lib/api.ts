@@ -54,7 +54,46 @@ const isoDate = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(
 const at = (p: Place) => `${round(p.lat)},${round(p.lon)}`;
 const forecast = (p: Place, signal?: AbortSignal) => cached(`f:${at(p)}`, 30 * MIN, () => loadForecast(p, signal));
 const history = (p: Place, signal?: AbortSignal) => cached(`h:${at(p)}`, 24 * 60 * MIN, () => loadHistory(p, signal));
-const search = (q: string, signal?: AbortSignal) => cached(`s:${q.toLowerCase()}`, 24 * 60 * MIN, () => loadSearch(q, signal));
+// Searches run as the visitor types, so results are kept in memory for this visit only, not in localStorage.
+const searches = new Map<string, Place[]>();
+async function search(q: string, signal?: AbortSignal): Promise<Place[]> {
+  const k = q.trim().toLowerCase();
+  const hit = searches.get(k);
+  if (hit) return hit;
+  const found = await findTown(k, signal);
+  searches.set(k, found);
+  return found;
+}
+
+const STATES: Record<string, string> = {
+  al: "alabama", ak: "alaska", az: "arizona", ar: "arkansas", ca: "california", co: "colorado", ct: "connecticut", de: "delaware",
+  fl: "florida", ga: "georgia", hi: "hawaii", id: "idaho", il: "illinois", in: "indiana", ia: "iowa", ks: "kansas", ky: "kentucky",
+  la: "louisiana", me: "maine", md: "maryland", ma: "massachusetts", mi: "michigan", mn: "minnesota", ms: "mississippi",
+  mo: "missouri", mt: "montana", ne: "nebraska", nv: "nevada", nh: "new hampshire", nj: "new jersey", nm: "new mexico",
+  ny: "new york", nc: "north carolina", nd: "north dakota", oh: "ohio", ok: "oklahoma", or: "oregon", pa: "pennsylvania",
+  ri: "rhode island", sc: "south carolina", sd: "south dakota", tn: "tennessee", tx: "texas", ut: "utah", vt: "vermont",
+  va: "virginia", wa: "washington", wv: "west virginia", wi: "wisconsin", wy: "wyoming",
+};
+/** Does "Vermont, US" match what was typed after the town: "vt", "verm", "us"? */
+function inRegion(region: string, typed: string): boolean {
+  const r = region.toLowerCase();
+  const t = STATES[typed] ?? typed;
+  return r.split(", ").some((part) => part.startsWith(t));
+}
+
+/**
+ * The geocoder matches town names only, so "burlington, vt" and "burlington v" find nothing. Split off what follows
+ * a comma (or, failing that, the last word) and use it to narrow the towns down by state, province or country.
+ */
+async function findTown(q: string, signal?: AbortSignal): Promise<Place[]> {
+  const [name, ...rest] = q.split(",");
+  const where = rest.join(" ").trim();
+  if (where) return (await loadSearch(name.trim(), 20, signal)).filter((p) => inRegion(p.region, where)).slice(0, 8);
+  const found = await loadSearch(name, 8, signal);
+  const gap = name.lastIndexOf(" ");
+  if (found.length || gap < 3) return found;
+  return (await loadSearch(name.slice(0, gap), 20, signal)).filter((p) => inRegion(p.region, name.slice(gap + 1))).slice(0, 8);
+}
 
 async function loadForecast(p: Place, signal?: AbortSignal): Promise<Forecast> {
   type R = {
@@ -106,9 +145,9 @@ async function loadHistory(p: Place, signal?: AbortSignal): Promise<History> {
   return { ...coldHoursPerDay(r.hourly.time, r.hourly.temperature_2m, r.hourly.relative_humidity_2m), minHours: MIN_HOURS_PER_DAY };
 }
 
-async function loadSearch(q: string, signal?: AbortSignal): Promise<Place[]> {
+async function loadSearch(q: string, count: number, signal?: AbortSignal): Promise<Place[]> {
   const r = await get<{ results?: { name: string; latitude: number; longitude: number; admin1?: string; country_code?: string }[] }>(
-    "geocoding-api.open-meteo.com", "/v1/search", { name: q.slice(0, 80), count: 6, language: "en", format: "json" }, signal);
+    "geocoding-api.open-meteo.com", "/v1/search", { name: q.slice(0, 80), count, language: "en", format: "json" }, signal);
   return (r.results ?? []).map((g) => ({
     name: g.name,
     region: [g.admin1, g.country_code].filter(Boolean).join(", "),

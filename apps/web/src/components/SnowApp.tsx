@@ -3,12 +3,13 @@
 import { Capacitor } from "@capacitor/core";
 import { Geolocation } from "@capacitor/geolocation";
 import type { Forecast, History, Place } from "@snow/shared";
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { api, FEATURED } from "@/lib/api";
+import { useEffect, useRef, useState } from "react";
+import { api } from "@/lib/api";
 import type { Unit } from "@/lib/format";
 import { shareWithWidget } from "@/lib/widget";
 import Calculator from "./Calculator";
 import Hero from "./Hero";
+import PlacePicker from "./PlacePicker";
 import PastYear from "./PastYear";
 import Week from "./Week";
 
@@ -78,15 +79,14 @@ export default function SnowApp() {
   const [forecast, setForecast] = useState<Loaded<Forecast>>({ key: "" });
   const [past, setPast] = useState<Loaded<History>>({ key: "" });
   const [attempt, setAttempt] = useState(0);
-  const [results, setResults] = useState<Place[] | null>(null);
   const [searchMsg, setSearchMsg] = useState("");
   const [menu, setMenu] = useState(false);
-  const searchBox = useRef<HTMLInputElement>(null);
-  // Only the latest search may update the results; picking a place cancels any search still running.
-  const searching = useRef<AbortController | null>(null);
-  function stopSearch() {
-    searching.current?.abort();
-    searching.current = null;
+  const placeButton = useRef<HTMLButtonElement>(null);
+  function closeMenu() {
+    setMenu(false);
+    setSearchMsg("");
+    // Back to the button for keyboard users; on a touch screen that would only leave a focus ring behind.
+    if (matchMedia("(pointer: fine)").matches) placeButton.current?.focus({ preventScroll: true });
   }
 
   /**
@@ -94,13 +94,10 @@ export default function SnowApp() {
    * their own location never does, and is rounded to about 1 km before it is used or stored.
    */
   function show(p: Spot) {
-    stopSearch();
     naming.current?.abort();
     locating.current++;
-    if (searchBox.current) searchBox.current.value = "";
-    setResults(null);
     setSearchMsg("");
-    setMenu(false);
+    if (menu) closeMenu();
     setPlace((cur) => (cur && cur.name === p.name && keyOf(cur) === keyOf(p) ? cur : p));
     save("spot", p);
     const q = new URLSearchParams({ name: p.name, region: p.region, lat: String(p.lat), lon: String(p.lon) });
@@ -210,50 +207,15 @@ export default function SnowApp() {
     save("unit", u);
   }
 
-  async function search(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const q = String(new FormData(e.currentTarget).get("q") ?? "").trim();
-    stopSearch();
-    if (q.length < 2) return setSearchMsg("Type at least two letters.");
-    const ac = (searching.current = new AbortController());
-    setSearchMsg("Searching…");
-    try {
-      const found = await api.search(q, ac.signal);
-      if (ac.signal.aborted) return;
-      setResults(found);
-      setSearchMsg(found.length ? "" : `No town called “${q}” found.`);
-    } catch (err) {
-      if (ac.signal.aborted) return;
-      setResults(null);
-      setSearchMsg((err as Error).message);
-    }
-  }
-
-  const picker = (
-    <div id="picker" className="picker" onKeyDown={(e) => e.key === "Escape" && setMenu(false)}>
-      <button className="solid" onClick={() => locate()}>Use my location</button>
-      {place && (
-        <div className="chips" role="group" aria-label="Units">
-          {(["F", "C"] as const).map((u) => (
-            <button key={u} aria-pressed={unit === u} onClick={() => setUnit(u)}>°{u}</button>
-          ))}
-        </div>
-      )}
-      <form role="search" onSubmit={search}>
-        <input ref={searchBox} id="q" name="q" type="search" placeholder="Search a town" aria-label="Search a town" maxLength={80} autoComplete="off" />
-        <button>Go</button>
-      </form>
-      <p className="msg" role="status">{searchMsg}</p>
-      <ul className="results" aria-label={results?.length ? "Search results" : "Popular places"}>
-        {(results?.length ? results : place ? FEATURED : []).map((p) => (
-          <li key={keyOf(p)}>
-            <button onClick={() => show(p)}>
-              <b>{p.name}</b> <span className="mute">{p.region}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </div>
+  const picker = (floating: boolean) => (
+    <PlacePicker
+      onPick={show}
+      onLocate={() => locate()}
+      msg={searchMsg}
+      onClose={floating ? closeMenu : undefined}
+      unit={place ? unit : undefined}
+      onUnit={place ? setUnit : undefined}
+    />
   );
 
   return (
@@ -267,7 +229,7 @@ export default function SnowApp() {
         </div>
         {/* One button holds everything about "where" and units. With no place yet, the same controls sit in the hero. */}
         {place !== null && (
-          <button className="place" aria-expanded={menu} aria-controls="picker" onClick={() => setMenu(!menu)}>
+          <button ref={placeButton} className="place" aria-expanded={menu} aria-haspopup="dialog" onClick={() => (menu ? closeMenu() : setMenu(true))}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" />
             </svg>
@@ -277,11 +239,16 @@ export default function SnowApp() {
             </svg>
           </button>
         )}
-        {place && menu && picker}
+        {place && menu && (
+          <>
+            <div className="pp-scrim" onClick={closeMenu} aria-hidden="true" />
+            {picker(true)}
+          </>
+        )}
       </header>
 
       <main>
-        <Hero place={place} fc={fc} unit={unit} onRetry={() => setAttempt((n) => n + 1)}>{picker}</Hero>
+        <Hero place={place} fc={fc} unit={unit} onRetry={() => setAttempt((n) => n + 1)}>{picker(false)}</Hero>
         {place !== null && !fc.error && <Week fc={fc} unit={unit} />}
         <Calculator unit={unit} now={fc.data?.now} ask={place === null} />
         {place !== null && <div ref={pastRef}><PastYear hist={hist} unit={unit} /></div>}
