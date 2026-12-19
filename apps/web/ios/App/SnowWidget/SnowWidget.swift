@@ -28,7 +28,7 @@ private struct Cached: Codable {
 struct Provider: TimelineProvider {
     func placeholder(in context: Context) -> SnowEntry {
         SnowEntry(date: .now, place: "Minnetonka", unit: "F",
-                  verdict: Verdict(wbC: -6, q: 0, headline: "Make snow now.", detail: "Cold until tomorrow 9 AM"), note: nil,
+                  verdict: Verdict(wbC: -6, q: 0, headline: "Good to go", detail: "Cold until tomorrow 9 AM"), note: nil,
                   next: [0, 0, 0, 0, 1, 1, 2, 3, 3, 3, 3, 3])
     }
 

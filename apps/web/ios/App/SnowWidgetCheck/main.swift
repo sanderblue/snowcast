@@ -22,10 +22,10 @@ let noon = cal.date(from: DateComponents(year: 2026, month: 12, day: 19, hour: 1
 let hours = (0..<48).map { k in SnowHour(start: noon.addingTimeInterval(Double(k) * 3600), wbC: (6...14).contains(k) ? toC(22) : toC(35)) }
 let at = { (k: Double) in noon.addingTimeInterval(k * 3600) }
 let v1 = Snow.verdict(hours: hours, at: at(0.5), nowWbC: nil, tz: tz)!
-check(v1.headline == "Not yet." && v1.detail == "Opens tonight 6 PM", "warm: \(v1.detail)")
+check(v1.headline == "Too warm" && v1.detail == "Opens tonight 6 PM", "warm: \(v1.detail)")
 let v2 = Snow.verdict(hours: hours, at: at(7), nowWbC: nil, tz: tz)!
-check(v2.headline == "Make snow now." && v2.detail == "Cold until tomorrow 3 AM" && v2.q == 1, "cold: \(v2.detail)")
+check(v2.headline == "Good to go" && v2.detail == "Cold until tomorrow 3 AM" && v2.q == 1, "cold: \(v2.detail)")
 let v3 = Snow.verdict(hours: hours, at: at(20), nowWbC: nil, tz: tz)!
-check(v3.headline == "Not this week.", "no more cold: \(v3.headline)")
+check(v3.headline == "Too warm" && v3.detail == "Too warm for 7 days", "no more cold: \(v3.headline)")
 check(Snow.verdict(hours: hours, at: at(48.5), nowWbC: nil, tz: tz) == nil, "no verdict past the forecast")
 print("Snow.swift: all checks pass")

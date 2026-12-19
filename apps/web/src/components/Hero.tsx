@@ -139,7 +139,7 @@ function verdict(f: Forecast, unit: Unit): { status: string; head: string; sub: 
   if (f.now.q < 3) {
     const z = QUALITY[f.now.q];
     const lead = `${z.name}: ${z.about.split(".")[0].toLowerCase()}. `;
-    const yes = { status: "Snowmaking on", head: "Make snow now." };
+    const yes = { status: "Snowmaking on", head: f.now.q < 2 ? "Good to go" : "Worth a try" };
     if (!w || w.start !== f.nowIndex) return { ...yes, sub: <>{lead}But it <b>turns warmer within the hour</b>.</> };
     if (w.open) return { ...yes, sub: <>{lead}The cold holds <b>past the end of the 7-day forecast</b>.</> };
     const h = left(w.end);
@@ -150,12 +150,12 @@ function verdict(f: Forecast, unit: Unit): { status: string; head: string; sub: 
     // Difference of the displayed (rounded) numbers, so the sentence agrees with the gauge and the line label.
     const gap = unit === "F" ? Math.round(toF(f.now.wbC)) - QUALITY[2].hiF : Math.round(f.now.wbC) - Math.round(SNOW_LINE_C);
     return {
-      status: "Too warm right now",
-      head: "Not yet.",
+      status: "Snowmaking off",
+      head: "Too warm",
       sub: <>{gap < 1 ? "Just above the snow line" : `${gap}° above the snow line`}. Snowmaking opens <b>{w.start === f.nowIndex ? "within the hour" : when(wall(f.hours[w.start].time), now)}</b> for <b>{plural(w.hours, "hour")}{w.open ? " or more" : ""}</b>, reaching {QUALITY[w.q].name.toLowerCase()} conditions.</>,
     };
   }
-  return { status: "Too warm all week", head: "Not this week.", sub: <>Wet bulb stays above {deg(SNOW_LINE_C, unit)} for the <b>next 7 days</b>. Keep the guns drained.</> };
+  return { status: "Off all week", head: "Too warm", sub: <>Wet bulb stays above {deg(SNOW_LINE_C, unit)} for the <b>next 7 days</b>. Keep the guns drained.</> };
 }
 
 /** Each of the next 48 hours as one cell, colored by quality: when it's on, and for how long, at a glance. */

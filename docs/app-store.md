@@ -13,7 +13,7 @@ Bundle ID `com.sanderblue.snowcast`, iPhone only, iOS 16+, version 1.0 (1).
 | Install Xcode | You | Done (Xcode 27.3) |
 | Join the Apple Developer Program | You | To do |
 | Build, run in the Simulator, fix what breaks | Claude | Done (iPhone 18 Pro Max, iOS 27.3) |
-| Home-screen widget ("Make snow now · 17°") | Claude | Done, small size, tested in the Simulator |
+| Home-screen widget ("Good to go · 17°") | Claude | Done, small size, tested in the Simulator |
 | Privacy manifests (`PrivacyInfo.xcprivacy`, app and widget) | Claude | Done |
 | Screenshots (6.9-inch iPhone) | Claude | Done: `docs/app-store-screenshots/`, 1320 × 2868 JPEG, upload in order 1 to 5 |
 | Archive and upload the build | Claude, with your Apple ID signed in to Xcode | After enrolment |
@@ -60,7 +60,7 @@ Bundle ID `com.sanderblue.snowcast`, iPhone only, iOS 16+, version 1.0 (1).
 
   Backyard snow guns need air that is cold and dry enough for sprayed water to freeze before it lands. That is measured by the wet-bulb temperature, which combines temperature and humidity. Snowcast turns the forecast for where you are into a plain answer:
 
-  • Make snow now, or not yet, and how long the cold lasts
+  • Good to go, worth a try, or too warm, and how long the cold lasts
   • Today's wet bulb on a simple scale: Ideal, Good, Marginal or Too warm
   • The next 48 hours, hour by hour
   • A 7-day chart with every snowmaking window

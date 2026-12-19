@@ -59,16 +59,16 @@ extension Snow {
         let cold = { (k: Int) in quality(hours[k].wbC) < 3 }
         let when = { (k: Int) in phrase(hours[k].start, from: now, tz: tz) }
         if q < 3 {
-            guard cold(i) else { return Verdict(wbC: wb, q: q, headline: "Make snow now.", detail: "Turns warmer within the hour") }
+            guard cold(i) else { return Verdict(wbC: wb, q: q, headline: q < 2 ? "Good to go" : "Worth a try", detail: "Turns warmer within the hour") }
             guard let end = hours[i...].firstIndex(where: { quality($0.wbC) == 3 }) else {
-                return Verdict(wbC: wb, q: q, headline: "Make snow now.", detail: "Cold all week")
+                return Verdict(wbC: wb, q: q, headline: q < 2 ? "Good to go" : "Worth a try", detail: "Cold all week")
             }
-            return Verdict(wbC: wb, q: q, headline: "Make snow now.", detail: "Cold until \(when(end))")
+            return Verdict(wbC: wb, q: q, headline: q < 2 ? "Good to go" : "Worth a try", detail: "Cold until \(when(end))")
         }
         guard let start = hours.indices[i...].first(where: cold) else {
-            return Verdict(wbC: wb, q: q, headline: "Not this week.", detail: "Too warm for 7 days")
+            return Verdict(wbC: wb, q: q, headline: "Too warm", detail: "Too warm for 7 days")
         }
-        return Verdict(wbC: wb, q: q, headline: "Not yet.", detail: start == i ? "Opens within the hour" : "Opens \(when(start))")
+        return Verdict(wbC: wb, q: q, headline: "Too warm", detail: start == i ? "Opens within the hour" : "Opens \(when(start))")
     }
 
     /// Quality of each of the next `count` hours, starting with the one that contains `now`.
