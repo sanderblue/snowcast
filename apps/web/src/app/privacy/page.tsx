@@ -9,7 +9,7 @@ export default function Privacy() {
       <div className="wrap">
         <p className="eyebrow"><a href="./">← Snowcast</a></p>
         <h1>Privacy</h1>
-        <p className="mute">Last updated December 18, 2026. This covers the Snowcast website and the Snowcast iOS app.</p>
+        <p className="mute">Last updated December 19, 2026. This covers the Snowcast website and the Snowcast iOS app.</p>
 
         <h2>The short version</h2>
         <p>
@@ -26,6 +26,10 @@ export default function Privacy() {
             <a href="https://www.bigdatacloud.com/">BigDataCloud</a>, to look up the name of your town.
           </li>
           <li>Your location is kept only on your device, and is never added to a link you can share.</li>
+          <li>
+            If you add the Snowcast widget to your iPhone home screen, it asks Open-Meteo for the forecast at your last-shown
+            place (the same rounded coordinates) about once an hour, even while the app is closed. Remove the widget to stop this.
+          </li>
         </ul>
 
         <h2>Town searches</h2>

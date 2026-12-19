@@ -29,23 +29,35 @@ struct Provider: TimelineProvider {
                   verdict: Verdict(wbC: -6, q: 0, headline: "Make snow now.", detail: "Cold until tomorrow 9 AM"), note: nil)
     }
 
+    /// The gallery shows sample data; on the home screen the last forecast is shown until the timeline is ready.
     func getSnapshot(in context: Context, completion: @escaping (SnowEntry) -> Void) {
-        completion(placeholder(in: context))
+        guard !context.isPreview, let s = saved(), let f = cached(s.lat, s.lon), let tz = TimeZone(identifier: f.tz),
+              let v = Snow.verdict(hours: f.hours, at: .now, nowWbC: nil, tz: tz) else { return completion(placeholder(in: context)) }
+        completion(SnowEntry(date: .now, place: s.name, unit: s.unit, verdict: v, note: nil))
+    }
+
+    /// The place and unit the app last showed.
+    private func saved() -> (lat: Double, lon: Double, name: String, unit: String)? {
+        guard let p = shared?.dictionary(forKey: "place"), let lat = p["lat"] as? Double, let lon = p["lon"] as? Double else { return nil }
+        return (lat, lon, (p["name"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "Your location", p["unit"] as? String ?? "F")
+    }
+
+    /// The last forecast that loaded, if it is for this place.
+    private func cached(_ lat: Double, _ lon: Double) -> Cached? {
+        (shared?.data(forKey: "forecast")).flatMap { try? JSONDecoder().decode(Cached.self, from: $0) }.flatMap { $0.lat == lat && $0.lon == lon ? $0 : nil }
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<SnowEntry>) -> Void) {
-        guard let p = shared?.dictionary(forKey: "place"), let lat = p["lat"] as? Double, let lon = p["lon"] as? Double else {
+        guard let place = saved() else {
             // The app reloads the widget when a place is picked, so there is nothing to wait for.
             let e = SnowEntry(date: .now, place: "Snowcast", unit: "F", verdict: nil, note: "Open Snowcast and pick a place.")
             return completion(Timeline(entries: [e], policy: .never))
         }
-        let name = (p["name"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "Your location"
-        let unit = p["unit"] as? String ?? "F"
+        let (lat, lon, name, unit) = place
         Task {
             let fresh = try? await fetch(lat: lat, lon: lon)
             if let fresh, let data = try? JSONEncoder().encode(fresh) { shared?.set(data, forKey: "forecast") }
-            let old = (shared?.data(forKey: "forecast")).flatMap { try? JSONDecoder().decode(Cached.self, from: $0) }
-            guard let f = fresh ?? old.flatMap({ $0.lat == lat && $0.lon == lon ? $0 : nil }), let tz = TimeZone(identifier: f.tz) else {
+            guard let f = fresh ?? cached(lat, lon), let tz = TimeZone(identifier: f.tz) else {
                 let e = SnowEntry(date: .now, place: name, unit: unit, verdict: nil, note: "Can’t reach the forecast right now.")
                 return completion(Timeline(entries: [e], policy: .after(.now.addingTimeInterval(15 * 60))))
             }

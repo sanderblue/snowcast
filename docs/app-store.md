@@ -32,7 +32,7 @@ Bundle ID `com.sanderblue.snowcast`, iPhone only, iOS 16+, version 1.0 (1).
    xcodebuild -downloadPlatform iOS
    ```
 2. **Join the Apple Developer Program** at https://developer.apple.com/programs/enroll/ as an individual (US$99 a year; check the current price). Approval can take a day or two.
-3. **Sign in to Xcode**: Xcode → Settings → Accounts → add your Apple ID. Then open the project (`npx cap open ios`), and for both the **App** and **SnowWidgetExtension** targets pick your team under Signing & Capabilities. Xcode registers the App Group `group.com.sanderblue.snowcast` for you; the widget reads the chosen place through it.
+3. **Sign in to Xcode**: Xcode → Settings → Accounts → add your Apple ID. Then open the project (`npx cap open ios`), and for both the **App** and **SnowWidgetExtension** targets pick your team under Signing & Capabilities. Both targets already ask for the App Group `group.com.sanderblue.snowcast` (the widget reads the chosen place through it); Xcode should register it under your team. If signing complains, add **App Groups** under Signing & Capabilities on both targets and tick that group.
 4. **In App Store Connect** (https://appstoreconnect.apple.com): accept the agreements, then My Apps → + → New App, with the details below.
 5. **Tell Claude** when 1 to 3 are done; Claude builds, tests, adds the widget, takes screenshots and uploads the build.
 6. **Submit**: in App Store Connect, pick the uploaded build, check the listing, and press Submit for Review.
