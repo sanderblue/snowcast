@@ -71,6 +71,12 @@ extension Snow {
         return Verdict(wbC: wb, q: q, headline: "Not yet.", detail: start == i ? "Opens within the hour" : "Opens \(when(start))")
     }
 
+    /// Quality of each of the next `count` hours, starting with the one that contains `now`.
+    static func upcoming(_ hours: [SnowHour], at now: Date, count: Int = 12) -> [Int] {
+        guard let i = hours.lastIndex(where: { $0.start <= now }) else { return [] }
+        return hours[i..<min(hours.count, i + count)].map { quality($0.wbC) }
+    }
+
     /// "today 6 AM", "tonight 9 PM", "tomorrow 6 AM", "Mon 6 AM", in the place's time zone.
     static func phrase(_ d: Date, from now: Date, tz: TimeZone) -> String {
         var cal = Calendar(identifier: .gregorian)
