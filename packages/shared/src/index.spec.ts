@@ -1,10 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { analyseForecast, coldHoursPerDay, findWindows, quality, snowable, SNOW_LINE_C, toC, wetBulbC, type RawForecast } from './index.js';
+import { analyseForecast, coldHoursPerDay, findWindows, quality, snowable, SNOW_LINE_C, toC, toF, wetBulbC, type RawForecast } from './index.js';
 import sample from './sample-data.json' with { type: 'json' };
 
 describe('wetBulbC', () => {
-  it('matches the published Stull example (20°C, 50% → 13.7°C)', () => {
-    expect(wetBulbC(20, 50)).toBeCloseTo(13.7, 1);
+  it('matches a psychrometric table (20°C, 50% → 13.8°C) and equals the air temperature at 100%', () => {
+    expect(wetBulbC(20, 50)).toBeCloseTo(13.8, 1);
+    expect(wetBulbC(-5, 100)).toBeCloseTo(-5, 3);
+  });
+  it('agrees with Snow at Home’s wet-bulb chart', () => {
+    // [air °F, humidity %, wet bulb °F printed on their chart]. Their numbers are whole degrees: allow rounding.
+    for (const [t, rh, chart] of [[20, 10, 14], [24, 50, 20], [28, 40, 23], [32, 60, 28], [36, 30, 28], [40, 100, 40]]) {
+      expect(Math.abs(toF(wetBulbC(toC(t), rh)) - chart)).toBeLessThan(0.75);
+    }
+    // The cell the old curve-fit formula got wrong: freezing air at 60% humidity is just too warm for snow.
+    expect(snowable(wetBulbC(toC(32), 60))).toBe(false);
   });
   it('makes dry air snowable and humid air not, at the same temperature', () => {
     expect(wetBulbC(toC(30), 40)).toBeLessThan(SNOW_LINE_C);
@@ -66,7 +75,7 @@ describe('analyseForecast', () => {
     expect(f.hours).toHaveLength(168);
     expect(f.hours[f.nowIndex].time).toBe('2026-12-17T15:00');
     expect(f.now.q).toBe(3); // too warm at the time of the sample
-    expect(f.windows[0]).toMatchObject({ start: 18, hours: 31, q: 0, open: false });
+    expect(f.windows[0]).toMatchObject({ start: 20, hours: 29, q: 0, open: false });
     for (const w of f.windows) {
       expect(f.hours.slice(w.start, w.end).every((h) => snowable(h.wbC))).toBe(true);
       if (w.start > f.nowIndex) expect(snowable(f.hours[w.start - 1].wbC)).toBe(false);

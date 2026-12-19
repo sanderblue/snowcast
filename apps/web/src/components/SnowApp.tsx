@@ -266,7 +266,7 @@ export default function SnowApp() {
           <p className="mute">
             Weather from <a href="https://open-meteo.com/">Open-Meteo</a>; the name of your location from{" "}
             <a href="https://www.bigdatacloud.com/">BigDataCloud</a>. Wet bulb is calculated from temperature and relative humidity
-            (Stull, 2011), within about 1°F for winter air. Forecasts are for a grid point near you: a thermometer in your yard is better.
+            with the standard psychrometric equation at sea-level pressure. Forecasts are for a grid point near you: a thermometer in your yard is better.
           </p>
         </div>
       </footer>

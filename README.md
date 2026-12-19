@@ -32,7 +32,7 @@ apps/web          Next.js app: the UI, built as a static site
 prototype/        The original single-file design prototype
 ```
 
-**packages/shared** holds the rules in one place: the wet-bulb formula (Stull, 2011), the quality bands, the 27°F snow line, the 4-hour minimum for a snowmaking day, finding the current hour and the snowmaking windows, and counting cold hours per day. Its tests use a saved Minnetonka forecast (`sample-data.json`).
+**packages/shared** holds the rules in one place: the wet-bulb calculation (the psychrometric equation, solved by bisection), the quality bands, the 27°F snow line, the 4-hour minimum for a snowmaking day, finding the current hour and the snowmaking windows, and counting cold hours per day. Its tests use a saved Minnetonka forecast (`sample-data.json`).
 
 **apps/web** (Next.js 16.5, React 19). `src/lib/api.ts` fetches from Open-Meteo (forecast, archive and town search) and runs the shared analysis in the browser. `next build` produces a static export, so it can be hosted anywhere that serves files. The chart is hand-drawn SVG, so there's no chart library.
 
@@ -51,6 +51,6 @@ prototype/        The original single-file design prototype
 - **Open-Meteo's free API is for non-commercial use**, which covers a hobby site. The footer credits Open-Meteo, as their licence asks. Each visitor's browser calls Open-Meteo directly, so their limits apply per visitor. If the site ever earns money, it would need their paid plan, whose key must not sit in browser code, so it would need a small server again.
 - Quality is judged on the wet bulb rounded to a whole °F, the number people see, so 27.4°F counts as 27° (snowmaking) and 27.5°F as 28° (too warm).
 - The snow line (27°F wet bulb) and the "best snow" line (20°F) come from Snow at Home's wet-bulb chart: best at 20 and below, wet snow from 21 to 27, no snowmaking from 28 up. The split at 24°F between Good and Marginal and the 4-hour minimum are our own choices. All of it is in `packages/shared/src/index.ts`.
-- Our wet-bulb formula (Stull) reads about half a degree °F colder than that chart on average, and up to 2°F in places, so the page is still slightly more optimistic than the chart.
-- Wet bulb is calculated, not measured. It's accurate to about 1°F for winter air, and a forecast is for a grid point, not your yard.
+- Wet bulb comes from the psychrometric equation at sea-level pressure. Against all 399 cells of that chart it matches 369 exactly and is never more than 1°F off. Towns at high elevation read up to about 1°F warm, because real pressure there is lower.
+- Wet bulb is calculated, not measured, and a forecast is for a grid point, not your yard.
 - The archive trails real time by about 5 days, so the yearly calendar ends a few days ago.

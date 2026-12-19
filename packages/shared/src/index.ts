@@ -13,15 +13,26 @@ export const SNOW_LINE_C = toC(SNOW_LINE_F);
 /** Cold hours a day needs before it counts as a snowmaking day in the yearly history. */
 export const MIN_HOURS_PER_DAY = 4;
 
-/** Wet-bulb temperature in °C from air °C and relative humidity % (Stull, 2011). */
+/** Saturation vapour pressure over water in hPa at `t` °C (Magnus form, WMO coefficients). */
+const satVp = (t: number) => 6.112 * Math.exp((17.62 * t) / (243.12 + t));
+
+/**
+ * Wet-bulb temperature in °C from air °C and relative humidity %: the temperature Tw that balances the
+ * psychrometric equation e = es(Tw) - A * P * (T - Tw), found by bisection. This is the calculation printed
+ * wet-bulb charts are built from; a curve-fit formula (Stull, 2011) used before read about 0.5°F too cold.
+ * shortcut: sea-level pressure for every place, so high towns read up to about 1°F warm; pass real pressure if that matters.
+ */
 export function wetBulbC(tempC: number, rh: number): number {
-  return (
-    tempC * Math.atan(0.151977 * Math.sqrt(rh + 8.313659)) +
-    Math.atan(tempC + rh) -
-    Math.atan(rh - 1.676331) +
-    0.00391838 * rh ** 1.5 * Math.atan(0.023101 * rh) -
-    4.686035
-  );
+  const gamma = 0.000662 * 1013.25;
+  const e = (Math.max(0, Math.min(100, rh)) / 100) * satVp(tempC);
+  let lo = tempC - 60;
+  let hi = tempC;
+  for (let i = 0; i < 30; i++) {
+    const mid = (lo + hi) / 2;
+    if (satVp(mid) - gamma * (tempC - mid) > e) hi = mid;
+    else lo = mid;
+  }
+  return (lo + hi) / 2;
 }
 
 export type Quality = 0 | 1 | 2 | 3;
