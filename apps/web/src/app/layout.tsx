@@ -12,7 +12,8 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "Snowcast", statusBarStyle: "black" },
 };
 
-export const viewport: Viewport = { themeColor: "#08172e", colorScheme: "dark" };
+// viewport-fit=cover lets the page run under the iPhone notch; the CSS pads with the safe-area insets.
+export const viewport: Viewport = { themeColor: "#08172e", colorScheme: "dark", viewportFit: "cover" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

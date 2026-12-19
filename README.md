@@ -46,6 +46,10 @@ prototype/        The original single-file design prototype
 
 **Custom domain (optional):** in **Settings → Pages**, enter the domain (for example `snowcast.example.com`), then add a `CNAME` record for it at your DNS provider pointing to `<user>.github.io`. Tick **Enforce HTTPS** once the certificate is ready, then run the workflow again so the site is rebuilt for the domain: the workflow reads the site's path from Pages (`/<repo>` without a domain, empty with one).
 
+## iOS app
+
+`apps/web/ios` is a Capacitor 9 wrapper around the same static site, on its way to the App Store. Status, the listing text and the remaining steps are in [docs/app-store.md](docs/app-store.md).
+
 ## Things to know
 
 - **Open-Meteo's free API is for non-commercial use**, which covers a hobby site. The footer credits Open-Meteo, as their licence asks. Each visitor's browser calls Open-Meteo directly, so their limits apply per visitor. If the site ever earns money, it would need their paid plan, whose key must not sit in browser code, so it would need a small server again.

@@ -42,7 +42,7 @@ input { font-size: 16px; min-height: 44px; padding: 0 14px; border-radius: 22px;
 .ghost-box { background: var(--panel); border-radius: 12px; opacity: 0.5; }
 
 /* Header: brand and one place button. Search, location and units live in the panel it opens. */
-.top { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; border-bottom: 1px solid var(--line); padding-block: 12px; }
+.top { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; border-bottom: 1px solid var(--line); padding-block: max(12px, env(safe-area-inset-top)) 12px; }
 .brand { font: 700 26px/1 var(--head); margin-right: auto; display: flex; gap: 10px; align-items: center; }
 .brand svg { width: 28px; height: 28px; }
 .place { display: inline-flex; align-items: center; gap: 8px; max-width: 58vw; background: var(--panel); font-weight: 500; }
@@ -231,7 +231,7 @@ form input { flex: 1; width: auto; }
 }
 
 footer { font-size: 14px; border-top: 1px solid rgba(143, 214, 255, 0.1); }
-footer .eyebrow { color: var(--ink); }
+footer .eyebrow, footer .eyebrow a { color: var(--ink); }
 
 /* Snow gun particles: x decelerates (drag) while y rises briefly then falls (gravity), giving an arc. */
 @keyframes fly-x { to { transform: translateX(var(--dx)); } }
@@ -247,3 +247,12 @@ footer .eyebrow { color: var(--ink); }
 @keyframes billow { 50% { transform: translate(4px, 3px) scale(1.03); } }
 .plume { animation: billow 5s ease-in-out infinite; transform-origin: 117px 80px; }
 @media (prefers-reduced-motion: reduce) { .fx { display: none; } .plume { animation: none; } .g-pin, .pile { transition: none; } }
+
+/* Privacy page and other plain text pages. */
+.legal { padding-top: max(28px, env(safe-area-inset-top)); }
+.legal .wrap { max-width: 720px; }
+.legal h1 { margin-bottom: 8px; }
+.legal h2 { font-size: 24px; margin: 32px 0 6px; }
+.legal ul { padding-left: 20px; }
+.legal li { margin: 6px 0; }
+.legal .eyebrow a { color: inherit; text-decoration: none; }

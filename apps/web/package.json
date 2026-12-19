@@ -5,15 +5,22 @@
   "scripts": {
     "dev": "next dev --port 3000",
     "build": "next build",
-    "lint": "eslint"
+    "lint": "eslint",
+    "ios:sync": "next build && cap sync ios",
+    "ios:open": "cap open ios",
+    "//ios": "The Capacitor CLI needs Node 24 or newer: run the ios: scripts under it (for example `nvm exec 24 npx cap sync ios`)."
   },
   "dependencies": {
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/geolocation": "^9.0.0",
+    "@capacitor/ios": "^9.2.0",
+    "@snow/shared": "workspace:*",
     "next": "16.5.3",
     "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "@snow/shared": "workspace:*"
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.2.0",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",

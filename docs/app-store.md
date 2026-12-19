@@ -1,0 +1,119 @@
+# Snowcast on the App Store
+
+The iOS app is the website wrapped with [Capacitor](https://capacitorjs.com) 9 (`apps/web/ios`, Swift Package Manager, no CocoaPods).
+Bundle ID `com.sanderblue.snowcast`, iPhone only, iOS 16+, version 1.0 (1).
+
+## Status
+
+| Step | Who | Status |
+|---|---|---|
+| Privacy policy at a public URL | Claude | Done: https://snowcast.sanderblue.com/privacy |
+| iOS project: name, icon, launch screen, location prompt text, portrait, light status bar, export-compliance flag | Claude | Done, **never built** (no Xcode on this Mac yet) |
+| Native location through iOS (BigDataCloud's terms ask native apps to use the platform's location service) | Claude | Done in code, untested on iOS |
+| Install Xcode | You | To do |
+| Join the Apple Developer Program | You | To do |
+| Build, run in the Simulator, fix what breaks | Claude | After Xcode |
+| Home-screen widget ("Make snow now · 17°") | Claude | After Xcode |
+| Screenshots (6.9-inch iPhone) | Claude | After Xcode, from the Simulator |
+| Archive and upload the build | Claude, with your Apple ID signed in to Xcode | After enrolment |
+| Create the app in App Store Connect, paste the listing, press Submit | You | Last |
+
+## What you need to do
+
+1. **Install Xcode** from the Mac App Store, open it once and let it install its components. Then run, in Terminal (each asks for your Mac password):
+   ```bash
+   sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+   ```
+   ```bash
+   sudo xcodebuild -license accept
+   ```
+   ```bash
+   xcodebuild -downloadPlatform iOS
+   ```
+2. **Join the Apple Developer Program** at https://developer.apple.com/programs/enroll/ as an individual (US$99 a year; check the current price). Approval can take a day or two.
+3. **Sign in to Xcode**: Xcode → Settings → Accounts → add your Apple ID.
+4. **In App Store Connect** (https://appstoreconnect.apple.com): accept the agreements, then My Apps → + → New App, with the details below.
+5. **Tell Claude** when 1 to 3 are done; Claude builds, tests, adds the widget, takes screenshots and uploads the build.
+6. **Submit**: in App Store Connect, pick the uploaded build, check the listing, and press Submit for Review.
+
+## Listing (paste into App Store Connect)
+
+- **Name** (30 max): `Snowcast: Home Snowmaking`
+  "Snowcast" on its own is taken (an existing app called exactly that). If this is refused, try `Snowcast for Snowmakers`.
+- **Subtitle** (30 max): `Wet-bulb snowmaking forecast`
+- **Bundle ID**: `com.sanderblue.snowcast` · **SKU**: `snowcast-ios` · **Primary language**: English (U.S.)
+- **Category**: Weather · **Secondary**: Utilities
+- **Price**: Free · **Age rating**: 4+ (answer "None" to every question)
+- **Privacy policy URL**: https://snowcast.sanderblue.com/privacy
+- **Support URL**: https://github.com/sanderblue/snowcast/issues
+- **Marketing URL**: https://snowcast.sanderblue.com
+- **Copyright**: `2026 Sander Blue`
+- **Keywords** (100 max, comma-separated, no spaces):
+  `snow gun,snowmaker,wet bulb,backyard,ski,sledding,humidity,winter,forecast,snow making,rink,powder`
+- **Promotional text** (170 max):
+  `Know the minute it's cold enough to make snow: a wet-bulb forecast for backyard snow guns, with the next 48 hours, the week ahead and last season at a glance.`
+- **Description**:
+
+  ```
+  Can you make snow tonight? Snowcast answers in one line.
+
+  Backyard snow guns need air that is cold and dry enough for sprayed water to freeze before it lands. That is measured by the wet-bulb temperature, which combines temperature and humidity. Snowcast turns the forecast for where you are into a plain answer:
+
+  • Make snow now, or not yet, and how long the cold lasts
+  • Today's wet bulb on a simple scale: Ideal, Good, Marginal or Too warm
+  • The next 48 hours, hour by hour
+  • A 7-day chart with every snowmaking window
+  • Your own thermometer: enter a temperature and humidity from your yard
+  • A wet-bulb chart that shows why dry air makes snow at higher temperatures
+  • Last 12 months of snowmaking days
+
+  Snowmaking needs a wet bulb of 27°F (−3°C) or colder; the best, driest snow comes at 20°F (−7°C) and below.
+
+  Private by design: no account, no ads, no tracking. Your location is rounded to about 1 km and stays on your phone, apart from the forecast and town-name lookups.
+
+  Weather data by Open-Meteo.com.
+  ```
+
+- **What's New** (version 1.0): `First release.`
+
+## App Privacy answers ("nutrition label")
+
+- **Do you or your third-party partners collect data from this app?** Yes (the weather and place-name services receive coarse location).
+- **Data type**: Location → **Coarse Location**
+  - Used for: **App Functionality** only
+  - Linked to the user's identity: **No**
+  - Used for tracking: **No**
+- Nothing else: no contact info, identifiers, usage data, diagnostics or purchases.
+- Town searches go to Open-Meteo to find places. They are not stored or linked to anyone; if a reviewer asks, they fall under "Search History, not linked, app functionality".
+
+## Notes for App Review
+
+```
+Snowcast needs no account. On first launch it asks for location to show the local snowmaking forecast; if you decline, tap the place button (top right) and search any town, e.g. "Denver" or "Burlington, Vermont". The home-screen widget shows the current answer for the last place viewed. Weather data comes from Open-Meteo's free API and place names from BigDataCloud, both called directly from the device.
+```
+
+## Things to check once Xcode is installed
+
+- The app loads the built site from its own files (no network needed to open), and the location prompt appears once, with the text from `Info.plist`.
+- The header sits below the notch and Dynamic Island; the status bar is light on the dark page.
+- Links to Open-Meteo, BigDataCloud and GitHub open in Safari, not inside the app.
+- Pull past the top or bottom shows the page colour, not white.
+- Widget: the app shares the last place and forecast with the widget through an App Group; the widget refreshes about every 30 minutes and never asks for location itself.
+- Apple may reject apps that are just a website (guideline 4.2). The widget is the native feature meant to clear that.
+
+## Terms of the data services (read December 18, 2026)
+
+- **Open-Meteo**: free for non-commercial use, including "private or non-profit websites or apps that do not have subscriptions or advertising". Attribution required next to the data ("Weather data by Open-Meteo.com", CC BY 4.0); the app's footer and description credit it. Free limits: 10,000 calls a day per IP.
+- **BigDataCloud** (free client-side reverse geocoding): calls must come straight from the device with its own location, using the platform's native location service on mobile; no relaying through a server. Snowcast does exactly that.
+
+## Building the app
+
+The Capacitor CLI needs Node 24 or newer (the website builds on Node 22).
+
+```bash
+pnpm build
+```
+
+```bash
+cd apps/web && nvm exec 24 npx cap sync ios && npx cap open ios
+```

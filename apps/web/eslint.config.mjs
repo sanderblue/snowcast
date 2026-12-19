@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // The iOS project holds a copy of the built site.
+    "ios/**",
   ]),
 ]);
 

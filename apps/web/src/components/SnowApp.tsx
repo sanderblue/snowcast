@@ -1,5 +1,7 @@
 "use client";
 
+import { Capacitor } from "@capacitor/core";
+import { Geolocation } from "@capacitor/geolocation";
 import type { Forecast, History, Place } from "@snow/shared";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api, FEATURED } from "@/lib/api";
@@ -38,6 +40,28 @@ function save(k: string, v: unknown) {
   try {
     localStorage.setItem(`snowcast:${k}`, JSON.stringify(v));
   } catch {}
+}
+
+/**
+ * Where the device is. Inside the iOS app this uses iOS's own location service (one permission prompt, and
+ * BigDataCloud's terms ask native apps to use it); in a browser, the browser's.
+ */
+const native = () => Capacitor.isNativePlatform();
+const GEO = { enableHighAccuracy: false, maximumAge: 600_000, timeout: 10_000 };
+function position(): Promise<{ lat: number; lon: number }> {
+  if (native()) return Geolocation.getCurrentPosition(GEO).then(({ coords }) => ({ lat: coords.latitude, lon: coords.longitude }));
+  if (!navigator.geolocation) return Promise.reject(new Error("unsupported"));
+  return new Promise((ok, no) => navigator.geolocation.getCurrentPosition(({ coords }) => ok({ lat: coords.latitude, lon: coords.longitude }), no, GEO));
+}
+/** False only when the visitor has already said no, so the page doesn't ask again on every visit. */
+function mayAsk(): Promise<boolean> {
+  if (native()) return Geolocation.checkPermissions().then((s) => s.location !== "denied", () => true);
+  if (!navigator.permissions) return Promise.resolve(true);
+  return navigator.permissions.query({ name: "geolocation" }).then((s) => s.state !== "denied", () => true);
+}
+async function denied(e: unknown): Promise<boolean> {
+  if (native()) return (await Geolocation.checkPermissions().catch(() => null))?.location === "denied";
+  return (e as GeolocationPositionError | null)?.code === 1;
 }
 
 function placeFromUrl(): Place | undefined {
@@ -102,13 +126,13 @@ export default function SnowApp() {
   const locating = useRef(0);
   function locate(quiet = false) {
     const fail = (why: string) => !quiet && setSearchMsg(`${why} Search for a town instead.`);
-    if (!navigator.geolocation) return fail("This browser can’t share its location.");
+    if (!native() && !navigator.geolocation) return fail("This browser can’t share its location.");
     if (!quiet) setSearchMsg("Finding you…");
     const mine = ++locating.current;
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
+    position().then(
+      (at) => {
         if (mine !== locating.current) return;
-        const here: Spot = { name: HERE, region: "", lat: Math.round(coords.latitude * 100) / 100, lon: Math.round(coords.longitude * 100) / 100, here: true };
+        const here: Spot = { name: HERE, region: "", lat: Math.round(at.lat * 100) / 100, lon: Math.round(at.lon * 100) / 100, here: true };
         // Still in the same spot as last time: keep its town name instead of flashing "Your location" again.
         const last = load("spot", isPlace);
         const known = last && isHere(last) && last.name !== HERE && keyOf(last) === keyOf(here) ? last : null;
@@ -117,8 +141,7 @@ export default function SnowApp() {
         show(known ?? here);
         if (!known) void nameHere(here);
       },
-      (e) => fail(e.code === e.PERMISSION_DENIED ? "Location is turned off for this site." : "Couldn’t find your location."),
-      { maximumAge: 600_000, timeout: 10_000 },
+      async (e: unknown) => fail((await denied(e)) ? `Location is turned off for Snowcast${native() ? " in Settings" : " in this browser"}.` : "Couldn’t find your location."),
     );
   }
 
@@ -135,8 +158,7 @@ export default function SnowApp() {
     // No town chosen: use the device's location, unless the visitor has already said no. The page doesn't wait for
     // the answer; it shows the last known location, or asks where they are, and swaps when a position arrives.
     const ask = () => locate(true);
-    if (navigator.permissions) navigator.permissions.query({ name: "geolocation" }).then((s) => s.state !== "denied" && ask(), ask);
-    else ask();
+    void mayAsk().then((ok) => ok && ask());
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once on load
   }, []);
 
@@ -262,7 +284,7 @@ export default function SnowApp() {
 
       <footer className="band">
         <div className="wrap">
-          <p className="eyebrow">Snowcast</p>
+          <p className="eyebrow">Snowcast · <a href="privacy.html">Privacy</a></p>
           <p className="mute">
             Weather from <a href="https://open-meteo.com/">Open-Meteo</a>; the name of your location from{" "}
             <a href="https://www.bigdatacloud.com/">BigDataCloud</a>. Wet bulb is calculated from temperature and relative humidity
