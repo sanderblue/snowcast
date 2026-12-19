@@ -127,6 +127,9 @@ function Scene({ q }: { q: Quality | null }) {
   );
 }
 
+/** A traffic light for the answer: green for ideal or good, yellow for marginal, red for too warm. */
+const LIGHT = ["var(--go)", "var(--go)", "var(--maybe)", "var(--stop)"];
+
 /** The answer in three layers: a status label, a short headline, and one sentence with the facts that matter in bold. */
 function verdict(f: Forecast, unit: Unit): { status: string; head: string; sub: ReactNode } {
   const now = wall(f.now.time);
@@ -207,10 +210,13 @@ export default function Hero({ place, fc, unit, onRetry, children }: { place: Pl
             </>
           ) : (
             <>
-              <p className="status" style={{ "--c": `var(--q${f.now.q})` } as CSSProperties}>
+              <p className="status" style={{ "--c": LIGHT[f.now.q] } as CSSProperties}>
                 <i aria-hidden="true" />{v.status}
               </p>
-              <h1>{v.head}</h1>
+              <h1>
+                <span className="light" style={{ "--c": LIGHT[f.now.q] } as CSSProperties} aria-hidden="true" />
+                {v.head}
+              </h1>
               <p className="lead">{v.sub}</p>
               <div className="reading">
                 <div className="r-main">

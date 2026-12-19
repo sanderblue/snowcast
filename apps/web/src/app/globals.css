@@ -10,6 +10,10 @@
   --q1: #8fd6ff; /* good */
   --q2: #5c8fdc; /* marginal */
   --q3: #ff6f61; /* too warm */
+  /* Traffic light for the headline: go, marginal, stop. */
+  --go: #4ade80;
+  --maybe: #facc15;
+  --stop: #ff6f61;
   --cell: #183460;
   --short: #2c5288;
   --head: var(--font-head), "Arial Narrow", sans-serif;
@@ -78,6 +82,10 @@ form input { flex: 1; width: auto; }
 }
 .status i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
 .hero h1 { font-size: clamp(46px, 6.6vw, 88px); letter-spacing: -0.01em; line-height: 0.95; }
+.light {
+  display: inline-block; width: 0.4em; height: 0.4em; margin: 0 0.24em 0.1em 0.06em; border-radius: 50%; vertical-align: middle;
+  background: var(--c); box-shadow: 0 0 0 0.09em color-mix(in srgb, var(--c) 28%, transparent);
+}
 .lead { font-size: clamp(18px, 1.9vw, 21px); margin-top: 14px; color: #d6e4f7; }
 .lead b { color: var(--ink); font-weight: 600; white-space: nowrap; }
 .reading { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-top: 26px; max-width: 460px; }

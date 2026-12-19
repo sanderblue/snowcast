@@ -118,6 +118,9 @@ private let deep = Color(red: 17 / 255, green: 44 / 255, blue: 86 / 255)
 private let mute = Color(red: 157 / 255, green: 178 / 255, blue: 209 / 255)
 private let zone = [Color.white, Color(red: 143 / 255, green: 214 / 255, blue: 1), Color(red: 92 / 255, green: 143 / 255, blue: 220 / 255),
                     Color(red: 1, green: 111 / 255, blue: 97 / 255)]
+/// Traffic light for the answer, as in the app: green for ideal or good, yellow for marginal, red for too warm.
+private let go = Color(red: 74 / 255, green: 222 / 255, blue: 128 / 255)
+private let light = [go, go, Color(red: 250 / 255, green: 204 / 255, blue: 21 / 255), zone[3]]
 
 struct SnowView: View {
     let entry: SnowEntry
@@ -128,8 +131,12 @@ struct SnowView: View {
             Text(entry.place.uppercased()).font(.caption2.weight(.bold)).tracking(1).foregroundStyle(mute).lineLimit(1)
             Spacer(minLength: 2)
             if let v = entry.verdict {
-                Text(v.headline).font(.system(size: 17, weight: .bold).width(.condensed)).foregroundStyle(.white)
-                    .lineLimit(1).minimumScaleFactor(0.8)
+                HStack(spacing: 6) {
+                    Circle().fill(light[v.q]).frame(width: 9, height: 9)
+                        .background(Circle().fill(light[v.q].opacity(0.3)).frame(width: 14, height: 14))
+                    Text(v.headline).font(.system(size: 17, weight: .bold).width(.condensed)).foregroundStyle(.white)
+                        .lineLimit(1).minimumScaleFactor(0.8)
+                }
                 HStack(alignment: .lastTextBaseline, spacing: 6) {
                     // The number fades into its band's colour: red runs warm, white runs cold.
                     Text(Snow.degrees(v.wbC, unit: entry.unit))
