@@ -8,12 +8,13 @@ Bundle ID `com.sanderblue.snowcast`, iPhone only, iOS 16+, version 1.0 (1).
 | Step | Who | Status |
 |---|---|---|
 | Privacy policy at a public URL | Claude | Done: https://snowcast.sanderblue.com/privacy |
-| iOS project: name, icon, launch screen, location prompt text, portrait, light status bar, export-compliance flag | Claude | Done, **never built** (no Xcode on this Mac yet) |
-| Native location through iOS (BigDataCloud's terms ask native apps to use the platform's location service) | Claude | Done in code, untested on iOS |
-| Install Xcode | You | To do |
+| iOS project: name, icon, launch screen, location prompt text, portrait, light status bar, export-compliance flag | Claude | Done |
+| Native location through iOS (BigDataCloud's terms ask native apps to use the platform's location service) | Claude | Done, tested in the Simulator |
+| Install Xcode | You | Done (Xcode 27.3) |
 | Join the Apple Developer Program | You | To do |
-| Build, run in the Simulator, fix what breaks | Claude | After Xcode |
-| Home-screen widget ("Make snow now · 17°") | Claude | After Xcode |
+| Build, run in the Simulator, fix what breaks | Claude | Done (iPhone 18 Pro Max, iOS 27.3) |
+| Home-screen widget ("Make snow now · 17°") | Claude | Done, small size, tested in the Simulator |
+| Privacy manifests (`PrivacyInfo.xcprivacy`, app and widget) | Claude | Done |
 | Screenshots (6.9-inch iPhone) | Claude | After Xcode, from the Simulator |
 | Archive and upload the build | Claude, with your Apple ID signed in to Xcode | After enrolment |
 | Create the app in App Store Connect, paste the listing, press Submit | You | Last |
@@ -31,7 +32,7 @@ Bundle ID `com.sanderblue.snowcast`, iPhone only, iOS 16+, version 1.0 (1).
    xcodebuild -downloadPlatform iOS
    ```
 2. **Join the Apple Developer Program** at https://developer.apple.com/programs/enroll/ as an individual (US$99 a year; check the current price). Approval can take a day or two.
-3. **Sign in to Xcode**: Xcode → Settings → Accounts → add your Apple ID.
+3. **Sign in to Xcode**: Xcode → Settings → Accounts → add your Apple ID. Then open the project (`npx cap open ios`), and for both the **App** and **SnowWidgetExtension** targets pick your team under Signing & Capabilities. Xcode registers the App Group `group.com.sanderblue.snowcast` for you; the widget reads the chosen place through it.
 4. **In App Store Connect** (https://appstoreconnect.apple.com): accept the agreements, then My Apps → + → New App, with the details below.
 5. **Tell Claude** when 1 to 3 are done; Claude builds, tests, adds the widget, takes screenshots and uploads the build.
 6. **Submit**: in App Store Connect, pick the uploaded build, check the listing, and press Submit for Review.
@@ -98,7 +99,7 @@ Snowcast needs no account. On first launch it asks for location to show the loca
 - The header sits below the notch and Dynamic Island; the status bar is light on the dark page.
 - Links to Open-Meteo, BigDataCloud and GitHub open in Safari, not inside the app.
 - Pull past the top or bottom shows the page colour, not white.
-- Widget: the app shares the last place and forecast with the widget through an App Group; the widget refreshes about every 30 minutes and never asks for location itself.
+- Widget: the app shares the last place and unit with the widget through an App Group (`SnowWidgetPlugin.swift`). The widget fetches Open-Meteo itself about once an hour, keeps the last forecast if a fetch fails, and never asks for location. Its snowmaking rules are a Swift copy of `packages/shared` (`ios/App/SnowWidget/Snow.swift`); check them with `swiftc SnowWidget/Snow.swift SnowWidgetCheck/main.swift -o /tmp/snowcheck && /tmp/snowcheck` from `apps/web/ios/App`.
 - Apple may reject apps that are just a website (guideline 4.2). The widget is the native feature meant to clear that.
 
 ## Terms of the data services (read December 18, 2026)

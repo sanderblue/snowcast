@@ -1,4 +1,5 @@
 // Snowmaking rules, forecast analysis and data shapes for the web app.
+// The iOS widget has a Swift copy of the rules (apps/web/ios/App/SnowWidget/Snow.swift): change both together.
 
 export const toF = (c: number) => (c * 9) / 5 + 32;
 export const toC = (f: number) => ((f - 32) * 5) / 9;

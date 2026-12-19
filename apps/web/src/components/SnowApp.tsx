@@ -6,6 +6,7 @@ import type { Forecast, History, Place } from "@snow/shared";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api, FEATURED } from "@/lib/api";
 import type { Unit } from "@/lib/format";
+import { shareWithWidget } from "@/lib/widget";
 import Calculator from "./Calculator";
 import Hero from "./Hero";
 import PastYear from "./PastYear";
@@ -161,6 +162,10 @@ export default function SnowApp() {
     void mayAsk().then((ok) => ok && ask());
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once on load
   }, []);
+
+  useEffect(() => {
+    if (place) shareWithWidget(place, unit);
+  }, [place, unit]);
 
   useEffect(() => {
     if (!place) return;
