@@ -52,7 +52,7 @@ Bundle ID `com.sanderblue.snowcast`, iPhone only, iOS 16+, version 1.0 (1).
 - **Marketing URL**: https://snowcast.sanderblue.com
 - **Copyright**: `2026 Sander Blue` (the seller shown on the App Store is the membership's legal name, William Blue; copyright can differ)
 - **Keywords** (100 max, comma-separated, no spaces):
-  `snow cannon,snowmaker,wet bulb,backyard,ski,sledding,humidity,winter,forecast,snow making,rink,powder`
+  `snow cannon,snowmaker,wet bulb,backyard,ski,sledding,humidity,winter,forecast,rink,powder`
 - **Promotional text** (170 max):
   `Know the minute it's cold enough to make snow: a wet-bulb forecast for backyard snow guns, with the next 48 hours, the week ahead and last season at a glance.`
 - **Description**:
@@ -69,6 +69,7 @@ Bundle ID `com.sanderblue.snowcast`, iPhone only, iOS 16+, version 1.0 (1).
   • Your own thermometer: enter a temperature and humidity from your yard
   • A wet-bulb chart that shows why dry air makes snow at higher temperatures
   • Last 12 months of snowmaking days
+  • A home-screen widget with the current answer
 
   Snowmaking needs a wet bulb of 27°F (−3°C) or colder; the best, driest snow comes at 20°F (−7°C) and below.
 
