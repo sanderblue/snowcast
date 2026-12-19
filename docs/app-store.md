@@ -15,7 +15,7 @@ Bundle ID `com.sanderblue.snowcast`, iPhone only, iOS 16+, version 1.0 (1).
 | Build, run in the Simulator, fix what breaks | Claude | Done (iPhone 18 Pro Max, iOS 27.3) |
 | Home-screen widget ("Make snow now · 17°") | Claude | Done, small size, tested in the Simulator |
 | Privacy manifests (`PrivacyInfo.xcprivacy`, app and widget) | Claude | Done |
-| Screenshots (6.9-inch iPhone) | Claude | After Xcode, from the Simulator |
+| Screenshots (6.9-inch iPhone) | Claude | Done: `docs/app-store-screenshots/`, 1320 × 2868 JPEG, upload in order 1 to 5 |
 | Archive and upload the build | Claude, with your Apple ID signed in to Xcode | After enrolment |
 | Create the app in App Store Connect, paste the listing, press Submit | You | Last |
 
