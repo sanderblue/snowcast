@@ -102,10 +102,11 @@ async function loadForecast(p: Place, signal?: AbortSignal): Promise<Forecast> {
     timezone: string;
     current: Record<string, number> & { time: string };
     hourly: { time: string[] } & Record<string, (number | null)[]>;
+    daily?: { sunrise: string[]; sunset: string[] };
   };
   const vars = "temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m";
   const r = await get<R>("api.open-meteo.com", "/v1/forecast", {
-    latitude: round(p.lat), longitude: round(p.lon), current: vars, hourly: vars, forecast_days: 7, timezone: "auto", wind_speed_unit: "mph",
+    latitude: round(p.lat), longitude: round(p.lon), current: vars, hourly: vars, daily: "sunrise,sunset", forecast_days: 7, timezone: "auto", wind_speed_unit: "mph",
   }, signal);
   const h = r.hourly;
   // Missing values only occur at the far end of a forecast: cut there so every hour is complete.
@@ -128,6 +129,7 @@ async function loadForecast(p: Place, signal?: AbortSignal): Promise<Forecast> {
         windMph: r.current.wind_speed_10m,
       },
       hourly: { time: h.time.slice(0, n), tempC: nums("temperature_2m"), rh: nums("relative_humidity_2m"), code: nums("weather_code"), windMph: nums("wind_speed_10m") },
+      sun: r.daily?.sunrise.map((rise, i) => ({ rise, set: r.daily!.sunset[i] })),
     });
   } catch {
     throw new Error("The forecast for this place is incomplete. Try again later.");

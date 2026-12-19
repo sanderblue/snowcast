@@ -1,5 +1,5 @@
-import { QUALITY, quality, SNOW_LINE_C, toC, toF, type Forecast, type Place, type Quality } from "@snow/shared";
-import type { CSSProperties, ReactNode } from "react";
+import { daylight, QUALITY, quality, SNOW_LINE_C, toC, toF, type Forecast, type Place, type Quality } from "@snow/shared";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { clock, deg, plural, sky, wall, when, type Unit } from "@/lib/format";
 import type { Loaded } from "./SnowApp";
 
@@ -60,13 +60,31 @@ const PINES = [[14, 52], [38, 70], [62, 46], [196, 40], [218, 58], [244, 44], [3
 const NX = 117, NY = 80;
 
 /** `q` is null while the forecast loads: the gun stands idle. */
-function Scene({ q }: { q: Quality | null }) {
+/** The time on the clock at the place, "YYYY-MM-DDTHH:mm", whatever the device's own time zone. */
+function wallNow(timeZone: string): string {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+      .formatToParts(new Date()).map((x) => [x.type, x.value]),
+  );
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+}
+
+/** Re-renders once a minute, so the scene turns to day or night at sunrise and sunset without a reload. */
+function useMinute() {
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => tick((n) => n + 1), 60_000);
+    return () => clearInterval(t);
+  }, []);
+}
+
+function Scene({ q, day }: { q: Quality | null; day: boolean }) {
   const pile = q == null ? 0.5 : [1, 0.8, 0.5, 0.15][q];
   const plume = q == null ? 0 : [0.6, 0.45, 0.28, 0][q];
     return (
     <div className="scene">
     <svg viewBox="0 0 420 320" role="img"
-      aria-label={q == null ? "A tower snow gun" : q === 3 ? "A tower snow gun spraying water that falls as rain" : "A tower snow gun blowing a plume of snow onto a growing pile"}>
+      aria-label={`${q == null ? "A tower snow gun" : q === 3 ? "A tower snow gun spraying water that falls as rain" : "A tower snow gun blowing a plume of snow onto a growing pile"}, ${day ? "in daylight" : "at night"}`}>
       <defs>
         <mask id="crescent"><circle cx="356" cy="52" r="22" fill="#fff" /><circle cx="366" cy="46" r="20" fill="#000" /></mask>
         <linearGradient id="sn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f4f8ff" /><stop offset="1" stopColor="#bcd3ee" /></linearGradient>
@@ -74,22 +92,40 @@ function Scene({ q }: { q: Quality | null }) {
         <filter id="mist" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7" /></filter>
         <filter id="soft"><feGaussianBlur stdDeviation="2" /></filter>
         <linearGradient id="mound" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#ffffff" /><stop offset="1" stopColor="#9fbbe0" /></linearGradient>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#4f8fd3" /><stop offset=".55" stopColor="#8dbbe8" /><stop offset=".85" stopColor="#d4e7f8" /></linearGradient>
+        {/* The daytime sky fades out in a soft oval, so it melts into the dark page instead of showing as a box. */}
+        <radialGradient id="skyfade" cx=".58" cy=".5" r=".62"><stop offset=".45" stopColor="#fff" /><stop offset="1" stopColor="#000" /></radialGradient>
+        <mask id="skymask"><rect width="420" height="320" fill="url(#skyfade)" /></mask>
+        <radialGradient id="sunglow"><stop offset="0" stopColor="#fff6cf" stopOpacity=".95" /><stop offset=".35" stopColor="#fff6cf" stopOpacity=".35" /><stop offset="1" stopColor="#fff6cf" stopOpacity="0" /></radialGradient>
       </defs>
       <g>
-        {/* No sky of its own: the page background shows through, so the scene has no box around it. */}
-        <circle cx="356" cy="52" r="22" fill="#e9f1ff" mask="url(#crescent)" />
-        {[[40, 34], [90, 18], [170, 12], [210, 32], [262, 16], [300, 40], [404, 92]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="1.2" fill="#cfe0ff" />)}
+        {/* By day: a winter sky, low sun and a few clouds. Its edges dissolve into the page like the night scene's. */}
+        <g className="sc-day" style={{ opacity: day ? 1 : 0 }}>
+          <rect width="420" height="300" fill="url(#sky)" mask="url(#skymask)" />
+          <circle cx="352" cy="58" r="70" fill="url(#sunglow)" />
+          <circle cx="352" cy="58" r="17" fill="#fffbea" />
+          <g fill="#fff" filter="url(#soft)">
+            {/* Clear of the plume, which runs from the nozzle up and to the right. */}
+            <g opacity=".85"><ellipse cx="54" cy="40" rx="38" ry="9" /><ellipse cx="72" cy="33" rx="20" ry="10" /><ellipse cx="40" cy="35" rx="14" ry="8" /></g>
+            <g opacity=".65"><ellipse cx="300" cy="138" rx="32" ry="7" /><ellipse cx="316" cy="132" rx="16" ry="8" /></g>
+          </g>
+        </g>
+        {/* By night: no sky of its own, the page background shows through; a crescent moon and stars. */}
+        <g className="sc-night" style={{ opacity: day ? 0 : 1 }}>
+          <circle cx="356" cy="52" r="22" fill="#e9f1ff" mask="url(#crescent)" />
+          {[[40, 34], [90, 18], [170, 12], [210, 32], [262, 16], [300, 40], [404, 92]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="1.2" fill="#cfe0ff" />)}
+        </g>
         {/* Tree line and far snowfield */}
-        <path d="M0 248 Q110 236 220 244 T420 238 V320 H0Z" fill="#1b3d6c" />
+        <path className="sc-tint" d="M0 248 Q110 236 220 244 T420 238 V320 H0Z" fill={day ? "#c3d8ee" : "#1b3d6c"} />
         {PINES.map(([x, h]) => (
-          <path key={x} fill="#04142c"
+          <path key={x} className="sc-tint" fill={day ? "#20403f" : "#04142c"}
             d={`M${x} ${248 - h} l${h * 0.22} ${h * 0.42} h-${h * 0.08} l${h * 0.16} ${h * 0.3} h-${h * 0.08} l${h * 0.14} ${h * 0.28} h-${h * 0.88} l${h * 0.14} -${h * 0.28} h-${h * 0.08} l${h * 0.16} -${h * 0.3} h-${h * 0.08}z`} />
         ))}
-        {/* Floodlight lighting up the plume, as backyard snowmakers do at night */}
-        <path d="M34 262 L250 18 L404 170 Z" fill="url(#beam)" filter="url(#mist)" />
+        {/* Floodlight lighting up the plume, as backyard snowmakers do at night; off by day */}
+        <path className="sc-night" d="M34 262 L250 18 L404 170 Z" fill="url(#beam)" filter="url(#mist)" style={{ opacity: day ? 0 : 1 }} />
         <path d="M30 288 L34 266" stroke="#33445d" strokeWidth="3" />
         <rect x="27" y="258" width="14" height="9" rx="2" fill="#4a5a72" transform="rotate(-40 34 262)" />
-        <circle cx="38" cy="259" r="3" fill="#fff6d8" filter="url(#soft)" />
+        <circle className="sc-night" cx="38" cy="259" r="3" fill="#fff6d8" filter="url(#soft)" style={{ opacity: day ? 0 : 1 }} />
         {/* The growing pile, then the yard in front of it */}
         <path className="pile" d="M150 290 C205 236 255 214 300 214 C345 214 395 236 450 290 Z" fill="url(#mound)" style={{ transform: `scale(${0.3 + 0.7 * pile})` }} />
         <path d="M0 278 Q140 264 260 276 T420 270 V320 H0Z" fill="url(#sn)" />
@@ -113,7 +149,9 @@ function Scene({ q }: { q: Quality | null }) {
         </g>
         {q != null && q < 3 && CRYSTALS.slice(0, [110, 80, 45][q]).map((c, i) => (
           <g key={i} className="fx" style={c.style}>
-            <circle className="fy" r={c.r} cx={NX} cy={NY} fill={q === 2 ? "#dcecff" : "#fff"} opacity={c.o} style={c.style} />
+            {/* A faint outline keeps white flakes visible against a pale daytime sky. */}
+            <circle className="fy" r={c.r} cx={NX} cy={NY} fill={q === 2 ? "#dcecff" : "#fff"} opacity={c.o} style={c.style}
+              stroke={day ? "#7f9fc4" : undefined} strokeWidth={day ? 0.5 : undefined} />
           </g>
         ))}
         {q === 3 && DROPS.map((d, i) => (
@@ -187,6 +225,7 @@ function Ribbon({ f }: { f: Forecast }) {
 export default function Hero({ place, fc, unit, onRetry, children }: { place: Place | null | undefined; fc: Loaded<Forecast>; unit: Unit; onRetry: () => void; children: ReactNode }) {
   const f = fc.data;
   const v = f && verdict(f, unit);
+  useMinute();
   return (
     <section className="band hero" aria-busy={place !== null && !f && !fc.error}>
       <div className="wrap">
@@ -238,7 +277,7 @@ export default function Hero({ place, fc, unit, onRetry, children }: { place: Pl
           )}
         </div>
         {f && !fc.error && <Ribbon f={f} />}
-        <Scene q={f ? f.now.q : null} />
+        <Scene q={f ? f.now.q : null} day={!!f && daylight(f.sun, wallNow(f.timezone))} />
       </div>
     </section>
   );

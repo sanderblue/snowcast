@@ -98,6 +98,20 @@ export interface Forecast {
   nowIndex: number;
   /** Snowmaking runs from `nowIndex` on, in time order. */
   windows: SnowWindow[];
+  /** Sunrise and sunset per day, local wall-clock times. Missing from forecasts saved before it was added. */
+  sun?: Sun[];
+}
+
+/** One day's sunrise and sunset at the place, local "YYYY-MM-DDTHH:mm". */
+export interface Sun {
+  rise: string;
+  set: string;
+}
+
+/** Whether the sun is up at local wall-clock time `wall` ("YYYY-MM-DDTHH:mm"). No data for that day, or polar night: no. */
+export function daylight(sun: Sun[] | undefined, wall: string): boolean {
+  const today = sun?.find((d) => d.rise.slice(0, 10) === wall.slice(0, 10));
+  return !!today && today.rise <= wall && wall < today.set;
 }
 
 export interface History {
@@ -115,6 +129,7 @@ export interface RawForecast {
   timezone: string;
   now: { time: string; tempC: number; rh: number; code: number; windMph: number };
   hourly: { time: string[]; tempC: number[]; rh: number[]; code: number[]; windMph: number[] };
+  sun?: Sun[];
 }
 
 /** Adds wet bulb and quality to every hour, finds the current hour and the snowmaking windows from it on. */
@@ -135,6 +150,7 @@ export function analyseForecast(r: RawForecast): Forecast {
     hours,
     nowIndex,
     windows: findWindows(hours, nowIndex),
+    sun: r.sun,
   };
 }
 

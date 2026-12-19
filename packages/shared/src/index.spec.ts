@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { analyseForecast, coldHoursPerDay, findWindows, quality, snowable, SNOW_LINE_C, toC, toF, wetBulbC, type RawForecast } from './index.js';
+import { analyseForecast, coldHoursPerDay, daylight, findWindows, quality, snowable, SNOW_LINE_C, toC, toF, wetBulbC, type RawForecast } from './index.js';
 import sample from './sample-data.json' with { type: 'json' };
 
 describe('wetBulbC', () => {
@@ -95,5 +95,20 @@ describe('analyseForecast', () => {
 
   it('refuses a forecast too short to chart', () => {
     expect(() => analyseForecast({ ...raw, hourly: { time: ['2026-01-01T00:00'], tempC: [0], rh: [0], code: [0], windMph: [0] } })).toThrow();
+  });
+});
+
+describe('daylight', () => {
+  const sun = [{ rise: '2026-12-19T07:45', set: '2026-12-19T16:30' }, { rise: '2026-12-20T07:46', set: '2026-12-20T16:31' }];
+  it('is day between sunrise and sunset of the same date', () => {
+    expect(daylight(sun, '2026-12-19T07:44')).toBe(false);
+    expect(daylight(sun, '2026-12-19T07:45')).toBe(true);
+    expect(daylight(sun, '2026-12-20T12:00')).toBe(true);
+    expect(daylight(sun, '2026-12-19T16:30')).toBe(false);
+  });
+  it('is night with no data for the day, or in polar night', () => {
+    expect(daylight(sun, '2026-12-25T12:00')).toBe(false);
+    expect(daylight(undefined, '2026-12-19T12:00')).toBe(false);
+    expect(daylight([{ rise: '2026-12-19T00:00', set: '2026-12-19T00:00' }], '2026-12-19T12:00')).toBe(false);
   });
 });
