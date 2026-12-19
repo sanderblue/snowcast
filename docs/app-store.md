@@ -48,7 +48,7 @@ Bundle ID `com.sanderblue.snowcast`, iPhone only, iOS 16+, version 1.0 (1).
 - **Privacy policy URL**: https://snowcast.sanderblue.com/privacy
 - **Support URL**: https://github.com/sanderblue/snowcast/issues
 - **Marketing URL**: https://snowcast.sanderblue.com
-- **Copyright**: `2026 Sander Blue`
+- **Copyright**: `2026 William Blue` (individual membership; the App Store shows this legal name as the seller)
 - **Keywords** (100 max, comma-separated, no spaces):
   `snow gun,snowmaker,wet bulb,backyard,ski,sledding,humidity,winter,forecast,snow making,rink,powder`
 - **Promotional text** (170 max):
