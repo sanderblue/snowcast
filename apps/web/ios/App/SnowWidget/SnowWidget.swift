@@ -53,7 +53,7 @@ struct Provider: TimelineProvider {
     func getTimeline(in context: Context, completion: @escaping (Timeline<SnowEntry>) -> Void) {
         guard let place = saved() else {
             // The app reloads the widget when a place is picked, so there is nothing to wait for.
-            let e = SnowEntry(date: .now, place: "Snowcast", unit: "F", verdict: nil, note: "Open Snowcast and pick a place.")
+            let e = SnowEntry(date: .now, place: "Snowgun", unit: "F", verdict: nil, note: "Open Snowgun and pick a place.")
             return completion(Timeline(entries: [e], policy: .never))
         }
         let (lat, lon, name, unit) = place

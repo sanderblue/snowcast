@@ -3,7 +3,7 @@ import type { CapacitorConfig } from "@capacitor/cli";
 // The iOS app wraps the static site in out/ (run `pnpm ios:sync` after `pnpm build`).
 const config: CapacitorConfig = {
   appId: "com.sanderblue.snowcast",
-  appName: "Snowcast",
+  appName: "Snowgun",
   webDir: "out",
   // Matches the page, so there is no white flash while the app starts or scrolls past its edges.
   backgroundColor: "#08172e",

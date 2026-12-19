@@ -1,4 +1,6 @@
-# Snowcast on the App Store
+# Snowgun on the App Store
+
+The app and website were called Snowcast until December 19, 2026; the domain, repository and bundle ID still say snowcast.
 
 The iOS app is the website wrapped with [Capacitor](https://capacitorjs.com) 9 (`apps/web/ios`, Swift Package Manager, no CocoaPods).
 Bundle ID `com.sanderblue.snowcast`, iPhone only, iOS 16+, version 1.0 (1).
@@ -39,9 +41,9 @@ Bundle ID `com.sanderblue.snowcast`, iPhone only, iOS 16+, version 1.0 (1).
 
 ## Listing (paste into App Store Connect)
 
-- **Name** (30 max): `Snowcast: Home Snowmaking`
-  "Snowcast" on its own is taken (an existing app called exactly that). If this is refused, try `Snowcast for Snowmakers`.
-- **Subtitle** (30 max): `Wet-bulb snowmaking forecast`
+- **Name** (30 max): `Snowgun: Snowmaking Forecast`
+  App Store Connect confirms a name is free only when the app is created. If this is refused, try `Snowgun: When to Make Snow`.
+- **Subtitle** (30 max): `Know when to make snow`
 - **Bundle ID**: `com.sanderblue.snowcast` · **SKU**: `snowcast-ios` · **Primary language**: English (U.S.)
 - **Category**: Weather · **Secondary**: Utilities
 - **Price**: Free · **Age rating**: 4+ (answer "None" to every question)
@@ -50,15 +52,15 @@ Bundle ID `com.sanderblue.snowcast`, iPhone only, iOS 16+, version 1.0 (1).
 - **Marketing URL**: https://snowcast.sanderblue.com
 - **Copyright**: `2026 Sander Blue` (the seller shown on the App Store is the membership's legal name, William Blue; copyright can differ)
 - **Keywords** (100 max, comma-separated, no spaces):
-  `snow gun,snowmaker,wet bulb,backyard,ski,sledding,humidity,winter,forecast,snow making,rink,powder`
+  `snow cannon,snowmaker,wet bulb,backyard,ski,sledding,humidity,winter,forecast,snow making,rink,powder`
 - **Promotional text** (170 max):
   `Know the minute it's cold enough to make snow: a wet-bulb forecast for backyard snow guns, with the next 48 hours, the week ahead and last season at a glance.`
 - **Description**:
 
   ```
-  Can you make snow tonight? Snowcast answers in one line.
+  Can you make snow tonight? Snowgun answers in one line.
 
-  Backyard snow guns need air that is cold and dry enough for sprayed water to freeze before it lands. That is measured by the wet-bulb temperature, which combines temperature and humidity. Snowcast turns the forecast for where you are into a plain answer:
+  Backyard snow guns need air that is cold and dry enough for sprayed water to freeze before it lands. That is measured by the wet-bulb temperature, which combines temperature and humidity. Snowgun turns the forecast for where you are into a plain answer:
 
   • Good to go, worth a try, or too warm, and how long the cold lasts
   • Today's wet bulb on a simple scale: Ideal, Good, Marginal or Too warm
@@ -90,7 +92,7 @@ Bundle ID `com.sanderblue.snowcast`, iPhone only, iOS 16+, version 1.0 (1).
 ## Notes for App Review
 
 ```
-Snowcast needs no account. On first launch it asks for location to show the local snowmaking forecast; if you decline, tap the place button (top right) and search any town, e.g. "Denver" or "Burlington, Vermont". The home-screen widget shows the current answer for the last place viewed. Weather data comes from Open-Meteo's free API and place names from BigDataCloud, both called directly from the device.
+Snowgun needs no account. On first launch it asks for location to show the local snowmaking forecast; if you decline, tap the place button (top right) and search any town, e.g. "Denver" or "Burlington, Vermont". The home-screen widget shows the current answer for the last place viewed. Weather data comes from Open-Meteo's free API and place names from BigDataCloud, both called directly from the device.
 ```
 
 ## Things to check once Xcode is installed
@@ -105,7 +107,7 @@ Snowcast needs no account. On first launch it asks for location to show the loca
 ## Terms of the data services (read December 18, 2026)
 
 - **Open-Meteo**: free for non-commercial use, including "private or non-profit websites or apps that do not have subscriptions or advertising". Attribution required next to the data ("Weather data by Open-Meteo.com", CC BY 4.0); the app's footer and description credit it. Free limits: 10,000 calls a day per IP.
-- **BigDataCloud** (free client-side reverse geocoding): calls must come straight from the device with its own location, using the platform's native location service on mobile; no relaying through a server. Snowcast does exactly that.
+- **BigDataCloud** (free client-side reverse geocoding): calls must come straight from the device with its own location, using the platform's native location service on mobile; no relaying through a server. Snowgun does exactly that.
 
 ## Building the app
 

@@ -1,6 +1,6 @@
 {
-  "name": "Snowcast · Snowmaking forecast",
-  "short_name": "Snowcast",
+  "name": "Snowgun · Snowmaking forecast",
+  "short_name": "Snowgun",
   "description": "Can I make snow tonight? Wet-bulb snowmaking forecast for backyard snow guns.",
   "start_url": ".",
   "scope": ".",

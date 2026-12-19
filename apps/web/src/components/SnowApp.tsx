@@ -139,7 +139,7 @@ export default function SnowApp() {
         show(known ?? here);
         if (!known) void nameHere(here);
       },
-      async (e: unknown) => fail((await denied(e)) ? `Location is turned off for Snowcast${native() ? " in Settings" : " in this browser"}.` : "Couldn’t find your location."),
+      async (e: unknown) => fail((await denied(e)) ? `Location is turned off for Snowgun${native() ? " in Settings" : " in this browser"}.` : "Couldn’t find your location."),
     );
   }
 
@@ -225,7 +225,7 @@ export default function SnowApp() {
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
             <path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9 4l3 2 3-2M9 20l3-2 3 2" />
           </svg>
-          Snowcast
+          Snowgun
         </div>
         {/* One button holds everything about "where" and units. With no place yet, the same controls sit in the hero. */}
         {place !== null && (
@@ -256,7 +256,7 @@ export default function SnowApp() {
 
       <footer className="band">
         <div className="wrap">
-          <p className="eyebrow">Snowcast · <a href="privacy.html">Privacy</a></p>
+          <p className="eyebrow">Snowgun · <a href="privacy.html">Privacy</a></p>
           <p className="mute">
             Weather from <a href="https://open-meteo.com/">Open-Meteo</a>; the name of your location from{" "}
             <a href="https://www.bigdatacloud.com/">BigDataCloud</a>. Wet bulb is calculated from temperature and relative humidity

@@ -6,10 +6,10 @@ const body = Barlow({ subsets: ["latin"], weight: ["400", "500", "600"], variabl
 const head = Barlow_Condensed({ subsets: ["latin"], weight: ["600", "700"], variable: "--font-head" });
 
 export const metadata: Metadata = {
-  title: "Snowcast · Snowmaking forecast",
+  title: "Snowgun · Snowmaking forecast",
   description: "Is it cold enough to make snow? Live wet-bulb conditions, a 7-day snowmaking forecast and last year's snowmaking days for any town.",
   // Opens full-screen, like an app, when added to an iPhone home screen.
-  appleWebApp: { capable: true, title: "Snowcast", statusBarStyle: "black" },
+  appleWebApp: { capable: true, title: "Snowgun", statusBarStyle: "black" },
 };
 
 // viewport-fit=cover lets the page run under the iPhone notch; the CSS pads with the safe-area insets.

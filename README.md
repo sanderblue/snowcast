@@ -1,4 +1,4 @@
-# Snowcast
+# Snowgun
 
 A snowmaking forecast for backyard snow guns. Pick a town and it answers: **can I make snow right now, and when is the next cold window?**
 
