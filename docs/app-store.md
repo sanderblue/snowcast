@@ -13,13 +13,13 @@ Bundle ID `com.sanderblue.snowcast`, iPhone only, iOS 16+, version 1.0 (1).
 | iOS project: name, icon, launch screen, location prompt text, portrait, light status bar, export-compliance flag | Claude | Done |
 | Native location through iOS (BigDataCloud's terms ask native apps to use the platform's location service) | Claude | Done, tested in the Simulator |
 | Install Xcode | You | Done (Xcode 27.3) |
-| Join the Apple Developer Program | You | To do |
+| Join the Apple Developer Program | You | Done (renewed December 19, 2026; individual, team MY72AYKYL4) |
 | Build, run in the Simulator, fix what breaks | Claude | Done (iPhone 18 Pro Max, iOS 27.3) |
 | Home-screen widget ("Good to go · 17°") | Claude | Done, small size, tested in the Simulator |
 | Privacy manifests (`PrivacyInfo.xcprivacy`, app and widget) | Claude | Done |
 | Screenshots (6.9-inch iPhone) | Claude | Done: `docs/app-store-screenshots/`, 1320 × 2868 JPEG, upload in order 1 to 6 |
-| Archive and upload the build | Claude, with your Apple ID signed in to Xcode | After enrolment |
-| Create the app in App Store Connect, paste the listing, press Submit | You | Last |
+| Archive and upload the build | Claude | Done: 1.0 (1), uploaded December 19, 2026 |
+| Create the app in App Store Connect, fill in the listing, privacy, age rating (4+), price (free), availability (174 countries, not China mainland, not on Macs), EU non-trader declaration, and submit | Claude, with your OK | Submitted for review December 19, 2026 (App Store Connect app ID 6849682715) |
 
 ## What you need to do
 
