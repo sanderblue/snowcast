@@ -303,20 +303,7 @@ footer { font-size: 14px; border-top: 1px solid rgba(143, 214, 255, 0.1); }
 footer.band { padding-bottom: max(clamp(28px, 4vw, 56px), calc(env(safe-area-inset-bottom, 0px) + 24px)); }
 footer .eyebrow, footer .eyebrow a { color: var(--ink); }
 
-/* Snow gun particles: x decelerates (drag) while y rises briefly then falls (gravity), giving an arc. */
-@keyframes fly-x { to { transform: translateX(var(--dx)); } }
-@keyframes fly-y {
-  0% { transform: translateY(0); opacity: 0; animation-timing-function: cubic-bezier(.3, .7, .6, 1); }
-  6% { opacity: 1; }
-  22% { transform: translateY(var(--up)); animation-timing-function: cubic-bezier(.5, 0, .9, .6); }
-  88% { opacity: 1; }
-  100% { transform: translateY(var(--dy)); opacity: 0; }
-}
-.fx { animation: fly-x var(--t) cubic-bezier(.15, .65, .35, 1) infinite; animation-delay: var(--d); }
-.fy { animation: fly-y var(--t) linear infinite; animation-delay: var(--d); }
-@keyframes billow { 50% { transform: translate(4px, 3px) scale(1.03); } }
-.plume { animation: billow 5s ease-in-out infinite; transform-origin: 117px 80px; }
-@media (prefers-reduced-motion: reduce) { .fx { display: none; } .plume { animation: none; } .g-pin, .pile { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .g-pin, .pile { transition: none; } }
 
 /* Privacy page and other plain text pages. */
 .legal { padding-top: max(28px, env(safe-area-inset-top)); }
@@ -326,3 +313,20 @@ footer .eyebrow, footer .eyebrow a { color: var(--ink); }
 .legal ul { padding-left: 20px; }
 .legal li { margin: 6px 0; }
 .legal .eyebrow a { color: inherit; text-decoration: none; }
+
+/* Layered snow gun scenes: SVG scenery layers and a canvas for the spray, stacked in one box. Each layer shifts
+   against the pointer by its own depth (--d), set by useParallax on desktop. */
+.deep .stage {
+  position: relative; aspect-ratio: 420 / 320;
+  -webkit-mask-image: linear-gradient(transparent, #000 12%, #000 80%, transparent);
+  mask-image: linear-gradient(transparent, #000 12%, #000 80%, transparent);
+}
+.deep svg { -webkit-mask-image: none; mask-image: none; }
+.deep .ly {
+  position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+  transform: translate3d(calc(var(--px, 0) * var(--d, 0px) * -1), calc(var(--py, 0) * var(--d, 0px) * -0.5), 0);
+  transition: transform 0.8s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+@media (hover: hover) and (pointer: fine) { .deep .ly { will-change: transform; } }
+@media (prefers-reduced-motion: reduce) { .deep .ly { transition: none; } }
+
