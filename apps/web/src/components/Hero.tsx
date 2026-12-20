@@ -1,6 +1,6 @@
-import { daylight, QUALITY, quality, SNOW_LINE_C, toC, toF, type Forecast, type Place } from "@snow/shared";
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
-import { clock, deg, plural, sky, wall, when, type Unit } from "@/lib/format";
+import { daylight, QUALITY, quality, SNOW_LINE_C, toC, toF, type Forecast, type Hour, type Place } from "@snow/shared";
+import { useEffect, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { clock, deg, hour, plural, sky, wall, when, type Unit } from "@/lib/format";
 import { DeepScene } from "./scene/DeepScene";
 import type { Loaded } from "./SnowApp";
 
@@ -81,24 +81,57 @@ function verdict(f: Forecast, unit: Unit): { status: string; head: string; sub: 
   return { status: "Off all week", head: "Too warm", sub: <>Wet bulb stays above {deg(SNOW_LINE_C, unit)} for the <b>next 7 days</b>. Keep the guns drained.</> };
 }
 
-/** Each of the next 48 hours as one cell, colored by quality: when it's on, and for how long, at a glance. */
-function Ribbon({ f }: { f: Forecast }) {
+/** One hour in words: when, the wet bulb and what it makes, and the air behind it. Past 10 mph, wind blows the plume around. */
+function hourText(h: Omit<Hour, "q">, q: number, first: boolean, unit: Unit) {
+  const d = wall(h.time);
+  const at = first ? "Now" : `${d.toLocaleDateString("en-US", { weekday: "short" })} ${hour(d)}`;
+  const wind = `${Math.round(h.windMph)} mph wind${h.windMph > 10 ? ", gusty for snowmaking" : ""}`;
+  return { at, wb: `${deg(h.wbC, unit)} wet bulb · ${QUALITY[q].name}`, air: `Air ${deg(h.tempC, unit)}, ${Math.round(h.rh)}% humidity, ${wind}` };
+}
+
+/** Each of the next 48 hours as one cell, colored by quality: when it's on, and for how long, at a glance. Hover, tap,
+ *  drag along it or use the arrow keys to read any hour. */
+function Ribbon({ f, unit }: { f: Forecast; unit: Unit }) {
+  const [pick, setPick] = useState<number | null>(null);
   const hrs = f.hours.slice(f.nowIndex, f.nowIndex + 48);
   // The first cell is "now": color it from the current reading so it agrees with the headline and gauge.
   const qs = hrs.map((h, i) => (i === 0 ? f.now.q : h.q));
+  const at = (i: number) => hourText(i === 0 ? f.now : hrs[i], qs[i], i === 0, unit);
+  const shown = pick === null ? null : at(Math.min(pick, hrs.length - 1));
+  const fromX = (e: PointerEvent<HTMLDivElement>) => {
+    const b = e.currentTarget.getBoundingClientRect();
+    setPick(Math.max(0, Math.min(hrs.length - 1, Math.floor(((e.clientX - b.left) / b.width) * hrs.length))));
+  };
+  const key = (e: KeyboardEvent<HTMLDivElement>) => {
+    const i = pick ?? 0, n = hrs.length - 1;
+    const next = { ArrowRight: i + 1, ArrowUp: i + 1, ArrowLeft: i - 1, ArrowDown: i - 1, Home: 0, End: n, PageUp: i + 6, PageDown: i - 6 }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    setPick(Math.max(0, Math.min(n, pick === null && e.key.startsWith("Arrow") ? 0 : next)));
+  };
   const cold = qs.filter((q) => q < 3).length;
   const days = hrs.flatMap((h, i) => (i >= 6 && h.time.endsWith("T00:00") ? [{ i, d: wall(h.time).toLocaleDateString("en-US", { weekday: "short" }) }] : []));
   return (
     <div className="ribbon">
       <p className="r-head"><b>Next {hrs.length} hours</b><span>{cold ? plural(cold, "snowmaking hour") : "No snowmaking"}</span></p>
-      <div className="r-cells" role="img" aria-label={`Next ${hrs.length} hours: ${plural(cold, "snowmaking hour")}`}
-        style={{ gridTemplateColumns: `repeat(${hrs.length}, minmax(0, 1fr))` }}>
-        {hrs.map((h, i) => <span key={h.time} className={qs[i] === 3 ? "warm" : undefined} style={{ "--z": `var(--q${qs[i]})` } as CSSProperties} />)}
+      <div className="r-cells" role="slider" tabIndex={0} aria-label={`Next ${hrs.length} hours: ${plural(cold, "snowmaking hour")}`}
+        aria-valuemin={0} aria-valuemax={hrs.length - 1} aria-valuenow={pick ?? 0}
+        aria-valuetext={(() => { const t = at(pick ?? 0); return `${t.at}: ${t.wb}. ${t.air}`; })()}
+        style={{ gridTemplateColumns: `repeat(${hrs.length}, minmax(0, 1fr))` }}
+        onPointerDown={(e) => { fromX(e); if (e.pointerType !== "mouse") e.currentTarget.setPointerCapture(e.pointerId); }}
+        onPointerMove={(e) => { if (e.pointerType === "mouse" || e.buttons) fromX(e); }}
+        onPointerLeave={(e) => { if (e.pointerType === "mouse") setPick(null); }}
+        onKeyDown={key} onBlur={() => setPick(null)}>
+        {hrs.map((h, i) => <span key={h.time} className={[qs[i] === 3 && "warm", i === pick && "on"].filter(Boolean).join(" ") || undefined} style={{ "--z": `var(--q${qs[i]})` } as CSSProperties} />)}
       </div>
       <div className="r-days" aria-hidden="true">
         <span style={{ left: 0 }}>Now</span>
         {days.map(({ i, d }) => <span key={i} style={{ left: `${(i / hrs.length) * 100}%` }}>{d}</span>)}
       </div>
+      {/* Fixed height, so reading an hour doesn't shift the page. */}
+      <p className="r-pick" aria-hidden="true">
+        {shown ? <><b>{shown.at}</b> {shown.wb}<span>{shown.air}</span></> : <span>Hover, tap or drag along the hours to see each one.</span>}
+      </p>
       <p className="r-key" aria-hidden="true">
         {QUALITY.map((z, i) => <span key={z.name} className={i === 3 ? "warm" : undefined} style={{ "--z": `var(--q${i})` } as CSSProperties}>{z.name}</span>)}
       </p>
@@ -161,7 +194,7 @@ export default function Hero({ place, fc, unit, onRetry, children }: { place: Pl
             </>
           )}
         </div>
-        {f && !fc.error && <Ribbon f={f} />}
+        {f && !fc.error && <Ribbon f={f} unit={unit} />}
         <DeepScene q={f ? f.now.q : null} day={!!f && daylight(f.sun, wallNow(f.timezone))} />
       </div>
     </section>
