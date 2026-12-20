@@ -20,6 +20,8 @@ Bundle ID `com.sanderblue.snowcast`, iPhone only, iOS 16+, version 1.0 (1).
 | Screenshots (6.9-inch iPhone) | Claude | Done: `docs/app-store-screenshots/`, 1320 × 2868 JPEG, upload in order 1 to 6 |
 | Archive and upload the build | Claude | Done: 1.0 (1), uploaded December 19, 2026 |
 | Create the app in App Store Connect, fill in the listing, privacy, age rating (4+), price (free), availability (174 countries, not China mainland, not on Macs), EU non-trader declaration, and submit | Claude, with your OK | Submitted for review December 19, 2026 (App Store Connect app ID 6849682715) |
+| Answer App Review's 2.1 "Information Needed" (screen recording on a real iPhone + 7 questions) | You recorded, Claude replied | Replied December 20, 2026; the same answers are in App Review Information → Notes. Waiting on Apple; press Resubmit if the button becomes active |
+| TestFlight internal group "Me" (automatic distribution, build 1.0 (1)) | Claude | Done December 20, 2026 |
 
 ## What you need to do
 
