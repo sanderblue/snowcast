@@ -168,7 +168,7 @@ input { font-size: 16px; min-height: 44px; padding: 0 14px; border-radius: 22px;
   mask-image: linear-gradient(transparent, #000 12%, #000 80%, transparent);
 }
 .pile { transform-box: fill-box; transform-origin: 50% 100%; transition: transform 0.6s ease; }
-.sc-day, .sc-night, .sc-tint { transition: opacity 1.2s ease, fill 1.2s ease; }
+.sc-day, .sc-night, .sc-tint { transition: opacity 1.2s ease, fill 1.2s ease, stroke 1.2s ease; }
 
 /* Next 48 hours */
 .ribbon { grid-area: ribbon; margin-top: 30px; }
@@ -322,6 +322,15 @@ footer .eyebrow, footer .eyebrow a { color: var(--ink); }
   mask-image: linear-gradient(transparent, #000 12%, #000 80%, transparent);
 }
 .deep svg { -webkit-mask-image: none; mask-image: none; }
+/* Phones show the scene edge to edge, so it needs no side fade. On wider screens the sides fade out slowly, on an
+   eased curve: a short straight fade made the bright day scene look like a box. */
+.scene.deep { -webkit-mask-image: none; mask-image: none; }
+@media (min-width: 761px) {
+  .scene.deep {
+    --fade: linear-gradient(to right, transparent, rgba(0,0,0,.25) 7%, rgba(0,0,0,.7) 15%, #000 24%, #000 76%, rgba(0,0,0,.7) 85%, rgba(0,0,0,.25) 93%, transparent);
+    -webkit-mask-image: var(--fade); mask-image: var(--fade);
+  }
+}
 .deep .ly {
   position: absolute; inset: 0; width: 100%; height: 100%; display: block;
   transform: translate3d(calc(var(--px, 0) * var(--d, 0px) * -1), calc(var(--py, 0) * var(--d, 0px) * -0.5), 0);

@@ -26,19 +26,37 @@ const row = (seed: number, from: number, to: number, base: (x: number) => number
   return out;
 };
 
+// A bare winter hardwood (maple, oak), for yards that aren't all pines: a trunk that forks five times. Returns one path
+// per fork level, so each level can be drawn thinner than the one before.
+const hardwood = (x: number, base: number, h: number, seed: number) => {
+  const lv = ["", "", "", "", "", ""];
+  let s = seed;
+  const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+  const grow = (x0: number, y0: number, a: number, len: number, d: number) => {
+    const x1 = x0 + Math.sin(a) * len, y1 = y0 - Math.cos(a) * len;
+    lv[d] += `M${x0.toFixed(1)} ${y0.toFixed(1)}L${x1.toFixed(1)} ${y1.toFixed(1)}`;
+    if (d === 5) return;
+    const spread = 0.3 + rnd() * 0.22;
+    grow(x1, y1, a * 0.85 - spread + (rnd() - 0.5) * 0.2, len * (0.72 + rnd() * 0.1), d + 1);
+    grow(x1, y1, a * 0.85 + spread + (rnd() - 0.5) * 0.2, len * (0.72 + rnd() * 0.1), d + 1);
+    if (d && rnd() < 0.45) grow(x1, y1, a + (rnd() - 0.5) * 0.4, len * 0.6, d + 1);
+  };
+  grow(x, base, (rnd() - 0.5) * 0.12, h * 0.26, 0);
+  return lv;
+};
+const TWIG = [0.045, 0.03, 0.019, 0.012, 0.008, 0.005], TWIG_ALPHA = [1, 1, 0.95, 0.85, 0.7, 0.5];
+
 /** Day and night sky shared by the scenes; the two cross-fade at sunrise and sunset. */
 function Sky({ id, day, sun = [352, 58], moon = [356, 52], stars = 12 }: P & { sun?: [number, number]; moon?: [number, number]; stars?: number }) {
   return (
     <>
       <defs>
-        <linearGradient id={`${id}sky`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#4f8fd3" /><stop offset=".55" stopColor="#8dbbe8" /><stop offset=".85" stopColor="#d4e7f8" /></linearGradient>
-        <radialGradient id={`${id}fade`} cx=".58" cy=".5" r=".62"><stop offset=".45" stopColor="#fff" /><stop offset="1" stopColor="#000" /></radialGradient>
-        <mask id={`${id}skym`}><rect width="420" height="320" fill={`url(#${id}fade)`} /></mask>
+        <linearGradient id={`${id}sky`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#123461" /><stop offset=".3" stopColor="#3a77bf" /><stop offset=".6" stopColor="#86b6e6" /><stop offset=".82" stopColor="#d4e7f8" /></linearGradient>
         <radialGradient id={`${id}glow`}><stop offset="0" stopColor="#fff6cf" stopOpacity=".95" /><stop offset=".35" stopColor="#fff6cf" stopOpacity=".35" /><stop offset="1" stopColor="#fff6cf" stopOpacity="0" /></radialGradient>
         <mask id={`${id}cres`}><circle cx={moon[0]} cy={moon[1]} r="22" fill="#fff" /><circle cx={moon[0] + 10} cy={moon[1] - 6} r="20" fill="#000" /></mask>
       </defs>
       <g className="sc-day" style={{ opacity: day ? 1 : 0 }}>
-        <rect width="420" height="300" fill={`url(#${id}sky)`} mask={`url(#${id}skym)`} />
+        <rect width="420" height="300" fill={`url(#${id}sky)`} />
         <circle cx={sun[0]} cy={sun[1]} r="70" fill={`url(#${id}glow)`} />
         <circle cx={sun[0]} cy={sun[1]} r="16" fill="#fffbea" />
       </g>
@@ -104,11 +122,14 @@ const yard = (x: number) => 280 - 6 * Math.sin((x / 420) * Math.PI);
 // ---------------------------------------------------------------------------------------------------------------
 // Ridgeline: rolling hills fading into the haze behind a pine forest. Atmospheric perspective.
 const FAR_PINES = row(3, -6, 430, (x) => 222 - 8 * Math.sin(x / 70), 8, 15, 9);
-const NEAR_PINES = row(9, -10, 430, () => 250, 26, 62, 26).filter(([x]) => x < 120 || x > 170);
+// A few bare hardwoods stand among the near pines, each in place of the pines where it stands. [x, height, seed]
+const HARDWOODS: [number, number, number][] = [[20, 72, 11], [204, 76, 5], [366, 80, 23]];
+const NEAR_PINES = row(9, -10, 430, () => 250, 26, 62, 26).filter(([x]) => (x < 120 || x > 170) && HARDWOODS.every(([hx]) => Math.abs(x - hx) > 16));
+const NEAR_HARDWOODS = HARDWOODS.map(([x, h, seed]) => ({ x, h, lv: hardwood(x, 251, h, seed) }));
 
 const ridgeline: Variant = {
   name: "Ridgeline",
-  about: "Rolling hills fade into the haze behind a pine forest. Move the pointer and the layers shift at different speeds.",
+  about: "Rolling hills fade into the haze behind a forest of pines and bare winter trees. Move the pointer and the layers shift at different speeds.",
   look: { nozzle: [117, 80], aim: -0.42, reach: 215, ground: yard, light: { x: 36, y: 260, aim: -0.62, half: 0.42 } },
   back: (p) => (
     <>
@@ -127,6 +148,9 @@ const ridgeline: Variant = {
       <path className="sc-tint" fill={t(p.day, "#9cb9db", "#16305a")} d="M-10 232 Q60 200 120 212 T250 204 Q320 194 440 222 V320 H-10Z" />
       <g className="sc-tint" fill={t(p.day, "#6f93b9", "#0f2548")}>{FAR_PINES.map(([x, b, h]) => <path key={x} d={pine(x, b, h)} />)}</g>
       <path className="sc-tint" fill={t(p.day, "#d2e1f2", "#1d406f")} d="M-10 252 Q110 238 220 246 T440 240 V320 H-10Z" />
+      <g className="sc-tint" stroke={t(p.day, "#5a524d", "#04142c")} fill="none" strokeLinecap="round">
+        {NEAR_HARDWOODS.flatMap(({ x, h, lv }) => lv.map((d, i) => <path key={`${x}-${i}`} d={d} strokeWidth={h * TWIG[i]} opacity={TWIG_ALPHA[i]} />))}
+      </g>
       <g className="sc-tint" fill={t(p.day, "#26473f", "#04142c")}>{NEAR_PINES.map(([x, b, h]) => <path key={x} d={pine(x, b, h)} />)}</g>
       {/* The floodlight's beam, as backyard snowmakers light the plume at night. */}
       <defs>
