@@ -130,6 +130,7 @@ export default function Calculator({ unit, now, ask }: { unit: Unit; now?: Forec
             ))}
           </ol>
           <p className="mute note">Water matters too: the colder it is when it reaches the gun, the drier the snow.</p>
+          <p className="note"><a href="how-it-works.html">See how a snow gun turns water into snow →</a></p>
         </div>
       </div>
     </section>

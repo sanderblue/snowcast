@@ -1,6 +1,7 @@
 import { toC, toF } from "@snow/shared";
 
 export type Unit = "F" | "C";
+export const isUnit = (x: unknown): x is Unit => x === "F" || x === "C";
 
 /** A temperature in °C shown in the chosen unit, e.g. "27°". */
 export const deg = (c: number, unit: Unit) => `${Math.round(unit === "F" ? toF(c) : c)}°`;

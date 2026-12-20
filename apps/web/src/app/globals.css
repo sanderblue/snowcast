@@ -330,3 +330,50 @@ footer .eyebrow, footer .eyebrow a { color: var(--ink); }
 @media (hover: hover) and (pointer: fine) { .deep .ly { will-change: transform; } }
 @media (prefers-reduced-motion: reduce) { .deep .ly { transition: none; } }
 
+
+/* How it works page: a snow gun drawn in SVG with its spray on a canvas over it, its controls, and a close-up. */
+.how { padding-top: max(28px, env(safe-area-inset-top)); }
+.how .wrap { display: grid; gap: clamp(20px, 3vw, 28px); }
+.how .eyebrow a { color: inherit; text-decoration: none; }
+.how h2 { font-size: 28px; }
+.how h3 { font: 700 22px/1.1 var(--head); margin: 0 0 6px; }
+.how .panel { margin-top: 0; }
+/* Sliders are bare: the pill, border and fill of text fields don't suit them. */
+.how input[type="range"] { display: block; width: 100%; margin: 0; padding: 0; border: 0; background: none; accent-color: var(--q1); }
+.hw-top { display: flex; flex-wrap: wrap; gap: 20px; }
+/* A card whose drawing runs to its edges; everything else in it is padded. */
+.how .wrap .hw-fig { flex: 999 1 560px; margin: 0; padding: 0; overflow: hidden; }
+.hw-fig > :not(.hw-stage, canvas) { max-width: none; margin: 0; padding: 12px clamp(16px, 2.6vw, 22px) 0; }
+.hw-fig > :first-child:not(.hw-stage) { padding-top: 18px; padding-bottom: 12px; }
+.hw-fig > :last-child { padding-bottom: 18px; }
+.hw-stage { position: relative; container-type: inline-size; }
+.hw-stage svg { display: block; width: 100%; height: auto; }
+.hw-stage canvas, .hw-stage .over { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* Labels on the drawing are text, sized with the drawing but never below 11px. */
+.hw-tag { position: absolute; transform: translateY(-50%); font-size: clamp(11px, 2.4cqw, 15px); font-weight: 600; line-height: 1.15; }
+.hw-wb { position: absolute; top: 4.5%; right: 3.5%; display: grid; justify-items: end; font: 600 clamp(12px, 2.7cqw, 17px)/1.05 var(--head); color: var(--c); }
+.hw-wb span { font-size: clamp(11px, 2.3cqw, 15px); letter-spacing: 0.06em; text-transform: uppercase; color: var(--mute); }
+.hw-wb b { font-size: clamp(26px, 6.4cqw, 42px); }
+.hw-flow { stroke-dasharray: 3 9; animation: hw-flow 0.5s linear infinite; }
+@keyframes hw-flow { to { stroke-dashoffset: -24; } }
+@media (prefers-reduced-motion: reduce) { .hw-flow { animation: none; } }
+.hw-close { display: block; width: 100%; height: clamp(170px, 26vw, 300px); background: linear-gradient(#061127, #10284d); }
+.hw-key { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; color: var(--mute); }
+.hw-key span { display: inline-flex; align-items: center; gap: 7px; }
+.hw-key i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+.hw-key .line { width: 16px; height: 4px; border-radius: 2px; }
+.hw-key .big { width: 12px; height: 12px; border: 1px solid #b4dcff; }
+.hw-key .specks { width: 3px; height: 3px; margin: 0 6px; background: #fff; box-shadow: 5px -3px 0 #fff, -4px 3px 0 #fff; }
+.hw-key svg { width: 14px; height: 14px; }
+.hw-verdict { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.hw-verdict::before { content: ""; flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--c); }
+.hw-ctl { flex: 1 1 300px; display: grid; gap: 16px; align-content: start; }
+.hw-ctl label { display: flex; justify-content: space-between; font-weight: 600; }
+.hw-ctl hr { width: 100%; margin: 0; border: 0; border-top: 1px solid var(--line); }
+.hw-ctl p { margin: 0; }
+.hw-ctl > button { justify-self: start; }
+.hw-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.hw-ctl > .hw-row { margin: 0; }
+.hw-myths { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-top: 14px; }
+/* Phones: the two drawings run edge to edge, like the chart panels. */
+@media (max-width: 480px) { .how .wrap .hw-fig { margin-inline: calc(-1 * max(5vw, 16px)); border-radius: 0; border-inline: 0; } }

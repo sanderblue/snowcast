@@ -5,7 +5,8 @@ import { Geolocation } from "@capacitor/geolocation";
 import type { Forecast, History, Place } from "@snow/shared";
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
-import type { Unit } from "@/lib/format";
+import { isUnit, type Unit } from "@/lib/format";
+import { load, save } from "@/lib/store";
 import { shareWithWidget } from "@/lib/widget";
 import Calculator from "./Calculator";
 import Hero from "./Hero";
@@ -27,21 +28,6 @@ function isPlace(x: unknown): x is Spot {
   const p = x as Spot;
   return !!p && typeof p.name === "string" && typeof p.region === "string" && Number.isFinite(p.lat) && Number.isFinite(p.lon)
     && Math.abs(p.lat) <= 90 && Math.abs(p.lon) <= 180;
-}
-
-// Browser storage may be missing, full or hold old shapes: every read and write is allowed to fail.
-function load<T>(k: string, ok: (x: unknown) => x is T): T | undefined {
-  try {
-    const v: unknown = JSON.parse(localStorage.getItem(`snowcast:${k}`) ?? "null");
-    return ok(v) ? v : undefined;
-  } catch {
-    return undefined;
-  }
-}
-function save(k: string, v: unknown) {
-  try {
-    localStorage.setItem(`snowcast:${k}`, JSON.stringify(v));
-  } catch {}
 }
 
 /**
@@ -149,7 +135,7 @@ export default function SnowApp() {
     const link = placeFromUrl();
     const spot = load("spot", isPlace);
     /* eslint-disable react-hooks/set-state-in-effect */
-    setUnitState(load("unit", (x): x is Unit => x === "F" || x === "C") ?? "F");
+    setUnitState(load("unit", isUnit) ?? "F");
     setPlace(link ?? spot ?? null);
     /* eslint-enable react-hooks/set-state-in-effect */
     if (link || (spot && !isHere(spot))) return;
@@ -256,7 +242,7 @@ export default function SnowApp() {
 
       <footer className="band">
         <div className="wrap">
-          <p className="eyebrow">Snowgun · <a href="privacy.html">Privacy</a></p>
+          <p className="eyebrow">Snowgun · <a href="how-it-works.html">How it works</a> · <a href="privacy.html">Privacy</a></p>
           <p className="mute">
             Weather from <a href="https://open-meteo.com/">Open-Meteo</a>; the name of your location from{" "}
             <a href="https://www.bigdatacloud.com/">BigDataCloud</a>. Wet bulb is calculated from temperature and relative humidity
