@@ -21,7 +21,7 @@ Bundle ID `com.sanderblue.snowcast`, iPhone only, iOS 16+, version 1.0 (1).
 | Archive and upload the build | Claude | Done: 1.0 (1), uploaded December 19, 2026 |
 | Create the app in App Store Connect, fill in the listing, privacy, age rating (4+), price (free), availability (174 countries, not China mainland, not on Macs), EU non-trader declaration, and submit | Claude, with your OK | Submitted for review December 19, 2026 (App Store Connect app ID 6849682715) |
 | Answer App Review's 2.1 "Information Needed" (screen recording on a real iPhone + 7 questions) | You recorded, Claude replied | Replied December 20, 2026; the same answers are in App Review Information → Notes. Resubmitted with build 1.0 (2) on December 22, 2026 |
-| App Review approval and release | Apple | Approved: iOS 1.0 (2) Ready for Distribution, released automatically by December 24, 2026. Live at https://apps.apple.com/us/app/id6849682715; App Store search can take a few days to list a new app |
+| App Review approval and release | Apple | Approved December 24, 2026: iOS 1.0 (2) Ready for Distribution, released automatically the same day. Live at https://apps.apple.com/us/app/id6849682715; App Store search can take a few days to list a new app |
 | TestFlight internal group "Me" (automatic distribution, build 1.0 (1)) | Claude | Done December 20, 2026 |
 
 ## What you need to do
