@@ -3,8 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { pageLink } from "@/lib/kit";
 import { load, save } from "@/lib/store";
+import Checks from "./Checks";
 import type { Gun, View } from "./engine";
 import data from "./gun.json";
+import Run from "./Run";
+import { BUILD_CHECKS } from "./run";
 
 type Kind = keyof typeof data.kinds;
 const { pieces, steps, extras } = data;
@@ -22,24 +25,26 @@ const adds = (n: number) => kinds.flatMap(([id, k]) => {
 const START: View = { sel: null, explode: 0, step: null, flow: false, spray: false, cut: false };
 const SHOW = [["flow", "Water and air"], ["spray", "Spray"], ["cut", "Cut open"]] as const;
 
-/** The snow gun in 3D, for phones first: Explore takes it apart, Build puts it together one step at a time. */
+/** The snow gun in 3D, for phones first: Explore takes it apart, Build puts it together one step at a time, Run starts and stops it safely. */
 export default function SnowGun() {
+  const [tab, setTab] = useState<"explore" | "build" | "run">("explore");
   const [view, setView] = useState(START);
   const [labels, setLabels] = useState(true);
   const [options, setOptions] = useState(false);
   const [step, setStep] = useState(0);
   const [have, setHave] = useState<string[]>([]);
+  const [checked, setChecked] = useState<string[]>([]);
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
   const [run, setRun] = useState(0);
   const stage = useRef<HTMLDivElement>(null);
   const gun = useRef<Gun | null>(null);
   const live = useRef(view);
-  /** A part to go to once the model has caught up with the view. */
+  /** A part to go to once the model has caught up with the view, or "" for the whole gun. */
   const goal = useRef<string | null>(null);
   const list = useRef<HTMLDialogElement>(null);
   const card = useRef<HTMLElement>(null);
 
-  const building = view.step !== null;
+  const tabNow = useRef(tab);
   const piece = pieces.find((p) => p.id === view.sel);
   const kind = piece && data.kinds[piece.kind as Kind];
 
@@ -48,6 +53,7 @@ export default function SnowGun() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- storage can't be read while the page is prerendered
     setStep(load("gun-step", isStep) ?? 0);
     setHave(load("gun-have", isNames) ?? []);
+    setChecked(load("gun-checks", isNames) ?? []);
   }, []);
 
   useEffect(() => {
@@ -55,7 +61,7 @@ export default function SnowGun() {
     let mine: Gun | null = null;
     import("./engine")
       .then(({ startGun }) => startGun(stage.current!, live.current, {
-        pick: (id) => setView((v) => (v.step === null ? { ...v, sel: id } : v)),
+        pick: (id) => setView((v) => (tabNow.current === "explore" ? { ...v, sel: id } : v)),
         // Start again, unless it only just started: then this device can't keep it going.
         lost: () => { if (performance.now() - began > 5000) setRun(run + 1); else setState("failed"); },
       }, stop.signal))
@@ -76,13 +82,15 @@ export default function SnowGun() {
 
   useEffect(() => {
     live.current = view;
+    tabNow.current = tab;
     gun.current?.set(view);
     if (goal.current) gun.current?.focus(goal.current);
+    else if (goal.current === "") gun.current?.reset();
     goal.current = null;
-  }, [view]);
+  }, [view, tab]);
 
   // A new part or step starts at the top of its card.
-  useEffect(() => { card.current?.scrollTo(0, 0); }, [view.sel, view.step]);
+  useEffect(() => { card.current?.scrollTo(0, 0); }, [tab, view.sel, view.step]);
 
   const change = (v: Partial<View>) => setView((was) => ({ ...was, ...v }));
   const goTo = (n: number) => {
@@ -90,13 +98,19 @@ export default function SnowGun() {
     save("gun-step", n);
     setView({ ...START, step: n });
   };
-  const explore = () => setView(START);
-  const open = (id: string) => { list.current?.close(); goal.current = id; change({ sel: id, step: null }); };
-  const tick = (id: string) => {
-    const next = have.includes(id) ? have.filter((x) => x !== id) : [...have, id];
-    setHave(next);
-    save("gun-have", next);
+  /** The whole gun, for a tab's opening screen. */
+  const whole = (t: typeof tab) => { setTab(t); goal.current = ""; setView(START); };
+  // Build opens on its checklist until the first piece is on.
+  const build = () => { if (step > 0) { setTab("build"); goTo(step); } else whole("build"); };
+  const open = (id: string) => {
+    list.current?.close();
+    goal.current = id;
+    if (tab === "explore") change({ sel: id });
+    else { setTab("explore"); setView({ ...START, sel: id }); }
   };
+  const flip = (was: string[], id: string) => (was.includes(id) ? was.filter((x) => x !== id) : [...was, id]);
+  const tick = (id: string) => { const next = flip(have, id); setHave(next); save("gun-have", next); };
+  const check = (id: string) => { const next = flip(checked, id); setChecked(next); save("gun-checks", next); };
   const total = [...kinds.map(([id, k]) => ({ id: id as string, cost: k.cost })), ...extras.map((e) => ({ id: e.name, cost: e.cost }))]
     .reduce((sum, p) => sum + (have.includes(p.id) ? 0 : p.cost), 0);
 
@@ -106,13 +120,14 @@ export default function SnowGun() {
       <header className="gun-top">
         <a href="./">← Snowgun</a>
         <div className="gun-tabs" role="group" aria-label="What to do">
-          <button aria-pressed={!building} onClick={explore}>Explore</button>
-          <button aria-pressed={building} onClick={() => goTo(step)}>Build</button>
+          <button aria-pressed={tab === "explore"} onClick={() => whole("explore")}>Explore</button>
+          <button aria-pressed={tab === "build"} onClick={build}>Build</button>
+          <button aria-pressed={tab === "run"} onClick={() => { if (tab !== "run") whole("run"); }}>Run</button>
         </div>
         <button onClick={() => list.current?.showModal()}>Parts</button>
       </header>
 
-      <div className={`gun-stage${labels && !building ? "" : " bare"}`} ref={stage}>
+      <div className={`gun-stage${tab === "run" ? " only" : labels && tab === "explore" ? "" : " bare"}`} ref={stage}>
         <div className="gun-tags" aria-hidden="true">
           {pieces.map((p) => (
             <span key={p.id} data-id={p.id} hidden className={p.id === view.sel ? "on" : undefined}>
@@ -123,13 +138,27 @@ export default function SnowGun() {
         {state === "ready" && <button className="gun-reset" onClick={() => gun.current?.reset()}>Reset view</button>}
         {state !== "ready" && (
           <p className="gun-msg" role="status">
-            {state === "loading" ? "Loading the 3D model…" : "The 3D model can’t be shown on this device. The parts list and build steps still work."}
+            {state === "loading" ? "Loading the 3D model…" : "The 3D model can’t be shown on this device. The parts list and all the steps still work."}
           </p>
         )}
       </div>
 
-      <section className="gun-card" ref={card} aria-label={building ? "Build step" : "Part details"}>
-        {view.step !== null ? (
+      <section className="gun-card" ref={card} aria-label={tab === "run" ? "Run steps" : tab === "build" ? "Build step" : "Part details"}>
+        {tab === "run" ? (
+          <Run
+            show={(sel, spray) => setView({ ...START, sel, spray })}
+            turned={() => card.current?.scrollTo(0, 0)}
+            finish={() => whole("explore")}
+          />
+        ) : tab === "build" && view.step === null ? (
+          <>
+            <p className="eyebrow">Before you build</p>
+            <h2>Check these first</h2>
+            <p>Do this before you buy anything. It can save you from ordering parts that don’t fit.</p>
+            <Checks list={BUILD_CHECKS} done={checked} onTick={check} />
+            <div className="gun-next one"><button className="solid" onClick={() => goTo(0)}>Go to the build steps</button></div>
+          </>
+        ) : view.step !== null ? (
           <>
             <div className="gun-bar" aria-hidden="true"><i style={{ width: `${((view.step + 1) / steps.length) * 100}%` }} /></div>
             <div aria-live="polite">
@@ -139,10 +168,10 @@ export default function SnowGun() {
             </div>
             <p className="gun-warn"><b>High pressure can cut skin and burst weak parts.</b> Only use fittings rated above your washer’s maximum. This design is calculated, not yet tested.</p>
             <div className="gun-next">
-              <button disabled={view.step === 0} onClick={() => goTo(step - 1)}>Back</button>
+              <button onClick={() => (step > 0 ? goTo(step - 1) : whole("build"))}>Back</button>
               {view.step < steps.length - 1
                 ? <button className="solid" onClick={() => goTo(step + 1)}>Next</button>
-                : <button className="solid" onClick={() => { goTo(0); explore(); }}>Finish</button>}
+                : <button className="solid" onClick={() => { setStep(0); save("gun-step", 0); whole("run"); }}>Next: first run</button>}
             </div>
           </>
         ) : piece && kind ? (

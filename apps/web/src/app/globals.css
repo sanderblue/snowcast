@@ -454,7 +454,20 @@ footer .eyebrow, footer .eyebrow a { color: var(--ink); }
 .gun-bar i { display: block; height: 100%; border-radius: 2px; background: var(--q1); transition: width 0.3s; }
 .gun-next { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; position: sticky; --under: calc(14px + env(safe-area-inset-bottom)); bottom: calc(-1 * var(--under)); margin-bottom: calc(-1 * var(--under)); padding: 12px 0 var(--under); background: var(--panel); }
 .gun-next button { min-height: 56px; margin: 0; border-radius: 28px; font-size: 18px; font-weight: 600; }
-.gun-next button:disabled { opacity: 0.4; cursor: default; }
+.gun-next.one { grid-template-columns: 1fr; }
+.only .gun-tags span:not(.on) { display: none; }
+/* Below the part, so it can be seen lit up. */
+.only .gun-tags .on { margin-top: 30px; }
+.gun h3 { margin: 18px 0 6px; }
+.gun-checks { list-style: none; margin: 10px 0 0; padding: 0; }
+.gun-checks label { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); cursor: pointer; }
+.gun-checks input { width: 24px; height: 24px; min-height: 0; margin: 0; accent-color: var(--q1); }
+.gun-checks small { display: block; margin-top: 2px; font-size: 14px; color: var(--mute); }
+.gun-left { margin: 8px 0; }
+.gun-fixes details { border-top: 1px solid var(--line); }
+.gun-fixes p { margin: 0 0 14px; }
+.gun-trouble { margin: 14px 0; padding: 12px 14px; border: 1px solid var(--stop); border-radius: 14px; }
+.gun-trouble p { margin: 0 0 10px; }
 .gun-warn { margin: 8px 0 0; font-size: 14px; color: var(--mute); }
 .gun-warn b, .gun-ask b, .gun-list small b { color: var(--maybe); }
 .gun summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; color: var(--q1); text-decoration: underline; }
@@ -472,7 +485,8 @@ footer .eyebrow, footer .eyebrow a { color: var(--ink); }
 .gun-list li button { padding: 0; text-align: left; align-self: auto; }
 .gun-list small { grid-column: 2 / -1; font-size: 14px; color: var(--mute); }
 .gun-list small a { display: inline-block; padding: 4px 0; }
-@media (max-width: 370px) { .gun-top { gap: 4px; padding-inline: 8px; } .gun-top button { padding-inline: 10px; } }
+@media (max-width: 430px) { .gun-top { gap: 4px; padding-inline: 8px; } .gun-top button { padding-inline: 10px; } }
+@media (max-width: 370px) { .gun-top { font-size: 14px; } .gun-top button { padding-inline: 8px; } }
 /* Wide screens: the card sits beside the model. */
 @media (min-width: 900px) {
   .gun { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 380px; }
