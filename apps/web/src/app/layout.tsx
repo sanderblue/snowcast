@@ -8,6 +8,8 @@ const head = Barlow_Condensed({ subsets: ["latin"], weight: ["600", "700"], vari
 export const metadata: Metadata = {
   title: "Snowgun · Snowmaking forecast",
   description: "Is it cold enough to make snow? Live wet-bulb conditions, a 7-day snowmaking forecast and last year's snowmaking days for any town.",
+  // Safari on iPhone shows Apple's own "Get the app" banner above the page.
+  itunes: { appId: "6849682715" },
   // Opens full-screen, like an app, when added to an iPhone home screen.
   appleWebApp: { capable: true, title: "Snowgun", statusBarStyle: "black" },
 };

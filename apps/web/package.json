@@ -6,6 +6,7 @@
     "dev": "next dev --port 3000",
     "build": "next build",
     "lint": "eslint",
+    "test": "vitest run",
     "ios:sync": "next build && cap sync ios",
     "ios:open": "cap open ios",
     "//ios": "The Capacitor CLI needs Node 24 or newer: run the ios: scripts under it (for example `nvm exec 24 npx cap sync ios`)."
@@ -26,6 +27,7 @@
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^4.1.12"
   }
 }

@@ -1,13 +1,16 @@
 import Capacitor
+import StoreKit
 import WidgetKit
 
-/// Hands the place shown in the app to the home-screen widget, through the App Group both targets share.
+/// Hands the place shown in the app to the home-screen widget, through the App Group both targets share, and shows
+/// Apple's rating dialog (src/lib/rating.ts decides when).
 @objc(SnowWidgetPlugin)
 public class SnowWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "SnowWidgetPlugin"
     public let jsName = "SnowWidget"
     public let pluginMethods: [CAPPluginMethod] = [
-        CAPPluginMethod(name: "setPlace", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "setPlace", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "askForRating", returnType: CAPPluginReturnPromise)
     ]
 
     @objc func setPlace(_ call: CAPPluginCall) {
@@ -26,5 +29,13 @@ public class SnowWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
         defaults.set(place, forKey: "place")
         WidgetCenter.shared.reloadAllTimelines()
         call.resolve()
+    }
+
+    @objc func askForRating(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            guard let scene = self.bridge?.viewController?.view.window?.windowScene else { return call.reject("no window") }
+            AppStore.requestReview(in: scene)
+            call.resolve()
+        }
     }
 }

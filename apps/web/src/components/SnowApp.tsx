@@ -6,6 +6,7 @@ import type { Forecast, History, Place } from "@snow/shared";
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { isUnit, type Unit } from "@/lib/format";
+import { rateAfterGoodDays } from "@/lib/rating";
 import { load, save } from "@/lib/store";
 import { shareWithWidget } from "@/lib/widget";
 import Calculator from "./Calculator";
@@ -187,6 +188,10 @@ export default function SnowApp() {
   const key = place ? keyOf(place) : "";
   const fc = forecast.key === key ? forecast : { key };
   const hist = past.key === key ? past : { key };
+
+  // An open menu means someone is in the middle of something: not a moment to ask for a rating.
+  const goodNews = !!fc.data && fc.data.now.q < 2 && !menu;
+  useEffect(() => (goodNews ? rateAfterGoodDays() : undefined), [goodNews]);
 
   function setUnit(u: Unit) {
     setUnitState(u);
