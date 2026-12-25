@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Backyard snow gun build</title>
+<meta name="claude:search" content="An illustrated build guide for a homemade backyard snow gun: an annotated diagram of every fitting, valve and nozzle, a parts and cost list, pressure-rating warnings, nozzle sizing and suggested design changes. Dark winter-night look. Also called a DIY snowmaker or homemade snow machine.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#08172e;--panel:#0f2443;--line:#24456f;--ink:#eef5ff;--mute:#a9bcd8;--water:#8fd6ff;--air:#b6f24a;--low:#ff8175;--head:"Barlow Condensed","Arial Narrow",sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(32px,5vw,68px) max(5vw,16px)}
+.alt{background:var(--panel)}
+.wrap{max-width:1240px;margin:auto}
+h1,h2,h3{font-family:var(--head);font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(38px,6vw,52px)}h2{font-size:clamp(30px,4vw,42px);margin-bottom:12px}h3{font-size:23px}
+p{margin:.5em 0;max-width:68ch}a{color:var(--water)}
+:focus-visible{outline:3px solid var(--water);outline-offset:2px}
+.mute{color:var(--mute)}.low{color:var(--low)}
+.top{display:flex;flex-wrap:wrap;gap:12px 48px;align-items:end;justify-content:space-between}
+.top>div:first-child{flex:1 1 420px}
+.sums{display:flex;gap:28px}.sums b{display:block;font:700 40px/1 var(--head)}.sums span{font-size:14px;color:var(--mute)}
+#hero{padding-bottom:28px;background:linear-gradient(#08172e,#12305c 78%,#1b4073)}
+figure{margin:12px 0 0}figcaption{font-size:15px;max-width:80ch}
+#gun{display:block;width:100%;height:auto;max-height:820px}
+#gun text{font:600 17px Barlow,system-ui,sans-serif;fill:var(--ink)}
+#gun .num{font:700 17px var(--head);text-anchor:middle;fill:#08172e}
+#gun .halo{paint-order:stroke;stroke:#10294f;stroke-width:5px;stroke-linejoin:round}
+.flow{fill:none;stroke-width:5;stroke-linecap:round;stroke-dasharray:2 13;animation:f 1.1s linear infinite}
+@keyframes f{to{stroke-dashoffset:-15}}
+@media(prefers-reduced-motion:reduce){.flow{animation:none}}
+#key{display:none;list-style:none;margin:14px 0 0;padding:0;grid:repeat(6,auto)/auto-flow 1fr 1fr;column-gap:18px}
+#key li{break-inside:avoid;padding:4px 0 4px 32px;position:relative;font-size:15px;line-height:1.3}
+#key b,td b.n{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--ink);color:#08172e;font:700 15px/1 var(--head)}
+#key b{position:absolute;left:0;top:2px}#key .bad b,td b.n.bad{background:var(--low)}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:start}
+.bar{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:4px 14px;align-items:center;margin:12px 0}
+.bar i{display:flex;align-items:center;gap:10px;font-style:normal;font-weight:600;white-space:nowrap}
+.bar i::before{content:"";height:24px;width:calc((100% - 84px)*var(--w));background:var(--c,var(--low));border-radius:3px;flex:none}
+table{border-collapse:collapse;width:100%}
+th{text-align:left;font-weight:500;color:var(--mute);font-size:14px}
+th,td{padding:11px 14px 11px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td small{display:block;font-size:14px;color:var(--mute)}
+tfoot td{font:700 24px/1.2 var(--head);border:0}
+.steps{list-style:none;counter-reset:s;margin:20px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px clamp(28px,5vw,72px)}
+.steps>li{counter-increment:s;padding-left:52px;position:relative}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:-4px;font:700 44px/1 var(--head);color:var(--water)}
+ul{padding-left:20px;margin:.5em 0}li{margin:5px 0}
+@media(max-width:760px){.three,.two,.steps{grid-template-columns:minmax(0,1fr)}#gun .lab{display:none}#key{display:grid}#gun .num{font-size:22px}}
+@media(max-width:600px){.hide{display:none}.bar{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+
+<section class="band" id="hero"><div class="wrap">
+  <div class="top">
+    <div><h1>A backyard snow gun you can build</h1>
+    <p>Three mist nozzles, one nucleator, a pressure washer and an air compressor. This one made good snow at about 20°F, with the wet bulb lower still.</p></div>
+    <div class="sums"><div><b>$240</b><span>the gun</span></div><div><b>$1,010</b><span>with washer and compressor</span></div></div>
+  </div>
+  <figure>
+    <svg id="gun" viewBox="0 0 1080 710" role="img" aria-label="Annotated snow gun. Water enters the upper left inlet, rises to three mist nozzles and trickles down through the red valve. Air enters the lower left inlet, picks up the trickle and leaves through the nucleator. Valves, brass tees and the plug are marked as low-rated."></svg>
+    <ol id="key"></ol>
+    <figcaption><b class="low">Red parts are rated below what this washer can reach.</b> Don't copy them as they are; see the next two sections. Blue dots show water, green dots show air. The drawing is based on a photo of the real gun and is not to scale.</figcaption>
+  </figure>
+</div></section>
+
+<section class="band alt"><div class="wrap three">
+  <div><h3>Water becomes mist</h3><p>The washer pushes water in at the upper inlet and up the column. Three flat-fan nozzles break it into fine drops.</p></div>
+  <div><h3>A trickle becomes ice seeds</h3><p>The red valve lets a little water down into the air stream. The air blasts it out of the nucleator as specks so small they freeze almost at once.</p></div>
+  <div><h3>Seeds freeze the mist</h3><p>Drops that touch a seed freeze as they fall. It needs a wet bulb of 27°F or colder, and 20°F or colder is best. <a href="https://snowcast.sanderblue.com">Check your forecast on Snowgun</a>.</p></div>
+</div></section>
+
+<section class="band"><div class="wrap two">
+  <div><h2>Fix the pressure ratings first</h2>
+    <p>The washer can reach 3,000 psi. Normal running is probably far lower, but a clogged nozzle or closed valve can push it toward that maximum, and a fitting could burst.</p>
+    <p><b>Every part the water can reach should be rated above 3,000 psi.</b> That includes the air side, which sees water if the nucleator clogs.</p>
+    <p>Water can also run back up the air line and ruin the compressor if the air stops, so fit a check valve at the air inlet.</p></div>
+  <div id="ratings"></div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+  <h2>What I'd change in the next build</h2>
+  <p class="mute">These changes haven't been tested on this gun yet. Do the first one before running it.</p>
+  <ol class="steps">
+    <li><h3>Swap out the weak parts</h3><ul>
+      <li>Remove the water shutoff valve. The washer's trigger already does that job.</li>
+      <li>Replace the air shutoff valve with a check valve, and shut the air off at the compressor.</li>
+      <li>Replace the red valve with a <a href="https://www.zoro.com/noshok-needle-valve-14-npt-fxf-stain-702-ffs/i/G106878937/">needle valve</a> rated above 3,000 psi. It also sets a trickle more finely.</li>
+      <li>Use stainless tees and a stainless plug rated above 3,000 psi.</li></ul></li>
+    <li><h3>Measure the real pressure</h3><p>Add a gauge at the water inlet, rated above 3,000 psi, and a fine water filter before the washer. Then run all three mist nozzles and read it.</p></li>
+    <li><h3>Try two mist nozzles</h3><p>Plug the third spot. Fewer nozzles means higher pressure and finer mist.</p></li>
+    <li><h3>Spread the spray out</h3><p>Put 4 to 6 inch high-pressure nipples between the tees. Keep the nucleator at least 4 inches below the mist, angled up to cross it.</p></li>
+  </ol>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Parts for the gun: about $240</h2>
+  <p>Numbers match the diagram. All threads are 1/4" NPT. Expect $180 to $300, because prices for the street tees vary widely.</p>
+  <table><thead><tr><th>Part</th><th class="r">Qty</th><th class="r hide">Each</th><th class="r">Total</th></tr></thead><tbody id="parts"></tbody><tfoot id="pf"></tfoot></table>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+  <h2>Equipment: about $770</h2>
+  <p>Already own a washer and compressor? The gun and connections come to about $310.</p>
+  <table><thead><tr><th>Item</th><th class="r">Qty</th><th class="r hide">Each</th><th class="r">Total</th></tr></thead><tbody id="equip"></tbody><tfoot id="ef"></tfoot></table>
+  <p class="mute">Prices are retail listings found on December 24, 2026, before tax and shipping. The higher-rated replacement parts, garden hose, extension cords and stand are not included.</p>
+</div></section>
+
+<section class="band"><div class="wrap two">
+  <div><h2>Match the nozzles to the washer</h2>
+    <p>The washer's flow is fixed, so nozzle size sets the pressure. These are estimates at its 1.1 gallons a minute; real readings could be higher.</p>
+    <p>A nozzle's size is its flow in gallons a minute at 4,000 psi. Plans for a similar gun call for 1,200 to 1,800 psi.</p></div>
+  <div id="noz"></div>
+</div></section>
+
+<section class="band alt"><div class="wrap two">
+  <div><h2>How it was set up</h2><ul>
+    <li>The gun sat on a tripod with a weighted bucket hung from it.</li>
+    <li>The washer's spray gun plugged into the upper inlet, and the air hose into the lower one.</li>
+    <li>The nozzles pointed slightly upward.</li>
+    <li>The washer's trigger was tied open. Letting go then doesn't stop the water, so keep the power switch within reach.</li>
+    <li>After shutdown, leave the trigger open until the pressure has bled off.</li></ul></div>
+  <div><h2>Not confirmed yet</h2><ul>
+    <li>The exact nozzles. The two listed are the most likely match from past orders.</li>
+    <li>The ratings of the brass tees, plug and red valve. The figures here come from similar parts.</li>
+    <li>The running pressure, which has never been measured.</li>
+    <li>The close nipple, which is hidden by thread tape in the photo.</li></ul>
+    <p class="mute">Sizing reference: <a href="https://www.snowathome.com/free_plans/SG3%20E%20Free%20Plans.pdf">Snow at Home free plans</a>. This is a hobby build, not an engineered or certified design.</p></div>
+</div></section>
+
+<script>
+{
+const $=i=>document.getElementById(i), usd=v=>'$'+v.toFixed(2);
+// n, name, low-rated?, point on the part, label position, text anchor
+const P=[
+ [1,'Hex plug',1,480,62,400,58,'end'],
+ [2,'Street tees ×3',0,462,225,400,230,'end'],
+ [3,'Mist nozzles ×3',0,574,130,640,62,'start'],
+ [4,'Water coupler',0,275,415,228,470,'middle'],
+ [5,'Water shutoff',1,390,415,382,470,'middle'],
+ [6,'Brass tees ×2',1,480,415,610,420,'start'],
+ [7,'Red trickle valve',1,480,497,352,512,'end'],
+ [8,'Close nipple',0,480,548,352,548,'end'],
+ [9,'Air coupler',0,275,600,240,655,'middle'],
+ [10,'Air shutoff',1,390,600,382,655,'middle'],
+ [11,'Street elbows ×2',0,572,600,650,612,'start'],
+ [12,'Nucleator nozzle',0,650,510,716,566,'start']];
+const box=(x,y,w,h,f,low,r=4)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="url(#${f})" stroke="${low?'#ff8175':'#0a1c38'}" stroke-width="${low?3:1.5}"/>`;
+const tape=(x,y,w,h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#f5cf2e"/>`;
+const nozzle=(x,y)=>tape(x,y-13,14,26)+box(x+12,y-17,20,34,'sv',0,3)+box(x+30,y-11,14,22,'sv',0,3);
+const fan=(x,y,l,s)=>`<path d="M${x} ${y}L${x+l} ${y-s-l*.12}Q${x+l+45} ${y-l*.12} ${x+l} ${y+s-l*.12}Z" fill="url(#mist)"/>`;
+const inlet=(y,ring)=>tape(424,y-14,18,28)
+ +box(350,y-21,76,42,'sv',1)+`<rect x="383" y="${y-62}" width="13" height="58" rx="6" fill="url(#sv)" stroke="#0a1c38"/><circle cx="390" cy="${y}" r="14" fill="#dbe5f0" stroke="#0a1c38"/>`
+ +tape(334,y-14,18,28)+box(308,y-19,28,38,'br')+box(228,y-26,82,52,'br',0,6)
+ +ring.map(x=>`<rect x="${x}" y="${y-26}" width="7" height="52" fill="#7b5a1c" opacity=".55"/>`).join('');
+let g=`<defs>
+<linearGradient id="st" x1="0" x2="1"><stop stop-color="#e9f0f8"/><stop offset=".45" stop-color="#b9c7d6"/><stop offset="1" stop-color="#71849b"/></linearGradient>
+<linearGradient id="sv" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#f1f6fb"/><stop offset=".45" stop-color="#b9c7d6"/><stop offset="1" stop-color="#6b7f97"/></linearGradient>
+<linearGradient id="br" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#f3d892"/><stop offset=".45" stop-color="#cfa24a"/><stop offset="1" stop-color="#8a6420"/></linearGradient>
+<linearGradient id="mist"><stop stop-color="#fff" stop-opacity=".85"/><stop offset=".4" stop-color="#d5ecff" stop-opacity=".34"/><stop offset="1" stop-color="#d5ecff" stop-opacity="0"/></linearGradient></defs>`;
+// spray, then hoses, then fittings from back to front
+for(const y of [130,225,320]) g+=fan(588,y,430,86);
+g+=fan(670,510,350,34)+fan(670,510,300,16);
+g+=`<path d="M232 415H150Q95 415 60 470L20 540" fill="none" stroke="#03080f" stroke-width="27"/><path d="M232 411H150Q95 411 58 465" fill="none" stroke="#3b4c66" stroke-width="4"/>
+<path d="M232 600H140Q85 600 55 650L25 712" fill="none" stroke="#7fb51f" stroke-width="22"/><path d="M232 596H140Q83 596 51 648" fill="none" stroke="#c9f56e" stroke-width="4"/>`;
+g+=tape(467,80,26,14)+box(461,50,38,32,'br',1);
+for(const y of [130,225,320]) g+=box(461,y-40,38,32,'st')+tape(467,y+27,26,24)+box(518,y-19,28,38,'sv')+box(452,y-29,68,58,'st')+nozzle(544,y);
+// upper brass tee, red valve, nipple, lower brass tee
+g+=box(440,394,30,42,'br',1)+box(456,366,50,98,'br',1);
+g+=tape(467,463,26,12)+box(459,472,42,58,'br',1)+`<path d="M476 490H392Q378 490 378 500T392 510H476Z" fill="#e2231a" stroke="#0a1c38"/><circle cx="480" cy="500" r="10" fill="#e8eef5" stroke="#0a1c38"/>`;
+g+=box(468,530,24,36,'st')+box(440,579,102,42,'br',1)+box(456,562,50,60,'br',1);
+g+=inlet(415,[246,268])+inlet(600,[240,292]);
+// two elbows and the nucleator
+g+=tape(540,587,14,26)+box(552,572,50,56,'sv',0,10)+box(557,546,40,30,'st')+tape(564,534,26,13)+box(552,482,50,54,'sv',0,10)+box(600,491,28,38,'sv')+nozzle(626,510);
+// flow
+g+=`<path class="flow" stroke="#1379d8" d="M240 415H480V130M480 320H575M480 225H575M480 130H575"/><path class="flow" stroke="#1379d8" style="stroke-width:3.5" d="M480 415V600"/><path class="flow" stroke="#4f9a00" d="M240 600H577V510H655"/>`;
+g+=`<g class="lab"><text x="150" y="388" text-anchor="middle" fill="#8fd6ff">Water in</text><text x="150" y="574" text-anchor="middle">Air in</text><text class="halo" x="930" y="180" text-anchor="middle">Water mist</text><text class="halo" x="945" y="478" text-anchor="middle">Ice seeds</text></g>`;
+g+='<g class="lab">'+P.map(([n,t,low,x,y,lx,ly,a])=>{
+  const c=low?'#ff8175':'#eef5ff', w=t.length*8.3+32, sx=a=='end'?lx-w:a=='middle'?lx-w/2:lx, ex=a=='end'?lx+4:a=='middle'?lx:lx-4, ey=a=='middle'?ly-19:ly-6;
+  return `<path d="M${ex} ${ey}L${x} ${y}" stroke="${c}" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="4" fill="${c}" stroke="#08172e"/><circle cx="${sx+12}" cy="${ly-6}" r="12" fill="${c}"/><text class="num" x="${sx+12}" y="${ly}">${n}</text><text class="halo" x="${sx+30}" y="${ly}">${t}</text>`}).join('')+'</g>';
+g+='<g id="pins">'+P.map(([n,,low,x,y])=>`<circle cx="${x}" cy="${y}" r="17" fill="${low?'#ff8175':'#eef5ff'}" stroke="#08172e" stroke-width="2.5"/><text class="num" x="${x}" y="${y+7.5}">${n}</text>`).join('')+'</g>';
+$('gun').innerHTML=g;
+const small=matchMedia('(max-width:760px)'), fit=()=>{$('gun').setAttribute('viewBox',small.matches?'165 30 580 620':'0 0 1080 710');$('pins').style.display=small.matches?'':'none'};
+small.addEventListener('change',fit);fit();
+$('key').innerHTML=P.map(([n,t,low])=>`<li class="${low?'bad':''}"><b>${n}</b>${t}</li>`).join('');
+
+const bars=(id,max,rows)=>$(id).innerHTML=rows.map(([t,v,c,note])=>`<div class="bar"><span>${t}</span><i style="--w:${v/max};--c:${c}">${note}</i></div>`).join('');
+const low='var(--low)',wa='var(--water)';
+bars('ratings',3000,[['Washer maximum',3000,'#fff','3,000 psi'],['Brass plug',1200,low,'about 1,200'],['Brass tees',1000,low,'about 1,000'],['Shutoff valves',914,low,'about 914'],['Red valve',600,low,'often 600'],['Estimated running pressure',540,wa,'about 540']]);
+bars('noz',1800,[['Two size 1.0',1200,wa,'about 1,200 psi'],['Three size 1.0, likely used here',540,wa,'about 540 psi'],['Three size 2.0, too coarse',130,low,'about 130 psi']]);
+
+const Z='https://www.zoro.com/';
+const parts=[
+ [[1],1,'Hex plug, brass',1,2.25,'https://zoro.com/zoro-select-brass-hex-head-plug-mnpt-14-pipe-size-706121-04/i/G5123011','Use stainless instead'],
+ [[2],0,'Street tee, 304 stainless',3,28.99,'https://zoro.com/zoro-select-street-tee-304-ss-14-7500-psi-zusa-pf-7899/i/G900421025','7,500 psi. Other listings ran from $8.50 for a plain tee to $47.79'],
+ [[3],0,'Mist nozzles, Clean Strike 40°, size 1.0, 4-pack',1,15,'https://www.amazon.com/Clean-Strike-CS-1048-40-Degree-Replacement/dp/B08S5K9WXJ','Likely match, 4,000 psi. Price is an estimate. One spare'],
+ [[4],0,'Pressure washer coupler, brass',1,11.89,Z+'interstate-pneumatics-pressure-washer-14-inch-mnpt-brass-coupler-5200-psi-pw7131/i/G504392608/','5,200 psi'],
+ [[5,10],1,'Mini ball valve, 316 stainless',2,17.93,'https://texasprocesstechnologies.com/products/stainless-steel-316l-mini-ball-valve-male-x-female-npt','The ones used are marked PN63, about 914 psi'],
+ [[6],1,'Tee, brass',2,11.85,Z+'i/G5123386/','1,000 psi. Use stainless instead'],
+ [[7],1,'Ball valve, brass, red handle',1,12.39,Z+'value-brand-brass-ball-valve-fnpt-x-mnpt-14-in-6gd21/i/G2422384/?q=g2422384','Closest match. Use a needle valve instead'],
+ [[8],0,'Close nipple, stainless',1,4.75,Z+'usa-industrials-pipe-fitting-316ss-schedule-80-close-nipple-14-mnpt-zusa-pf-4026/i/G7824109',''],
+ [[9],0,'Air coupler, brass',1,4.97,'https://homedepot.com/p/Primefit-1-4-in-Industrial-6-Ball-Brass-Coupler-with-1-4-in-Male-NPT-IC1414MB6/205149481','Keep it behind the check valve'],
+ [[11],0,'Street elbow, 304 stainless',2,12.99,Z+'zoro-select-90-street-elbow-14-in-x-14-in-304-stainless-steel-class-3000-4307000802/i/G1007431','Class 3000'],
+ [[12],0,'Nucleator nozzle, uxcell 0°, 1.2 mm round, 2-pack',1,12.59,'','Likely match. One spare'],
+ [[],0,'Thread seal tape',1,5,'','Price is an estimate']];
+const equip=[
+ [[],0,'Masterforce MFX3000 electric pressure washer',1,399.99,'https://www.menards.com/main/p-10834816302692462-c-10113.htm','3,000 psi maximum. About 1.1 gallons a minute in use'],
+ [[],0,'Fortress 10-gallon air compressor',1,299.99,'https://www.harborfreight.com/air-tools-compressors/air-compressors-tanks/air-compressors.html','4.3 SCFM at 90 psi. The nucleator should need about 2 to 3'],
+ [[],0,'Air hose, 25 ft',1,17.29,'https://zoro.com/continental-contitech-14-x-25-ft-pvc-coupled-multipurpose-air-hose-300-psi-yl-ply02530-25-11/i/G5239510','300 psi'],
+ [[],0,'Hose adapter and coupler plugs',1,20,'','Price is an estimate'],
+ [[],0,'Check valve, 5,000 psi',1,32.19,Z+'bailey-vu-series-check-valves-6-gpm-14-in-npt-port-size-452204/i/G2484871/','Recommended addition. Confirm it suits air and water']];
+const table=(b,f,rows)=>{
+ $(b).innerHTML=rows.map(([n,bad,t,q,p,u,note])=>`<tr><td>${n.map(x=>`<b class="n${bad?' bad':''}">${x}</b> `).join('')}${u?`<a href="${u}">${t}</a>`:t}${note?`<small>${note}</small>`:''}</td><td class="r">${q}</td><td class="r hide">${usd(p)}</td><td class="r">${usd(q*p)}</td></tr>`).join('');
+ $(f).innerHTML=`<tr><td>Subtotal</td><td></td><td class="hide"></td><td class="r">${usd(rows.reduce((s,r)=>s+r[3]*r[4],0))}</td></tr>`};
+table('parts','pf',parts);table('equip','ef',equip);
+}
+</script>
+</body>
+</html>

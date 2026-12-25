@@ -4,7 +4,7 @@ Parts counted from a photo of the gun, then adjusted to the final setup: three m
 
 | | About |
 |---|--:|
-| The gun | $240 ($175-$295, depending on the three street tees) |
+| The gun | $240 ($180-$300, depending on the three street tees) |
 | Pressure washer, compressor, hose and connections | $770 |
 | **Everything from scratch** | **$1,010** |
 | If you already own the washer and compressor | $310 |
@@ -22,9 +22,10 @@ Parts counted from a photo of the gun, then adjusted to the final setup: three m
 | Air quick coupler, brass, 1/4" male NPT | 1 | $4.97 | $4.97 | [Home Depot](https://homedepot.com/p/Primefit-1-4-in-Industrial-6-Ball-Brass-Coupler-with-1-4-in-Male-NPT-IC1414MB6/205149481) |  |
 | Hex plug, brass, 1/4" NPT (top end) | 1 | $2.25 | $2.25 | [Zoro](https://zoro.com/zoro-select-brass-hex-head-plug-mnpt-14-pipe-size-706121-04/i/G5123011) | 1,200 psi |
 | Close nipple, stainless, 1/4" NPT | 1 | $4.75 | $4.75 | [Zoro](https://www.zoro.com/usa-industrials-pipe-fitting-316ss-schedule-80-close-nipple-14-mnpt-zusa-pf-4026/i/G7824109) | Probably below the red valve; hidden by tape in the photo |
-| Spray nozzles, stainless, 1/4" male NPT, 2-pack | 2 | $12.59 | $25.18 | Uxcell retail listing | **Placeholder.** 3 mist + 1 nucleator = 4, so 2 packs. Size unknown |
+| Mist nozzles, Clean Strike 40°, size 1.0, 1/4" male NPT, 4-pack | 1 | $15.00 | $15.00 | Estimate ([Amazon listing](https://www.amazon.com/Clean-Strike-CS-1048-40-Degree-Replacement/dp/B08S5K9WXJ)) | **Likely match.** 4,000 psi. Three used, one spare |
+| Nucleator nozzle, uxcell 0°, 1.2 mm round opening, 1/4" male NPT, 2-pack | 1 | $12.59 | $12.59 | Retail listing for a similar uxcell 2-pack | **Likely match.** One used, one spare |
 | Thread seal tape, yellow | 1 | $5.00 | $5.00 | Estimate | No listing found |
-| **Subtotal** | | | **$238.94** | | |
+| **Subtotal** | | | **$241.35** | | |
 
 ## Equipment and connections
 
@@ -51,12 +52,36 @@ The washer can reach 3,000 PSI. Running pressure depends on nozzle size, but a c
 | Red-handled brass valve | Commonly 600 psi |
 
 - Don't run this gun on this washer until every part the water can reach is rated above 3,000 psi. That includes the air side, which sees water if the nucleator clogs.
-- A [6,000 psi stainless 1/4" valve](https://nuvair.com/7115f4y-ng.html) was $85.80. Replacing all three valves, both brass tees and the plug would add very roughly $250, which is not in the totals.
+- A [6,000 psi stainless 1/4" valve](https://nuvair.com/7115f4y-ng.html) was $85.80. Replacing all three valves, both brass tees and the plug would add very roughly $250, which is not in the totals. The design changes below need only one new valve.
 - Water and air meet inside this gun. If the compressor stops, water can run back up the air line and ruin it, hence the check valve.
 
 ## Sizing
 
-Snow at Home's plans for a similar gun call for 1,200-1,800 PSI, 1.3-1.7 GPM and at least 5 CFM at 90 PSI, for their own nozzles. This washer (1.1 GPM) and compressor (4.3 SCFM) are both a little below that, so nozzle size matters.
+Estimated pressure at the washer's 1.1 GPM, ignoring the trickle to the nucleator. The washer may deliver more than 1.1 GPM at low pressure, so real readings could be higher.
+
+| Mist nozzles | Estimated pressure |
+|---|--:|
+| Three size 1.0 (likely the setup in the videos) | about 540 psi |
+| Two size 1.0 | about 1,200 psi |
+| Three size 2.0 | about 130 psi, too coarse |
+
+Size means GPM at 4,000 psi. The 1.2 mm nucleator should use roughly 2-3 SCFM at 90 PSI, within the compressor's 4.3.
+
+For comparison, Snow at Home's plans for a similar gun call for 1,200-1,800 PSI, 1.3-1.7 GPM and at least 5 CFM at 90 PSI, with their own nozzles.
+
+## Suggested design changes
+
+These are untested on this gun. Do step 1 before running it again.
+
+1. **Remove or replace the low-rated parts.**
+   - Take out the water inlet valve; the washer's trigger already shuts off the water.
+   - Replace the air inlet valve with the check valve, and shut the air off at the compressor.
+   - Replace the red valve with a [needle valve](https://www.zoro.com/noshok-needle-valve-14-npt-fxf-stain-702-ffs/i/G106878937/) rated above 3,000 psi. It also sets a trickle more finely.
+   - Replace the brass tees and plug with stainless parts rated above 3,000 psi.
+   - Add a pressure gauge at the water inlet, rated above 3,000 psi, and a fine water filter before the washer.
+2. **Measure.** Run three mist nozzles and read the real pressure.
+3. **Try two mist nozzles** with the third spot plugged, for higher pressure and finer mist.
+4. **Spread the spray.** Put 4-6 inch high-pressure nipples between the tees, and keep the nucleator at least 4 inches below the mist nozzles, angled up to cross their spray.
 
 ## Setup seen in the videos
 
@@ -69,7 +94,7 @@ With the trigger tied open, letting go does not stop the water. Keep the washer'
 
 ## Still to confirm
 
-- Nozzle brand, spray angle and orifice size, for the three mist nozzles and the nucleator
+- That the nozzles on the gun are the likely ones listed: look for "40" and "1.0", or a code like 4001, on the mist nozzles, and a round hole in the nucleator
 - Ratings of the tees, plug and red valve actually used
 
 Sizing source: [Snow at Home free plans](https://www.snowathome.com/free_plans/SG3%20E%20Free%20Plans.pdf), whose SG2 Combo has a similar layout.

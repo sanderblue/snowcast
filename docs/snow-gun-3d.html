@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Snow gun 3D design</title>
+<meta name="claude:search" content="An interactive 3D CAD-style model of a homemade backyard snow gun built from 1/4 inch pipe fittings. Rotate, explode, section and isolate each labeled part, step through assembly, and read dimensions, ratings, costs, operating steps and the design basis. Looks like an engineering workstation with a cobalt title bar. Also called a DIY snowmaker assembly drawing or exploded view.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#0c1020,#eef1fb);--mute:light-dark(#545c74,#a3abc4);--line:light-dark(#d3d8e6,#2a3150);--zone:light-dark(#eef2ff,#141a30);--brand:#1240e0;--act:light-dark(#1240e0,#8ea6ff);--hot:light-dark(#c22a12,#ff8f7a);--ok:light-dark(#10733c,#6fdc9b);--v1:light-dark(#fff,#1a2140);--v2:light-dark(#cfd6e8,#070a14);--head:"Space Grotesk",system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+h1,h2,h3{font-family:var(--head);line-height:1.15;margin:0;text-wrap:balance}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--act);outline-offset:1px}
+[hidden]{display:none!important}
+a{color:var(--act)}
+header{background:var(--brand);color:#fff;display:flex;align-items:center;gap:6px 24px;padding:0 16px;flex:none;flex-wrap:wrap}
+header h1{font-size:19px;font-weight:600;padding:10px 0}
+header nav{display:flex;margin-left:auto}
+header nav button{background:none;border:0;color:#fff;height:46px;padding:0 14px;font-weight:500;border-bottom:3px solid transparent}
+header nav button[aria-selected=true]{border-color:#fff;background:#0002}
+header :focus-visible{outline-color:#fff;outline-offset:-4px}
+main{flex:1;min-height:0;position:relative}
+.page{height:100%;overflow:auto;padding:28px max(4vw,16px) 60px}
+.page>*{max-width:1180px;margin-inline:auto}
+.page h2{font-size:34px;margin-bottom:8px}.page h3{font-size:21px;margin-bottom:6px}
+.page p{max-width:70ch}.page>p{margin-top:0;max-width:1180px;padding-right:max(0px,calc(100% - 70ch))}
+#model{height:100%;display:grid;grid-template-columns:224px minmax(0,1fr) 308px;grid-template-rows:minmax(0,1fr)}
+aside{overflow:auto;background:var(--bg)}
+#tree{border-right:1px solid var(--line)}#prop{border-left:1px solid var(--line)}
+aside h2{font-size:15px;font-weight:600;padding:12px 14px 6px}
+#list{list-style:none;margin:0;padding:0 0 12px}
+#list li{display:flex;align-items:center;padding-right:4px}
+#list li.on{background:var(--brand);color:#fff}#list li.hov:not(.on){background:var(--zone)}
+#list .nm{flex:1;text-align:left;background:none;border:0;padding:8px 4px 8px 12px;display:flex;gap:9px;align-items:center;line-height:1.25}
+#list .nm b{flex:none;width:24px;text-align:right;font:600 14px var(--head)}
+.eye{background:none;border:0;width:36px;height:36px;display:grid;place-items:center;border-radius:6px}
+.eye svg{width:19px;fill:none;stroke:currentColor;stroke-width:1.8}.off .nm{opacity:.45}.eye .sl{display:none}.off .eye .sl{display:inline}
+.treefoot{padding:0 12px 14px;display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--bg);border-radius:6px;min-height:38px;padding:5px 12px;font-weight:500}
+.btn:hover,.tb button:hover{background:var(--zone)}.btn.pri{background:var(--brand);border-color:var(--brand);color:#fff}
+#view{position:relative;overflow:hidden;background:radial-gradient(circle at 50% 38%,var(--v1),var(--v2));display:flex;flex-direction:column}
+#stage{position:relative;flex:1;min-height:0;overflow:hidden}
+#stage canvas{position:absolute;inset:0;width:100%!important;height:100%!important;touch-action:none;outline:none}
+#lead{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#lead path{fill:none;stroke:var(--ink);stroke-width:1}#lead circle{fill:var(--ink)}
+#lead .dim{stroke:var(--act);stroke-width:1.4}#lead .ext{stroke:var(--act);opacity:.45}
+#lead text{fill:var(--act);font:600 14px var(--head);paint-order:stroke;stroke:var(--v1);stroke-width:5px;stroke-linejoin:round;text-anchor:middle}
+#bal{position:absolute;inset:0;pointer-events:none}
+#bal button{position:absolute;left:0;top:0;pointer-events:auto;border:1px solid var(--line);background:var(--bg);border-radius:15px;height:28px;padding:0 10px 0 3px;display:flex;gap:6px;align-items:center;font-size:13px;font-weight:500;white-space:nowrap;will-change:transform}
+#bal button b{min-width:22px;height:22px;border-radius:11px;background:var(--ink);color:var(--bg);display:grid;place-items:center;font:600 13px var(--head)}
+#bal button.on{background:var(--brand);border-color:var(--brand);color:#fff}#bal button.on b{background:#fff;color:var(--brand)}#bal button.hov{border-color:var(--act)}
+.tb{display:flex;gap:4px;align-items:center;background:var(--bg);border-bottom:1px solid var(--line);padding:5px 8px;flex-wrap:wrap;flex:none}
+.tb>*{flex:none}
+.tb button,.tb select{border:1px solid transparent;background:none;border-radius:6px;height:38px;padding:0 9px;font-size:14px;font-weight:500}
+.tb select{max-width:136px;border-color:var(--line);background:var(--bg)}
+.tb button[aria-pressed=true]{background:var(--zone);border-color:var(--act);color:var(--act)}
+.tb i{width:1px;height:24px;background:var(--line);margin:0 4px}
+.dock{background:var(--bg);border-top:1px solid var(--line);padding:6px 12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 22px;flex:none}
+.sl{display:flex;align-items:center;gap:10px;min-height:42px;font-weight:500;font-size:14px}
+.sl input[type=range]{flex:1;height:32px;accent-color:var(--brand)}
+.sl output{min-width:44px;text-align:right;font-variant-numeric:tabular-nums}
+.sl select{height:34px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+#asm{grid-column:1/-1;display:flex;gap:12px;align-items:center;min-height:62px}#asm p{margin:0;flex:1;font-size:15px;line-height:1.4}#asm b{font-family:var(--head)}
+#cube{position:absolute;right:26px;top:24px;width:54px;height:54px;perspective:420px;z-index:2}
+#cube div{position:absolute;inset:0;transform-style:preserve-3d}
+#cube button{position:absolute;inset:0;border:1px solid var(--mute);background:var(--bg);font:600 13px var(--head);padding:0;backface-visibility:hidden}
+#cube button:hover{background:var(--brand);color:#fff}
+#stage.nar #bal span{display:none}#stage.nar #bal button{padding:0 3px}
+#hint{position:absolute;left:12px;bottom:8px;font-size:13px;color:var(--mute);pointer-events:none;max-width:70%}
+#hint.key{display:flex!important;flex-wrap:wrap;gap:2px 14px;max-width:calc(100% - 24px);color:var(--ink);background:var(--bg);padding:4px 9px;border-radius:6px}#hint i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px}
+#load{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;font:600 20px var(--head)}
+#menu{position:fixed;z-index:20;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:5px;box-shadow:0 8px 28px #0004;min-width:170px}
+#menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:9px 12px;border-radius:5px}#menu button:hover{background:var(--zone)}
+#prop>div{padding:14px}
+#prop h2{font-size:22px;padding:0;margin-bottom:8px}#prop p{margin:0 0 10px}#prop h3{font-size:15px;margin:16px 0 4px}
+.tag{display:inline-block;border-radius:4px;padding:1px 7px;font-size:13px;font-weight:600;background:var(--zone);margin:0 4px 8px 0}.tag.buy{background:var(--brand);color:#fff}.tag.ask{color:var(--hot)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+table{border-collapse:collapse;width:100%}
+td,th{padding:7px 8px 7px 0;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{font-weight:500;color:var(--mute);font-size:14px}
+#prop td{font-size:14px}#prop td:last-child{padding-right:0}.r{text-align:right!important;font-variant-numeric:tabular-nums}
+small,.mute{color:var(--mute);font-size:13px}td small{display:block}
+.act{background:var(--zone);padding:8px 12px;border-radius:8px;margin:12px 0}.act .sl{gap:8px}
+.psi{font:700 30px/1.1 var(--head);margin:6px 0 2px}.bad{color:var(--hot)}.good{color:var(--ok)}
+.gauge{position:relative;height:16px;margin:10px 0 24px;background:linear-gradient(90deg,var(--line) 23.3%,light-dark(#7ccf9c,#2f7d50) 23.3% 50%,light-dark(#f0c0b5,#7a3425) 50%)}
+.gauge i{position:absolute;top:-4px;width:4px;height:24px;margin-left:-2px;background:var(--ink)}.gauge span{position:absolute;top:19px;font-size:13px;color:var(--mute);transform:translateX(-50%)}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 56px;margin-top:30px}
+.sum{display:flex;gap:14px 44px;flex-wrap:wrap;margin:18px auto}.sum b{display:block;font:700 40px/1 var(--head)}
+li{margin:5px 0}ol,ul{padding-left:22px;margin:.4em 0}
+#bom td:first-child{font:600 16px var(--head);width:34px}#bom button{background:none;border:0;padding:0;color:var(--act);text-decoration:underline;text-align:left;font-weight:500}
+.mob{display:none}
+#sheet{height:100%;display:flex;flex-direction:column}#paper{flex:1;overflow:auto;background:light-dark(#dfe4f0,#05070f);padding:14px}
+#paper svg{display:block;background:#fff;margin:auto;height:auto;font-family:Inter,system-ui,sans-serif;color:#0c1020}#paper [data-k]{cursor:pointer}#paper [data-k]:hover text{fill:#1240e0;text-decoration:underline}
+#mea{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);background:var(--bg);border:1px solid var(--act);border-radius:8px;padding:8px 14px;font-size:14px;text-align:center}#mea b{font:700 20px var(--head)}#mea small{display:block}
+@media(max-width:1000px){
+ #model{display:block;position:relative}#view{height:100%}
+ aside{position:absolute;z-index:6;box-shadow:0 0 30px #0005}
+ #tree{left:0;top:0;bottom:0;width:min(300px,86%);display:none}#tree.open{display:block}
+ #prop{right:0;bottom:0;width:min(340px,100%);height:100%;display:none;border:1px solid var(--line)}#prop.open{display:block}
+ #hint{display:none}#model:has(#prop.open) #view{width:calc(100% - 340px)}#model:has(#prop.open) .dock{grid-template-columns:minmax(0,1fr)}
+ .mob{display:inline-flex!important;align-items:center}
+}
+@media(max-width:620px){
+ header{padding:0}header h1{padding:9px 14px 0;width:100%;font-size:18px}header nav{margin:0;width:100%}header nav button{flex:1 0 auto;padding:0 6px;font-size:13px;height:42px}
+ #prop{left:0;width:100%;height:46%}#model:has(#prop.open) #view{height:54%;width:100%}#model:has(#prop.open) .tb{display:none}.dock{grid-template-columns:minmax(0,1fr);padding:4px 12px}.cols{grid-template-columns:minmax(0,1fr)}
+ .tb{flex-wrap:nowrap;overflow-x:auto}.hide{display:none}.page h2{font-size:29px}
+ #cube{right:18px;top:16px;width:46px;height:46px}#cube button{font-size:11px}#asm{flex-wrap:wrap}#asm p{flex:1 0 100%;order:-1;font-size:14px}.btn{min-height:42px}
+}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.8.3/build/index.module.js","three-bvh-csg":"https://cdn.jsdelivr.net/npm/three-bvh-csg@0.0.17/build/index.module.js"}}</script>
+</head>
+<body>
+<header><h1>Snow gun, optimized design</h1>
+<nav role="tablist"><button role="tab" data-tab="model" aria-selected="true">Model</button><button role="tab" data-tab="sheet" aria-selected="false">Drawing</button><button role="tab" data-tab="bompage" aria-selected="false">Parts list</button><button role="tab" data-tab="run" aria-selected="false">Operate</button><button role="tab" data-tab="basis" aria-selected="false">Design basis</button></nav></header>
+<main>
+<section id="model">
+  <aside id="tree" aria-label="Parts"><h2>Assembly</h2><ul id="list"></ul><div class="treefoot"><button class="btn" id="showall">Show all</button><button class="btn mob" id="treex">Close</button></div></aside>
+  <div id="view">
+    <div class="tb" id="bar" role="toolbar" aria-label="View tools">
+      <button class="mob" id="treeb">Parts</button>
+      <button id="fit" title="Fit to screen (F)">Fit</button><button id="iso" title="Three-quarter view (0)">Reset</button><i></i>
+      <select id="disp" aria-label="Display style"><option value="edges">With edges</option><option value="shaded">Shaded</option><option value="xray">See-through</option></select>
+      <select id="tint" aria-label="Color by"><option value="mat">By material</option><option value="zone">By pressure</option><option value="own">Own or buy</option></select><i></i>
+      <button id="t-lab" aria-pressed="true" title="Labels (L)">Labels</button><button id="t-dim" aria-pressed="false" title="Dimensions (D)">Dimensions</button><button id="t-mea" aria-pressed="false" title="Measure between two points (M)">Measure</button><button id="t-flow" aria-pressed="false" title="Water and air paths (W)">Flow</button><button id="t-spray" aria-pressed="false" title="Spray patterns (S)">Spray</button><i></i>
+      <button id="t-asm" aria-pressed="false">Build steps</button>
+    </div>
+    <div id="stage"><svg id="lead" aria-hidden="true"></svg><div id="bal"></div><div id="cube" hidden><div id="cubein"></div></div><div id="hint">Drag to rotate, scroll to zoom, right-drag to pan. Click a part to select it, then drag it to slide it out.</div><div id="mea" role="status" hidden></div><div id="load" role="status">Building the 3D model…</div></div>
+    <div class="dock">
+      <label class="sl" id="exw">Explode<input type="range" id="ex" min="0" max="100" value="0"><output id="exo">0%</output></label>
+      <div class="sl" id="sew"><label><input type="checkbox" id="sec"> Section</label><select id="sax" aria-label="Section direction"><option value="z">Front</option><option value="x">Side</option><option value="y">Top</option></select><input type="range" id="spos" min="0" max="100" value="50" aria-label="Section position"><button class="btn" id="sflip" title="Flip the cut">Flip</button></div>
+      <div id="asm" hidden><button class="btn" id="aprev">Back</button><p id="atext" aria-live="polite"></p><button class="btn pri" id="anext">Next</button><button class="btn" id="aend">Finish</button></div>
+    </div>
+  </div>
+  <aside id="prop" aria-label="Part details"><div id="pbody"></div></aside>
+</section>
+<section id="sheet" hidden><div class="tb"><button id="zfit">Fit width</button><button id="zout">Smaller</button><button id="zin">Larger</button><button id="zunit">Show millimeters</button><span class="mute">Select a balloon or table row to open that part in 3D.</span></div><div id="paper" tabindex="0" aria-label="Drawing sheet, scrollable"><p style="padding:20px">Drawing the sheet…</p></div></section>
+<section id="bompage" class="page" hidden><h2>Parts list</h2><p>Every line is a real part with its order number. Numbers match the balloons on the model. Select a name to see it in 3D.</p><div class="sum" id="sums"></div><table><thead><tr><th></th><th>Part</th><th class="r">Qty</th><th class="r hide">Each</th><th class="r">Total</th></tr></thead><tbody id="bom"></tbody></table><p class="mute">McMaster-Carr prices, ratings and sizes were read from its product pages on December 24, 2026. Zoro prices came from search listings the same day, so check those pages. Tax and shipping are extra. The washer, compressor, supply hose and stand are not included. Confirm the rating on the exact listing before ordering.</p></section>
+<section id="run" class="page" hidden><h2>Operating it without the trigger gun</h2><p>The washer's power switch does the job the trigger used to. Keep it within reach the whole time.</p>
+ <div class="cols"><div><h3>Start</h3><ol><li>Close the trickle valve. Set the compressor to 90 psi.</li><li>Open the garden hose and wait for a steady, bubble-free stream from the mist nozzles.</li><li>Start the compressor and check that air blows from the nucleator.</li><li>Switch on the washer and read the gauge.</li><li>Open the trickle valve slowly.</li></ol></div>
+ <div><h3>Stop</h3><ol><li>Close the trickle valve.</li><li>Switch off the washer, then close the garden hose.</li><li>Let the pressure drain through the mist nozzles until the gauge reads zero. Only then disconnect the hose.</li><li>Let the air blow the nucleator dry, then stop the compressor.</li><li>Unhook the air hose, drain everything and bring the washer, hoses, gauge and check valve indoors.</li></ol></div>
+ <div><h3>Tune it by gauge</h3><ul><li><b>700 to 1,500 psi:</b> leave it alone.</li><li><b>Above 1,500:</b> swap one mist nozzle for a 40° size 2.0, McMaster-Carr 3234K32.</li><li><b>Below 700:</b> look for a worn nozzle, a leak or a kinked supply hose.</li><li><b>Climbing during a run:</b> a nozzle is clogging or icing. Shut down.</li><li><b>Trickle:</b> start with about 10 fluid ounces (300 mL) a minute, caught in a cup with the air off.</li></ul></div>
+ <div><h3 class="bad">Never do these</h3><ul><li>Close or block the water path while the washer runs. The mist nozzles are its only way out, and the manual describes no automatic shutoff.</li><li>Stop the air before the water. Water can back up toward the compressor.</li><li>Uncouple a hose while the gauge shows pressure.</li><li>Put a hand near a running nozzle. The jet can break skin.</li></ul><p>Use separate GFCI-protected circuits for the washer and compressor, and keep the plugs out of the spray.</p></div></div></section>
+<section id="basis" class="page" hidden><h2>Design basis</h2><p>Everything is sized around one washer and one compressor. This design is calculated and modeled, but not yet built or tested. It is a hobby design, not an engineered or certified one.</p>
+ <div class="cols"><div><h3>Inputs</h3><table><tbody><tr><td>Washer flow</td><td class="r">1.1 GPM rated</td></tr><tr><td>Washer maximum pressure</td><td class="r">3,000 psi</td></tr><tr><td>Compressor</td><td class="r">4.3 SCFM at 90 psi</td></tr><tr><td>Target mist pressure</td><td class="r">700 to 1,500 psi</td></tr><tr><td>Trickle to nucleator</td><td class="r">0.08 GPM</td></tr><tr><td>Nucleator air use, estimated</td><td class="r">2.5 to 3.4 SCFM</td></tr><tr><td>Minimum rating, washer-pressure parts</td><td class="r">above 3,000 psi</td></tr></tbody></table></div>
+ <div><h3>Mist pressure</h3><div id="calc"></div><p class="mute">psi = 40 × (mist flow ÷ (total nozzle size ÷ 10))². The marker is an estimate, not a measurement.</p></div>
+ <div><h3>Why it is laid out this way</h3><ul><li><b>Two mist nozzles, not three.</b> The washer moves nearly the same water either way, and fewer nozzles keep the pressure up, so drops are finer.</li><li><b>A 65° nucleator under 40° mist.</b> The sheet of ice seeds is wider than the mist, so it can reach the edges.</li><li><b>Air runs straight through.</b> The trickle drops in from above, leaving no elbow for water to freeze in.</li><li><b>Two stores, not one.</b> McMaster-Carr has no nozzle as small as size 1.0, and no pressure washer hose with M22 ends. To drop the small nozzles, a single 40° 3234K32 gives about the same pressure, but as one dense jet, and the spare port needs a rated plug.</li><li><b>No valve on the main water line.</b> Nothing on the gun can trap the washer's full pressure by being shut.</li></ul></div>
+ <div><h3>What is still uncertain</h3><ul><li><b>Washer outlet and hose thread:</b> M22 is my best guess. Check the thread, and whether the bore is 14 or 15 mm, before buying the hose and adapter.</li><li><b>Mist nozzles:</b> 40010 matches the order; the stamp on the gun is still to be checked.</li><li><b>Real washer flow:</b> nobody has measured it. The gauge will tell.</li><li><b>Nucleator size:</b> scaled from one maker's rule for a 5 CFM compressor.</li><li><b>Deep cold:</b> the gauge is rated down to 0°F, the check valve to -5°F and the trickle valve to -10°F. Below 0°F you are outside the gauge's range.</li><li><b>Dimensions marked "estimate":</b> not on the listing. Measure the real part.</li></ul></div></div>
+ <p class="mute" style="margin-top:28px">Sources: <a href="https://snow-state.com/snow-gun-nozzle-sizing-made-simple/">Snow State nozzle sizing</a>, <a href="https://backyardsnowstorm.com/pages/snowmaking-science">Backyard Snowstorm snowmaking science</a>, <a href="https://www.manualslib.com/manual/3214251/Masterforce-261-1680.html">washer manual</a>, <a href="https://www.mcmaster.com/11335N101/">McMaster-Carr product pages and drawings</a>, <a href="https://www.mcmaster.com/products/nozzles/spray-application~high-pressure/">McMaster-Carr nozzle chart</a>. Pipe thread sizes follow the 1/4-18 NPT standard.</p></section>
+</main>
+<div id="menu" hidden role="menu"></div>
+
+<script>
+// Data and pages. Plain script, so the parts list and steps work even if the 3D part can't load.
+const $=i=>document.getElementById(i),Z='https://www.zoro.com/',usd=v=>'$'+v.toFixed(2);
+// Dimensions are inches. Basis: L = maker's listing or catalog, S = thread standard, E = estimate.
+const NPT=['Thread','1/4-18 NPT','S'];
+const M='McMaster-Carr ',mc=n=>({sku:M+n,url:'https://www.mcmaster.com/'+n+'/'});
+const PARTS={
+ gauge:{n:1,name:'Pressure gauge',...mc('3845K1'),spec:'0 to 5,000 psi range, glycerin filled, bottom mount',qty:1,price:30.08,mat:'ABS case, brass stem',psi:'5,000 psi full scale',zone:'hp',does:'Shows the real pressure at the mist nozzles, which is the one number this design is tuned by.',fit:'Goes in last on the column, facing you. Pick the 5,000 psi range when ordering. Rated for 0°F and warmer.',dims:[NPT,['Thread end to dial center',2.1875,'L'],['Bezel diameter',2.6875,'L'],['Depth',1.125,'L']]},
+ tee:{n:2,name:'Female tee',...mc('48805K471'),spec:'All three ends female',qty:1,price:46.29,mat:'316 stainless',psi:'5,600 psi',zone:'hp',does:'Splits the water between the top mist nozzle and the gauge.',fit:'Line its side port up with the lower mist nozzle.',dims:[NPT,['Center to end',.88,'L'],['End diameter',.75,'L']]},
+ mist:{n:3,name:'Mist nozzle',sku:'Zoro, Clean Strike CS-1048',spec:'40° flat fan, size 1.0, stamped 40010',qty:2,price:17.18,pack:'pair of 4-packs',own:1,ask:'Confirm the stamp',url:'https://zoro.com/clean-strike-replacement-surface-cleaner-40-degree-spray-tips-4pk-10-orifice-cs-1048/i/G105299115',mat:'Stainless',psi:'4,000 psi',zone:'hp',does:'Breaks the water into fine droplets. Each passes about 0.5 gallons a minute.',fit:'Set the slot level, so the fan spreads sideways. McMaster has nothing this small, which is why these come from Zoro.',dims:[NPT,['Spray angle','40°','L'],['Flow at 40 psi','0.1 GPM','L'],['Length',.906,'E'],['Hex',.5625,'E']]},
+ long:{n:4,name:'Long nipple',...mc('48805K29'),spec:'4 inches long, hex body',qty:1,price:27.03,mat:'316 stainless',psi:'7,500 psi',zone:'hp',does:'Holds the two mist nozzles apart, so the plumes mix with cold air before they merge.',fit:'The hex takes a wrench, unlike plain pipe.',dims:[NPT,['Length',4,'L'],['Hex',.625,'L'],['Bore',.28,'E']]},
+ street:{n:5,name:'Street tee',...mc('48805K571'),spec:'Female × female × male, male end in line',qty:3,price:52.76,own:1,ask:'Reuse yours only if rated above 3,000 psi',mat:'316 stainless',psi:'5,600 psi',zone:'hp',does:'Its male end screws straight into the next fitting, so the column needs fewer joints.',fit:'Finish each one with its side port square to the column.',dims:[NPT,['Female center to end',.88,'L'],['Male center to end',1.09,'L'],['End diameter',.75,'L']]},
+ qcw:{n:6,name:'Water coupler',...mc('6537K63'),spec:'1/4" open-flow socket, male thread',qty:1,price:19.96,own:1,mat:'Brass',psi:'5,200 psi',zone:'hp',does:'Lets the washer hose snap on and off without tools.',fit:'Pull the sleeve back to release. Only do it at zero pressure.',dims:[NPT,['Length',1.69,'L'],['Sleeve diameter',.94,'L'],['Hex',.8125,'L']]},
+ valve:{n:7,name:'Trickle valve',...mc('7833K96'),spec:'Needle valve, both ends female, T-handle',qty:1,price:95.53,mat:'316 stainless',psi:'10,000 psi',zone:'hp',does:'Meters a small trickle of water, about 0.08 gallons a minute, down to the nucleator.',fit:'Handle faces the hoses, away from the spray. Listed for water. Rated for -10°F and warmer.',dims:[NPT,['Length',1.8125,'L'],['Body width',.75,'L'],['Height with handle',2.5,'L'],['Handle length',1.8125,'L']]},
+ hexn:{n:8,name:'Hex nipple',...mc('48805K81'),spec:'1 7/16 inches long',qty:1,price:14.10,mat:'316 stainless',psi:'7,500 psi',zone:'mix',does:'Joins the trickle valve to the mixing tee, and lifts the valve handle clear of the check valve.',fit:'Assemble the nucleator end from here up.',dims:[NPT,['Length',1.4375,'L'],['Hex',.625,'L'],['Bore',.28,'E']]},
+ nuc:{n:9,name:'Nucleator nozzle',...mc('3234K53'),spec:'65° flat fan, size 4.0',qty:1,price:12.38,mat:'416 stainless',psi:'4,000 psi',zone:'mix',does:'Sprays air with a little water. The sudden expansion freezes it into ice seeds for the mist to grow on.',fit:'Set the slot level. Pick the 65° spray angle when ordering.',dims:[NPT,['Spray angle','65°','L'],['Opening',.05,'L'],['Length',.906,'L'],['Hex',.5625,'L']]},
+ check:{n:10,name:'Check valve',...mc('11335N101'),spec:'Spring-loaded piston, both ends female',qty:1,price:92.24,mat:'303 stainless',psi:'7,500 psi',zone:'mix',does:'Lets air in, and is meant to stop water running back toward the compressor.',fit:'Flow points toward the nucleator. Blow through it first to be sure. Its seat is metal, so it can weep slightly: unhook the air hose when you stop. Rated for -5°F and warmer.',dims:[NPT,['Length',2.73,'L'],['Body diameter',1.45,'E'],['Opens at','5 psi','L']]},
+ qca:{n:11,name:'Air coupler',...mc('6536K18'),spec:'1/4" industrial socket, male thread',qty:1,price:8.53,own:1,mat:'Brass, steel sleeve',psi:'300 psi, air only',zone:'air',does:'Snaps onto the compressor hose.',fit:'Must stay behind the check valve. It is not rated for washer pressure.',dims:[NPT,['Length',2.04,'L'],['Sleeve diameter',.88,'L'],['Hex',.75,'L']]},
+ plug:{n:12,name:'Water plug',...mc('6537K91'),spec:'1/4" open-flow plug, male thread',qty:1,price:9.07,mat:'Brass',psi:'5,200 psi',zone:'hp',does:'Snaps into the water coupler. With the hose adapter, it replaces the plastic trigger gun.',fit:'Tape its thread and tighten it into the hose adapter once. It stays on the hose.',dims:[NPT,['Length',1.53,'L'],['Hex',.5625,'L'],['Tip diameter',.38,'L']]},
+ m22:{n:13,name:'Hose adapter',sku:'Zoro, Interstate PW7150',spec:'M22 male to 1/4" NPT female',qty:1,price:9.69,ask:'Fit not confirmed',url:Z+'interstate-pneumatics-pressure-washer-m22-x-14-inch-fnpt-brass-adapter-4000-psi-pw7150/i/G504392615/',mat:'Brass',psi:'4,000 psi',zone:'hp',does:'Turns the end of the washer hose into ordinary pipe thread.',fit:'Its bore size, 14 or 15 mm, is not in the listing. It must match the hose, or it will leak.',dims:[['Thread','M22 × 1.5','S'],['Pipe end','1/4 NPT female','L'],['Length',1.35,'E'],['Hex',.875,'E']]},
+ hose:{n:14,name:'Washer hose',sku:'Zoro, SurfaceMaxx SGY-PWA68',spec:'25 ft, 1/4" bore, M22 ends',qty:1,price:32.75,ask:'Fit not confirmed',url:Z+'surfacemaxx-14-in-d-x-25-ft-l-m22-replacement-pressure-washer-hose-3200-psi-sgy-pwa68/i/G716041844/',mat:'Reinforced hose',psi:'3,200 psi',zone:'hp',does:'Runs straight from the washer to the gun, in place of the original hose and its twist-lock end.',fit:'Hand tighten. Check that both ends are female and match your washer outlet before ordering. Shown cut short.',dims:[['Thread','M22 × 1.5','S'],['Hose size','1/4 in','L'],['Length','25 ft','L']]},
+ air:{n:15,name:'Air hose',...mc('5138K14'),spec:'1/4" × 25 ft, industrial plug and socket',qty:1,price:94.60,own:1,mat:'EPDM rubber',psi:'200 psi, air only',zone:'air',does:'Brings air from the compressor. This one stays flexible to -40°F.',fit:'Any 1/4" industrial-style hose works, so reuse yours if it stays flexible in the cold. Shown cut short.',dims:[['Hose size','1/4 in','L'],['Outside diameter',.5,'L'],['Length','25 ft','L']]}
+};
+// Name, why, price, part number
+const EXTRA=[['Thread seal tape','For every NPT joint, never on M22 or quick-connect ends',3.74,'7346A11'],['Hose washers with filter screen, pack of 3','One goes in the garden hose end at the washer. Coarse, so flush the hose first',2.33,'62215T88']];
+const S={flow:1.1,mist:2,u:'in'};
+const psi=(q=S.flow,s=S.mist)=>40*((q-.08)/(s/10))**2;
+const len=v=>typeof v!='number'?v:S.u=='mm'?(v*25.4).toFixed(1)+' mm':+v.toFixed(3)+' in';
+const cost=p=>p.price*(p.pack?1:p.qty);
+{
+const esc=s=>s.replace(/&/g,'&amp;').replace(/"/g,'&quot;');
+$('bom').innerHTML=Object.entries(PARTS).map(([k,p])=>`<tr><td>${p.n}</td><td><button data-go="${k}">${p.name}</button><small>${esc(p.spec)}${p.pack?`, sold as a ${p.pack}`:''}. ${p.psi}. ${p.url?`<a href="${p.url}">${p.sku}</a>.`:''}${p.own?' <b class="good">Likely owned.</b>':''}${p.ask?` <b class="bad">${p.ask}.</b>`:''}</small></td><td class="r">${p.qty}</td><td class="r hide">${p.price?usd(p.price):'—'}</td><td class="r">${p.price?usd(cost(p)):'—'}</td></tr>`).join('')
+ +EXTRA.map(([a,b,c,k])=>`<tr><td></td><td>${a}<small>${b}. <a href="${mc(k).url}">${mc(k).sku}</a></small></td><td class="r">1</td><td class="r hide">${usd(c)}</td><td class="r">${usd(c)}</td></tr>`).join('');
+const ex=EXTRA.reduce((s,e)=>s+e[2],0),tot=f=>'$'+Math.round((Object.values(PARTS).filter(f).reduce((s,p)=>s+cost(p),0)+ex)/10)*10;
+$('sums').innerHTML=`<div><b>${tot(p=>!p.own)}</b>if you reuse what you likely have</div><div><b>${tot(()=>1)}</b>buying every part</div><div><b>2</b>stores: ${Object.values(PARTS).filter(p=>p.sku.startsWith(M)).length+EXTRA.length} items from McMaster-Carr, ${Object.values(PARTS).filter(p=>!p.sku.startsWith(M)).length} from Zoro</div>`;
+}
+// Pressure calculator, shown on the Design basis page and in the gauge and mist nozzle panels.
+function calc(el,id){
+ const v=psi(),r=Math.round(v/10)*10,s=v>1500?['bad','Above target. Use a larger nozzle.']:v<700?['bad','Below target. Drops will be coarse.']:['good','Inside the 700 to 1,500 psi target.'];
+ el.innerHTML=`<label class="sl">Washer flow<input type="range" id="${id}f" min="1" max="1.6" step=".05" value="${S.flow}"><output>${S.flow.toFixed(2)} GPM</output></label><label class="sl">Mist nozzles<select id="${id}m"><option value="2">1.0 + 1.0</option><option value="3">1.0 + 2.0</option></select></label><div class="psi">${r.toLocaleString('en-US')} psi</div><div class="${s[0]}">${s[1]}</div><div class="gauge"><i style="left:${Math.min(100,v/30)}%"></i><span style="left:23.3%">700</span><span style="left:50%">1,500</span><span style="left:94%">3,000</span></div>`;
+ $(id+'m').value=S.mist;
+ $(id+'f').oninput=e=>{S.flow=+e.target.value;calc(el,id);$(id+'f').focus();dispatchEvent(new Event('tune'))};
+ $(id+'m').onchange=e=>{S.mist=+e.target.value;calc(el,id);$(id+'m').focus();dispatchEvent(new Event('tune'))};
+}
+function tab(id){for(const b of document.querySelectorAll('[data-tab]')){const on=b.dataset.tab==id;b.setAttribute('aria-selected',on);$(b.dataset.tab).hidden=!on}if(id=='basis')calc($('calc'),'b');dispatchEvent(new Event('tab'))}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{tab('model');window.pick?.(b.dataset.go)});
+addEventListener('error',e=>{if(!window.ready3d)$('load').textContent='The 3D view could not load here. The parts list, operating steps and design basis still work.'},true);
+setTimeout(()=>{if(!window.ready3d)$('load').textContent='Still loading. If this does not finish, the 3D library may be blocked; the other tabs still work.'},20000);
+</script>
+
+<script type="module">
+import * as T from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js';
+import {Brush,Evaluator,ADDITION,SUBTRACTION} from 'three-bvh-csg';
+await new Promise(r=>setTimeout(r,30)); // let the loading text paint
+const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),PI=Math.PI,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+/* ---------- Geometry: revolved solids with real helical threads, plus boolean cuts ---------- */
+// Profile points are [radius, y, flag], listed up the outside and down the inside.
+// 't' threads the run to the next point; 'h' makes that ring a hexagon (radius = half the flat width).
+function rev(P,{N=84,tpi=18,dep=.036,open=false,bend}={}){
+ const pos=[],idx=[],rings=[],hex=t=>1/Math.cos(((t+PI/6)%(PI/3))-PI/6);
+ // Where round meets hex, a cone trims the corners, as on a real nut.
+ P=P.flatMap((a,i)=>{const b=P[i+1];if(!b||(a[2]=='h')==(b[2]=='h')||a[2]=='t')return [a];const h=a[2]=='h'?a:b,o=[a];
+  for(let k=1;k<10;k++){const u=k/10,A=a==h?h[0]*1.155:a[0],B=b==h?h[0]*1.155:b[0];o.push([A+(B-A)*u,a[1]+(b[1]-a[1])*u,'c',h[0]])}return o});
+ const ring=f=>{const s=pos.length/3;for(let j=0;j<N;j++){const a=j/N*2*PI,[r,y]=f(a);pos.push(r*Math.cos(a),y,r*Math.sin(a))}rings.push([s,f(0)[0]<1e-6])};
+ P.forEach((a,i)=>{
+  ring(t=>[a[2]=='h'?a[0]*hex(t):a[2]=='c'?Math.min(a[0],a[3]*hex(t)):a[2]=='k'?a[0]-.045*Math.max(0,Math.cos(8*t)):a[2]=='n'?a[0]-.006*(Math.round(t/2/PI*N)%2):a[0],a[1]]);
+  if(a[2]=='t'){const b=P[(i+1)%P.length],n=Math.ceil(Math.abs(b[1]-a[1])*tpi*6);
+   for(let k=1;k<n;k++){const u=k/n,y=a[1]+(b[1]-a[1])*u,r=a[0]+(b[0]-a[0])*u,f=Math.min(1,u*8,(1-u)*8);
+    ring(t=>{let w=(y*tpi+t/2/PI)%1;if(w<0)w++;return [r-dep*f*(1-Math.abs(w*2-1)),y]})}}});
+ const M=rings.length;
+ for(let i=0;i<(open?M-1:M);i++){const [a,za]=rings[i],[b,zb]=rings[(i+1)%M];
+  for(let j=0;j<N;j++){const k=(j+1)%N;if(!za)idx.push(a+j,b+j,a+k);if(!zb)idx.push(a+k,b+j,b+k)}}
+ if(bend){const [y0,R,A]=bend;for(let i=0;i<pos.length;i+=3){const s=y0-pos[i+1];if(s<=0)continue;const a=Math.min(s/R,A),q=s-a*R,x=pos[i];
+  pos[i]=R*(1-Math.cos(a))+q*Math.sin(a)+x*Math.cos(a);pos[i+1]=y0-R*Math.sin(a)-q*Math.cos(a)+x*Math.sin(a)}}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);
+ return toCreasedNormals(g,.6);
+}
+const ev=new Evaluator();ev.attributes=['position','normal'];ev.useGroups=false;
+const br=(g,m)=>{for(const k of Object.keys(g.attributes))if(k!='position'&&k!='normal')g.deleteAttribute(k);if(m)g.applyMatrix4(m);const b=new Brush(g);b.updateMatrixWorld();return b};
+const cut=(a,...bs)=>bs.reduce((x,b)=>ev.evaluate(x,b,SUBTRACTION),a),add=(a,...bs)=>bs.reduce((x,b)=>ev.evaluate(x,b,ADDITION),a);
+const rz=a=>new T.Matrix4().makeRotationZ(a),mv=(x,y,z)=>new T.Matrix4().makeTranslation(x,y,z);
+const cyl=(r,a,b)=>rev([[0,a],[r,a],[r,b],[0,b]],{open:true});
+const tap=h=>rev([[0,h-.52],[.2,h-.52],[.25,h-.49,'t'],[.271,h+.01],[0,h+.01]],{open:true}); // female 1/4 NPT cutter
+const E=.4; // thread engagement, from McMaster's drawings
+const GC=2.1875,GT=GC+1.344,BT=.725,LW=1.69,LA=2.04,NL=.906; // gauge center and top, check valve radius, coupler and nozzle lengths
+
+function teeGeo(street){
+ const lo=street?[[0,-1.09],[.23,-1.09],[.252,-1.06,'t'],[.27,-.53],[.32,-.5],[.335,-.47]]:[[0,-.88],[.355,-.88],[.375,-.85],[.375,-.62],[.335,-.58]];
+ const run=br(rev([...lo,[.335,.58],[.375,.62],[.375,.85],[.355,.88],[0,.88]],{open:true}));
+ const arm=br(rev([[0,0],[.325,0],[.325,.58],[.374,.62],[.374,.85],[.354,.88],[0,.88]],{open:true}),rz(-PI/2));
+ const cuts=[br(cyl(.15,-1.2,.6)),br(cyl(.149,.001,.6),rz(-PI/2)),br(tap(.88)),br(tap(.88),rz(-PI/2))];
+ if(!street)cuts.push(br(tap(.88),rz(PI)));
+ return cut(add(run,arm),...cuts).geometry;
+}
+const nippleGeo=(L,h0,h1)=>rev([[.14,0],[.23,0],[.252,.03,'t'],[.27,h0-.02],[.3125,h0,],[.3125,h0+.03,'h'],[.3125,h1-.03,'h'],[.3125,h1],[.27,h1+.02,'t'],[.252,L-.03],[.23,L],[.14,L]]);
+function nozzleGeo(gap,deg){
+ const body=rev([[.12,0],[.23,0],[.252,.03,'t'],[.27,.43],[.27,.45],[.281,.46],[.281,.48,'h'],[.281,.64,'h'],[.281,.66],[.25,.67],[.25,.886],[.23,.906],[.17,.906],[.14,.82],[.14,.59],[.12,.57]]);
+ const box=new T.BoxGeometry(gap,.1,.4).toNonIndexed();
+ const tip=cut(br(rev([[0,.59],[.138,.59],[.138,.84],[.12,.86],[0,.86]],{open:true})),br(box,mv(0,.85,0)),br(cyl(gap*.55,.6,1))).geometry;
+ return [body,tip];
+}
+const qaGeo=()=>[rev([[.24,-2.04],[.42,-2.04],[.44,-2.02],[.44,-1.96],[.36,-1.95],[.36,-.96],[.375,-.95],[.375,-.92,'h'],[.375,-.57,'h'],[.375,-.54],[.27,-.52,'t'],[.252,-.03],[.23,0],[.15,0],[.15,-.78],[.24,-.8]]),
+ rev([[.363,-1.94],[.42,-1.94],[.44,-1.92],[.44,-1.66,'n'],[.44,-1.44,'n'],[.42,-1.42],[.42,-1.36],[.44,-1.34,'n'],[.44,-1.12,'n'],[.42,-1.1],[.42,-.98],[.363,-.97]])];
+const qwGeo=()=>[rev([[.28,-1.69],[.36,-1.69],[.38,-1.67],[.38,-.84],[.406,-.83],[.406,-.8,'h'],[.406,-.53,'h'],[.406,-.5],[.27,-.48,'t'],[.252,-.03],[.23,0],[.15,0],[.15,-.9],[.28,-.93]]),
+ rev([[.383,-1.67],[.45,-1.67],[.47,-1.65,'n'],[.47,-1.47,'n'],[.45,-1.45],[.45,-1.18],[.47,-1.16,'n'],[.47,-.98,'n'],[.45,-.96],[.45,-.87],[.383,-.86]])];
+// Industrial-shape air plug nose
+const nose=[[.235,-1.12],[.235,-.6],[.19,-.54],[.19,-.42],[.235,-.36],[.235,-.2],[.156,-.18],[.156,0],[.1,0]];
+const plugGeo=()=>rev([[.1,-1.53],[.23,-1.53],[.252,-1.5,'t'],[.27,-1],[.2813,-.97],[.2813,-.95,'h'],[.2813,-.78,'h'],[.2813,-.76],[.265,-.75],[.265,-.62],[.235,-.6],[.235,-.49],[.27,-.46],[.27,-.16],[.24,-.13],[.19,-.13],[.19,-.01],[.18,0],[.1,0]]);
+const m22Geo=()=>rev([[.276,-1.35],[.41,-1.35],[.433,-1.32,'t'],[.433,-.8],[.4,-.79],[.4,-.76],[.4375,-.75,'h'],[.4375,-.04,'h'],[.42,0],[.271,0,'t'],[.25,-.5],[.2,-.53],[.1,-.6],[.1,-.82],[.276,-.85]],{tpi:17});
+const hoseGeo=()=>[rev([[.31,-.78],[.52,-.78],[.58,-.72,'h'],[.58,-.06,'h'],[.55,0],[.45,0,'t'],[.45,-.56],[.31,-.6]],{tpi:17}),
+ rev([[.08,-1.5],[.34,-1.5],[.36,-1.46],[.36,-.82],[.3,-.8],[.3,-.62],[.268,-.6],[.268,-.1],[.24,-.06],[.08,-.06]]),
+ rev([[.125,-7],...[...Array(60)].map((_,i)=>[.25,-7+i*.095]),[.25,-1.35],[.125,-1.35],...[...Array(60)].map((_,i)=>[.125,-1.4-i*.093])],{bend:[-1.7,2.4,1.15]})];
+const airGeo=()=>[rev([[.1,-1.75],[.3,-1.75],[.33,-1.72],[.33,-1.25],[.3,-1.2],...nose]),
+ rev([[.125,-7],...[...Array(60)].map((_,i)=>[.24,-7+i*.092]),[.24,-1.6],[.125,-1.6],...[...Array(60)].map((_,i)=>[.125,-1.65-i*.088])],{bend:[-1.9,2.4,1.15]})];
+function valveGeo(){
+ const bar=br(rev([[0,-.906],[.355,-.906],[.37,-.88],[.37,.88],[.355,.906],[0,.906]],{open:true,N:120})),block=br(new T.BoxGeometry(.75,.78,.75).toNonIndexed());
+ const body=cut(add(bar,block),br(tap(.906)),br(tap(.906),rz(PI)),br(cyl(.086,0,.6),mv(-.1,0,0)),br(cyl(.086,-.6,.02),mv(.1,0,0)),br(cyl(.13,0,.5),rz(PI/2)),br(cyl(.055,-.2,.05),rz(PI/2))).geometry;
+ const bon=rev([[.135,.36],[.35,.376],[.35,.4,'h'],[.35,.77,'h'],[.35,.8],[.32,.81],[.32,1.28],[.3,1.3],[.1,1.3],[.1,.45]]);
+ const stem=rev([[0,-.03],[.05,.06],[.095,.16],[.095,1.7],[0,1.7]],{open:true});
+ const knob=rev([[0,-.906],[.23,-.906],[.25,-.886],[.25,.886],[.23,.906],[0,.906]],{open:true}).rotateX(PI/2).translate(0,1.875,0);
+ return [body,...[bon,stem,knob].map(g=>g.applyMatrix4(rz(PI/2)))];
+}
+// Flow arrow marked on a hex flat; up points along +y
+function arrowGeo(ap,h,up){const a=new T.Shape([[0,h/2],[.11,h/2-.17],[.04,h/2-.17],[.04,-h/2],[-.04,-h/2],[-.04,h/2-.17],[-.11,h/2-.17]].map(p=>new T.Vector2(...p)));
+ const g=new T.ExtrudeGeometry(a,{depth:.008,bevelEnabled:false}).toNonIndexed();if(!up)g.rotateZ(PI);return g.translate(0,0,ap-.002).rotateY(PI/6)}
+function checkGeo(){
+ const body=rev([[.27,-1.365],[.65,-1.365],[.69,-1.33],[.69,-1.22],[.62,-1.2,'h'],[.62,-.88,'h'],[.69,-.86],[.725,-.84],[.725,.84],[.69,.86],[.62,.88,'h'],[.62,1.2,'h'],[.69,1.22],[.69,1.33],[.65,1.365],[.27,1.365,'t'],[.25,.85],[.17,.82],[.17,.72],[.32,.68],[.32,-.34],[.15,-.46],[.15,-.8],[.2,-.83],[.25,-.85,'t']]);
+ const pop=rev([[0,-.5],[.12,-.47],[.27,-.32],[.27,-.24],[.09,-.2],[.09,.1],[0,.1]],{open:true});
+ class H extends T.Curve{getPoint(t){const a=t*7*2*PI;return V(.22*Math.cos(a),-.2+t*.86,.22*Math.sin(a))}}
+ return [body,pop,toCreasedNormals(new T.TubeGeometry(new H,170,.018,7,false),1)];
+}
+function gaugeGeo(){
+ const stem=rev([[0,0],[.23,0],[.252,.03,'t'],[.27,.44],[.24,.46],[.24,1],[0,1]],{open:true});
+ const cas=rev([[0,-.4375],[1.2,-.4375],[1.25,-.39],[1.25,.42],[1.344,.44],[1.344,.66],[1.31,.6875],[1.2,.6875],[1.2,.5],[0,.5]],{open:true,N:96});
+ cas.applyMatrix4(new T.Matrix4().makeRotationX(PI/2)).applyMatrix4(mv(0,GC,0));return [stem,cas,new T.BoxGeometry(.551,.34,.551).translate(0,.66,0)];
+}
+function dialTex(){
+ const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d'),ang=v=>(.75+v/5000*1.5)*PI;
+ x.fillStyle='#fbfcff';x.fillRect(0,0,512,512);x.lineWidth=20;x.strokeStyle='#2fa862';x.beginPath();x.arc(256,256,212,ang(700),ang(1500));x.stroke();x.strokeStyle='#d8381c';x.beginPath();x.arc(256,256,212,ang(3000),ang(5000));x.stroke();
+ x.fillStyle=x.strokeStyle='#0c1020';x.textAlign='center';x.textBaseline='middle';x.font='600 34px sans-serif';
+ for(let v=0;v<=5000;v+=100){const a=ang(v),b=v%1000==0,r=b?180:v%500==0?190:200;x.lineWidth=b?6:2.5;x.beginPath();x.moveTo(256+224*Math.cos(a),256+224*Math.sin(a));x.lineTo(256+r*Math.cos(a),256+r*Math.sin(a));x.stroke();if(b)x.fillText(v/1000,256+148*Math.cos(a),256+148*Math.sin(a))}
+ x.font='600 30px sans-serif';x.fillText('psi × 1,000',256,360);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t;
+}
+
+/* ---------- Layout: every position is computed from thread engagement ---------- */
+const FE=.88,ME=1.09,VH=.906,CV=1.365;
+const Y={C:0};Y.hexn=FE-E;Y.valve=Y.hexn+1.4375-E+VH;Y.B=Y.valve+VH-E+ME;Y.A=Y.B+FE-E+ME;Y.long=Y.A+FE-E;Y.top=Y.long+4-E+FE;Y.gauge=Y.top+FE-E;
+const X={noz:FE-E,qcw:-(FE-E)};X.plug=X.qcw-.95;X.m22=X.plug-1.53+E;X.hose=X.m22-.8;X.check=-ME+E-CV;X.qca=X.check-CV+E;X.air=X.qca-.83;
+const q=(...a)=>a.reduce((s,m)=>s.multiply(m),new T.Quaternion()),qz=a=>new T.Quaternion().setFromAxisAngle(V(0,0,1),a),qy=a=>new T.Quaternion().setFromAxisAngle(V(0,1,0),a);
+const IN=qz(-PI/2),SS=0xc3cad2,S3=0xaab4bf,BR=0xd2a044,UP=V(0,1,0),DN=V(0,-1,0),R=V(1,0,0),L=V(-1,0,0);
+const G={street:teeGeo(true),tee:teeGeo(false),mist:nozzleGeo(.03),nuc:nozzleGeo(.055),qw:qwGeo(),qa:qaGeo()};
+const gg=gaugeGeo(),vg=valveGeo(),cg=checkGeo(),hg=hoseGeo(),ag=airGeo();
+const dark=0x20242c;
+// id, part key, position, rotation, pull axis, explode offset, label anchor, meshes [geometry, color, {options}]
+const I=[
+ ['gauge','gauge',V(0,Y.gauge),q(),UP,[0,6],V(0,GC,.69),[[gg[0],BR],[gg[1],dark,{id:'case'}],[gg[2],BR]]],
+ ['tee','tee',V(0,Y.top),q(),UP,[0,4.5],V(0,0,.33),[[G.tee,SS,{r:.46}]]],
+ ['mist1','mist',V(X.noz,Y.top),IN,R,[1.6,4.5],V(0,.56,.28),[[G.mist[0],SS],[G.mist[1],S3]]],
+ ['long','long',V(0,Y.long),q(),UP,[0,3],V(0,2,.31),[[nippleGeo(4,.6,3.4),SS]]],
+ ['streetA','street',V(0,Y.A),q(),UP,[0,1.5],V(0,0,.33),[[G.street,SS,{r:.46}]]],
+ ['mist2','mist',V(X.noz,Y.A),IN,R,[1.6,1.5],V(0,.56,.28),[[G.mist[0],SS],[G.mist[1],S3]]],
+ ['streetB','street',V(0,Y.B),qy(PI),UP,[0,0],V(0,0,.33),[[G.street,SS,{r:.46}]]],
+ ['qcw','qcw',V(X.qcw,Y.B),IN,L,[-1.5,0],V(0,-1.3,.45),[[G.qw[0],BR],[G.qw[1],0xb98a35,{id:'slw'}]]],
+ ['plug','plug',V(X.plug,Y.B),IN,L,[-2.7,0],V(0,-.85,.28),[[plugGeo(),BR]]],
+ ['m22','m22',V(X.m22,Y.B),IN,L,[-4,0],V(0,-.4,.43),[[m22Geo(),BR]]],
+ ['hose','hose',V(X.hose,Y.B),IN,L,[-5.6,0],V(1.1,-3.6,.25),[[hg[0],dark],[hg[1],BR],[hg[2],0x2a2e38]]],
+ ['valve','valve',V(0,Y.valve),q(),DN,[0,-1.5],V(0,0,.375),[[vg[0],SS],[vg[1],S3],[vg[2],S3,{id:'stem'}],[vg[3],0x9aa5b2,{id:'stem'}]]],
+ ['hexn','hexn',V(0,Y.hexn),q(),DN,[0,-3],V(0,.72,.31),[[nippleGeo(1.4375,.56,.8775),SS]]],
+ ['streetC','street',V(0,0),q(qz(-PI/2),qy(PI)),DN,[0,-4.5],V(0,0,.33),[[G.street,SS,{r:.46}]]],
+ ['nuc','nuc',V(X.noz,0),IN,R,[1.6,-4.5],V(0,.56,.28),[[G.nuc[0],0x9aa5b2],[G.nuc[1],S3]]],
+ ['check','check',V(X.check,0),IN,L,[-1.5,-4.5],V(0,0,.725),[[cg[0],SS],[cg[1],0xd8562c,{id:'pop'}],[cg[2],0x8b95a3],[arrowGeo(.735,.7,true),dark]]],
+ ['qca','qca',V(X.qca,0),IN,L,[-3,-4.5],V(0,-1.4,.42),[[G.qa[0],BR],[G.qa[1],S3,{id:'sla'}]]],
+ ['air','air',V(X.air,0),IN,L,[-4.6,-4.5],V(1,-3.6,.24),[[ag[0],S3],[ag[1],0x7fb51f]]]
+];
+const STEPS=[
+ [['streetC','hexn'],'Start at the bottom. Tape the hex nipple and screw it into the side port of a street tee. That tee is the mixing chamber.'],
+ [['valve'],'Screw the needle valve onto the nipple. Point the handle back toward the hoses.'],
+ [['streetB'],'Screw the second street tee into the top of the valve. Its side port faces back, for the water inlet.'],
+ [['streetA'],'Add the third street tee. Its side port faces forward, for the lower mist nozzle.'],
+ [['long'],'Screw in the 4-inch nipple. Hold the tee with a second wrench so the joints below do not turn.'],
+ [['tee'],'Add the female tee, with its side port in line with the lower one.'],
+ [['gauge'],'Fit the gauge. Turn it by its hex, never by the case.'],
+ [['mist1','mist2'],'Tape and fit both mist nozzles. Finish with the slots level.'],
+ [['nuc'],'Fit the 65° nucleator nozzle in the mixing tee, slot level.'],
+ [['check'],'Screw the check valve onto the male end of the mixing tee, flow toward the nucleator. Blow through it first to be sure of the direction.'],
+ [['qcw','qca'],'Fit the pressure washer coupler in the water inlet and the air coupler on the check valve. Do not swap them.'],
+ [['plug','m22','hose'],'Tape the water plug and tighten it into the hose adapter. Flush the washer hose with tap water, screw the adapter into it by hand with no tape, then snap the plug into the water coupler.'],
+ [['air'],'Snap on the air hose. For the first test, run it on tap pressure and fix any drips before switching the washer on. Then keep your distance.']
+];
+
+/* ---------- Scene ---------- */
+const stage=$('stage'),rd=new T.WebGLRenderer({antialias:true,alpha:true});
+rd.setPixelRatio(Math.min(devicePixelRatio,2));rd.toneMapping=T.ACESFilmicToneMapping;rd.toneMappingExposure=1.05;rd.localClippingEnabled=true;stage.prepend(rd.domElement);
+const cv=rd.domElement;cv.tabIndex=0;cv.setAttribute('aria-label','3D model of the snow gun. Use the parts list to select parts by keyboard.');
+const sc=new T.Scene(),cam=new T.PerspectiveCamera(28,1,.1,400),ctl=new OrbitControls(cam,cv);
+ctl.enableDamping=!calm;ctl.dampingFactor=.14;ctl.minDistance=1.5;ctl.maxDistance=150;ctl.zoomToCursor=true;
+sc.environment=new T.PMREMGenerator(rd).fromScene(new RoomEnvironment,.04).texture;sc.environmentIntensity=.75;
+const sun=new T.DirectionalLight(0xffffff,.7);cam.add(sun);sun.position.set(-3,5,4);sc.add(cam);
+const key=new T.DirectionalLight(0xffffff,2.1);key.position.set(-14,34,24);key.target.position.set(0,6,0);sc.add(key,key.target);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.normalBias=.03;key.shadow.radius=5;Object.assign(key.shadow.camera,{left:-20,right:20,top:20,bottom:-20,near:1,far:90});
+rd.shadowMap.enabled=true;rd.shadowMap.type=T.PCFSoftShadowMap;
+const floor=new T.Mesh(new T.PlaneGeometry(200,200).rotateX(-PI/2),new T.ShadowMaterial({opacity:.24}));floor.receiveShadow=true;sc.add(floor);
+const plane=new T.Plane(V(0,0,-1),0);
+// Cut faces: the inside of a closed solid, seen past the cut, is painted as a flat hatched surface.
+const capMat=(c,i)=>new T.ShaderMaterial({side:T.BackSide,clipping:true,uniforms:{c:{value:new T.Color(c)},s:{value:i%2?1:-1},w:{value:(6+i%3*2)*rd.getPixelRatio()}},
+ vertexShader:'#include <clipping_planes_pars_vertex>\nvoid main(){vec4 mvPosition=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mvPosition;\n#include <clipping_planes_vertex>\n}',
+ fragmentShader:'uniform vec3 c;uniform float s,w;\n#include <clipping_planes_pars_fragment>\nvoid main(){\n#include <clipping_planes_fragment>\nfloat h=step(.8,fract((gl_FragCoord.x+s*gl_FragCoord.y)/w/1.4142));gl_FragColor=vec4(mix(mix(c,vec3(1.),.5),c*.25,h),1.);\n#include <colorspace_fragment>\n}'});
+const root=new T.Group;sc.add(root);
+// Outline only real creases. Boolean cuts leave unmatched triangle edges, which are skipped.
+function creases(g){const p=g.attributes.position,ix=g.index,n=ix?ix.count:p.count,E=new Map,out=[],k=v=>v.toArray().map(x=>Math.round(x*2e4)).join(),c=Math.cos(38*PI/180);
+ for(let i=0;i<n;i+=3){const v=[0,1,2].map(j=>V().fromBufferAttribute(p,ix?ix.getX(i+j):i+j)),m=V().crossVectors(v[1].clone().sub(v[0]),v[2].clone().sub(v[0]));if(m.lengthSq()<1e-14)continue;m.normalize();const K=v.map(k);
+  for(let j=0;j<3;j++){const a=K[j],b=K[(j+1)%3],o=E.get(b+'|'+a);if(o){if(o.dot(m)<c)out.push(v[j],v[(j+1)%3]);E.delete(b+'|'+a)}else E.set(a+'|'+b,m)}}
+ return new T.BufferGeometry().setFromPoints(out)}
+const parts={},hit=[],named={},edges=new Map;
+I.forEach(([id,key,pos,rot,axis,off,anc,ms],i)=>{
+ const g=new T.Group;g.quaternion.copy(rot);root.add(g);
+ const p=parts[id]={id,key,g,pos,axis,off:V(...off),anc,ex:0,exT:0,pull:0,pullT:0,vis:true,ms:[],mats:[],caps:[],lines:[],d:PARTS[key]};
+ ms.forEach(([geo,col,o={}],k)=>{
+  const soft=[dark,0x2a2e38,0x7fb51f].includes(col),m=new T.Mesh(geo,new T.MeshStandardMaterial({color:col,metalness:soft?0:.88,roughness:.3}));
+  m.material.userData.col=col;m.material.userData.r=o.r||.26;m.material.clipShadows=true;m.receiveShadow=true;m.userData.id=id;const cap=new T.Mesh(geo,capMat(col,i+k));cap.visible=false;cap.userData.id=id;
+  if(!edges.has(geo))edges.set(geo,creases(geo));
+  const ln=new T.LineSegments(edges.get(geo),new T.LineBasicMaterial({color:0x10141f,transparent:true,opacity:.42}));
+  const h=new T.Group;h.add(m,cap,ln);g.add(h);if(o.id)(named[o.id]??=[]).push(h);
+  p.ms.push(m);p.mats.push(m.material);p.caps.push(cap);p.lines.push(ln);hit.push(m,cap)});
+});
+// Gauge face, needle and lens
+{const g=parts.gauge.g,face=new T.Mesh(new T.CircleGeometry(1.19,64),new T.MeshBasicMaterial({map:dialTex(),toneMapped:false}));face.position.set(0,GC,.51);
+ const nd=new T.Group;nd.position.set(0,GC,.55);const a=new T.Mesh(new T.BoxGeometry(.045,1.05,.02),new T.MeshBasicMaterial({color:0xc22a12}));a.position.y=.36;nd.add(a,new T.Mesh(new T.CylinderGeometry(.09,.09,.05,24).rotateX(PI/2),new T.MeshBasicMaterial({color:0x10141f})));
+ const lens=new T.Mesh(new T.CircleGeometry(1.19,64),new T.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:.1,roughness:.05,metalness:0}));lens.position.set(0,GC,.66);
+ g.add(face,nd,lens);for(const m of [face,lens])m.userData.id='gauge';hit.push(face);named.needle=[nd]}
+// Spray sheets
+const spray=new T.Group;spray.visible=false;root.add(spray);
+const fan=(y,deg,len,c)=>{const n=24,p=[],cl=[],C=new T.Color(c);for(let i=0;i<n;i++){const a=(-.5+i/n)*deg*PI/180,b=(-.5+(i+1)/n)*deg*PI/180;p.push(0,0,0,len*Math.cos(a),.02*len,len*Math.sin(a),len*Math.cos(b),.02*len,len*Math.sin(b));cl.push(C.r,C.g,C.b,.75,C.r,C.g,C.b,.04,C.r,C.g,C.b,.04)}
+ const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(cl,4));
+ const m=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,transparent:true,side:T.DoubleSide,depthWrite:false,toneMapped:false}));m.position.set(X.noz+NL,y,0);spray.add(m)};
+fan(Y.top,40,11,0x1d7bff);fan(Y.A,40,11,0x1d7bff);fan(0,65,11,0x19a35b);
+// Flow dots
+const flow=new T.Group;flow.visible=false;root.add(flow);
+const dots=[];const path=(pts,c,n,r,sp)=>{const cp=new T.CurvePath;for(let i=1;i<pts.length;i++)cp.add(new T.LineCurve3(V(...pts[i-1]),V(...pts[i])));
+ const m=new T.InstancedMesh(new T.SphereGeometry(r,10,8),new T.MeshBasicMaterial({color:c,depthTest:false,transparent:true,toneMapped:false}),n);m.renderOrder=9;m.frustumCulled=false;flow.add(m);dots.push({cp,m,n,sp})};
+path([[-5.5,Y.B,0],[0,Y.B,0],[0,Y.A,0],[1.4,Y.A,0]],0x1d7bff,22,.075,.16);path([[0,Y.A,0],[0,Y.top,0],[1.4,Y.top,0]],0x1d7bff,17,.075,.2);
+path([[0,Y.B,0],[0,.05,0]],0x1d7bff,12,.045,.12);path([[-6,0,0],[1.4,0,0]],0x19a35b,24,.07,.2);
+let ft=0;const M4=new T.Matrix4;const setDots=()=>{for(const {cp,m,n,sp} of dots){for(let i=0;i<n;i++){const v=cp.getPointAt(((i/n)+ft*sp)%1);m.setMatrixAt(i,M4.makeTranslation(v.x,v.y,v.z))}m.instanceMatrix.needsUpdate=true}};setDots();
+
+/* ---------- State ---------- */
+let sel=null,hov=null,solo=null,step=-1,ex=0,exT=0,lab=true,dims=false,disp='edges',tint='mat',tween=null,dirty=true,box0=1;
+const st={valve:.15,air:1};let popY=0,needle=0;
+const sec={on:false,ax:'z',pos:.5,flip:1};
+const zoneCol={hp:0xd8381c,mix:0xe39a12,air:0x23a35a},zoneName={hp:'Washer pressure, up to 3,000 psi',mix:'Air and trickle. Could reach washer pressure if blocked',air:'Air only, about 90 psi'};
+const shown=p=>p.vis&&(!solo||solo==p.id)&&(step<0||STEPS.findIndex(s=>s[0].includes(p.id))<=step);
+const need=()=>{dirty=true};
+function paint(){
+ for(const p of Object.values(parts)){const v=shown(p);p.g.visible=v;
+  p.mats.forEach((m,i)=>{const c=tint=='zone'?zoneCol[p.id=='streetC'?'mix':p.d.zone]:tint=='own'?(p.d.own?0x23a35a:0x2f5bff):m.userData.col;m.color.set(c);if(tint!='mat'){m.metalness=.15;m.roughness=.5}else{const s=[dark,0x2a2e38,0x7fb51f].includes(c);m.metalness=s?0:.88;m.roughness=s?.62:m.userData.r}
+   const x=disp=='xray'&&p.id!=sel;m.transparent=x;m.opacity=x?.2:1;m.depthWrite=!x;m.needsUpdate=true;p.ms[i].castShadow=!x;
+   const on=p.id==sel&&!solo||step>=0&&STEPS[step][0].includes(p.id);m.emissive.set(on||p.id==hov&&!solo?0x1240e0:0);m.emissiveIntensity=on?.55:.22;const cp=sec.on&&p.id!='gauge'?[plane]:null;for(const x of [m,p.caps[i].material,p.lines[i].material])if(!!x.clippingPlanes!=!!cp){x.clippingPlanes=cp;x.needsUpdate=true};
+   p.caps[i].visible=!!cp;p.caps[i].material.uniforms.c.value.set(on?0x5b7cff:c);
+   p.lines[i].visible=disp!='shaded';p.lines[i].material.color.set(on?0x0a2bb0:disp=='xray'&&getComputedStyle(document.body).color.includes('238')?0x8a94b8:0x10141f)})}
+ document.querySelectorAll('#list li').forEach(l=>{const p=parts[l.dataset.id];l.classList.toggle('on',p.id==sel);l.classList.toggle('hov',p.id==hov);l.classList.toggle('off',!shown(p))});
+ need();
+}
+const wp=V();const place=()=>{for(const p of Object.values(parts)){const o=step>=0?wp.copy(p.axis).multiplyScalar(2.2*p.ex):solo?wp.set(0,0,0):wp.copy(p.off).multiplyScalar(p.ex);p.g.position.copy(p.pos).add(o).addScaledVector(p.axis,p.pull*1.6)}root.updateMatrixWorld(true)};
+const bb=new T.Box3,b2=new T.Box3;
+function bounds(ids){bb.makeEmpty();place();for(const p of Object.values(parts))if(ids?ids.includes(p.id):shown(p))p.g.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh){o.geometry.boundingBox||o.geometry.computeBoundingBox();bb.union(b2.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld))}});return bb}
+// Frame a box from the current (or given) direction, leaving room for the label columns.
+function frame(ids,dir,now){
+ // measure at the target explode state, not mid-animation
+ const keep=Object.values(parts).map(p=>[p,p.ex,p.pull]);keep.forEach(([p])=>{p.ex=p.exT;p.pull=p.pullT});const b=bounds(ids).clone();keep.forEach(([p,e,u])=>{p.ex=e;p.pull=u});place();if(b.isEmpty())return;
+ if(spray.visible&&!ids&&!solo)b.expandByPoint(V(8,0,0));
+ const c=b.getCenter(V()),d=(dir||cam.position.clone().sub(ctl.target)).normalize(),w=stage.clientWidth,h=stage.clientHeight;
+ const up=Math.abs(d.y)>.98?V(0,0,-1):V(0,1,0),r=V().crossVectors(up,d).normalize(),u=V().crossVectors(d,r);
+ const room=lab&&!solo?(w>620?165:52):40,aw=Math.max(.35,(w-2*room)/w),ah=(h-60)/h,t=Math.tan(cam.fov*PI/360);let D=1;
+ for(let i=0;i<8;i++){const k=V(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z).sub(c),z=k.dot(d);D=Math.max(D,Math.abs(k.dot(u))/(t*ah)+z,Math.abs(k.dot(r))/(t*cam.aspect*aw)+z)}
+ const to=c.clone().addScaledVector(d,D*1.03);
+ if(now||calm){cam.position.copy(to);ctl.target.copy(c);ctl.update();tween=null}else tween={t:0,p0:cam.position.clone(),q0:ctl.target.clone(),p1:to,q1:c};need();
+}
+const ISO=V(.62,.34,1);
+const look=d=>frame(solo?[solo]:null,d);
+
+/* ---------- Selecting and part panel ---------- */
+const word=p=>({mist1:'Mist nozzle, upper',mist2:'Mist nozzle, lower',streetA:'Street tee, upper',streetB:'Street tee, water inlet',streetC:'Street tee, mixing'})[p.id]||p.d.name;
+$('list').innerHTML=I.map(([id])=>`<li data-id="${id}"><button class="nm"><b>${parts[id].d.n}</b><span>${word(parts[id])}</span></button><button class="eye" aria-label="Show or hide ${word(parts[id])}"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="sl" d="M4 4l16 16"/></svg></button></li>`).join('');
+$('list').onclick=e=>{const li=e.target.closest('li');if(!li)return;const id=li.dataset.id;if(e.target.closest('.eye'))vis(id,!shown(parts[id]));else{select(id);$('tree').classList.remove('open')}};
+$('list').ondblclick=e=>{const li=e.target.closest('li');if(li&&!e.target.closest('.eye'))frame([li.dataset.id])};
+$('list').onpointerover=e=>hover(e.target.closest('li')?.dataset.id);$('list').onpointerleave=()=>hover(null);
+$('list').oncontextmenu=e=>{const li=e.target.closest('li');if(li){e.preventDefault();menu(e.clientX,e.clientY,li.dataset.id)}};
+function hover(id=null){if(id!==hov){hov=id;paint()}}
+function vis(id,v){if(v){parts[id].vis=true;if(solo&&solo!=id)solo=null}else parts[id].vis=false;paint();panel()}
+function select(id){sel=id;const li=document.querySelector(`#list li[data-id="${id}"]`);li?.scrollIntoView({block:'nearest'});paint();panel()}
+function isolate(id){solo=id;if(id){sel=id;parts[id].vis=true}paint();panel();frame(id?[id]:null)}
+window.pick=k=>{const p=Object.values(parts).find(p=>p.key==k);if(step>=0)asm(-1);solo=null;p.vis=true;select(p.id);requestAnimationFrame(()=>{size();frame([p.id])})};
+const src={L:'listing',S:'standard',E:'estimate'};
+const overall=()=>Y.gauge+GT+BT;
+function panel(){
+ const p=sel&&parts[sel],b=$('pbody');$('prop').classList.toggle('open',!!p);
+ if(!p){b.innerHTML=`<h2>Whole assembly</h2><p>Eighteen pieces, 15 kinds of part, all joined with 1/4" pipe thread except the hose ends.</p><table><tbody><tr><td>Height, gauge to base</td><td class="r">${len(overall())}</td></tr><tr><td>Between mist nozzles</td><td class="r">${len(Y.top-Y.A)}</td></tr><tr><td>Lower mist to nucleator</td><td class="r">${len(Y.A)}</td></tr><tr><td>Estimated mist pressure</td><td class="r">${(Math.round(psi()/10)*10).toLocaleString('en-US')} psi</td></tr></tbody></table><p class="mute" style="margin-top:8px">Heights and spacings are computed from the model, assuming ${len(E)} of thread engagement. Tee, valve and nipple sizes come from McMaster-Carr's drawings.</p><h3>Try this</h3><ul><li>Drag Explode to pull it apart.</li><li>Turn on Section to see the bores and threads.</li><li>Click any part for its own controls.</li><li>Use Measure to check a distance between two points.</li><li>Open Drawing for the dimensioned sheet.</li></ul><div class="row"><button class="btn" id="unit">Show ${S.u=='in'?'millimeters':'inches'}</button></div><p class="mute">Keys: F fit, 0 reset, E explode, X section, H hide, I isolate, L labels, D dimensions, M measure, Esc clear.</p>`;unit();return}
+ const d=p.d;
+ b.innerHTML=`<h2>${word(p)}</h2><span class="tag ${d.own?'':'buy'}">${d.own?'Likely owned':'To buy'}</span>${d.ask?`<span class="tag ask">${d.ask}</span>`:''}<p>${d.does}</p><div id="own"></div>
+ <div class="row"><button class="btn pri" id="piso">${solo==p.id?'Back to assembly':'Open on its own'}</button><button class="btn" id="pzoom">Zoom to</button><button class="btn" id="phide">Hide</button></div>
+ <label class="sl">Slide out<input type="range" id="ppull" min="0" max="100" value="${p.pullT*100}"></label>
+ <table><tbody><tr><td>Type</td><td class="r">${d.spec}</td></tr><tr><td>Material</td><td class="r">${d.mat}</td></tr><tr><td>Rated</td><td class="r">${d.psi}</td></tr><tr><td>Sees</td><td class="r">${zoneName[p.id=='streetC'?'mix':d.zone]}</td></tr><tr><td>Price</td><td class="r">${d.price?usd(d.price)+(d.pack?' for a '+d.pack:' each'):'Not included'}</td></tr></tbody></table>
+ <h3>Dimensions</h3><table><tbody>${d.dims.map(([a,v,s])=>`<tr><td>${a}</td><td class="r">${len(v)}<small>${src[s]}</small></td></tr>`).join('')}</tbody></table>
+ <h3>Fitting it</h3><p>${d.fit}</p>${d.url?`<p>Order: <a href="${d.url}">${d.sku}</a></p>`:''}<div class="row"><button class="btn" id="unit">Show ${S.u=='in'?'millimeters':'inches'}</button><button class="btn" id="pclose">Close</button></div>`;
+ $('piso').onclick=()=>isolate(solo==p.id?null:p.id);$('pzoom').onclick=()=>frame([p.id]);$('phide').onclick=()=>{const w=solo;solo=null;vis(p.id,false);clear();if(w)frame()};$('pclose').onclick=clear;
+ $('ppull').oninput=e=>{press('t-mea',false);p.pullT=e.target.value/100;need()};unit();own(p);
+}
+const unit=()=>$('unit').onclick=()=>{S.u=S.u=='in'?'mm':'in';panel();meaBox();need()};
+function clear(){const s=solo;sel=null;solo=null;paint();panel();if(s)frame()}
+// Controls that belong to one part
+function own(p){
+ const o=$('own');o.className='act';
+ if(p.key=='gauge'||p.key=='mist')return calc(o,'p');
+ if(p.key=='valve'){const f=()=>`${(st.valve*1.5).toFixed(2)} turns`;o.innerHTML=`<label class="sl">Open<input type="range" id="vo" min="0" max="100" value="${st.valve*100}"><output>${f()}</output></label><small>Turn on Section to watch the needle lift off its seat. Real setting is barely a crack.</small>`;$('vo').oninput=e=>{st.valve=e.target.value/100;e.target.nextSibling.textContent=f();need()};return}
+ if(p.key=='check'){o.innerHTML=`<label class="sl"><input type="checkbox" id="ca" ${st.air?'checked':''}> Air flowing</label><small>With air on, the orange poppet lifts. With air off, the spring closes it. Turn on Section to see it.</small>`;$('ca').onchange=e=>{st.air=+e.target.checked;need()};return}
+ const pr={qcw:['plug','m22','hose'],qca:['air'],plug:['plug','m22','hose'],m22:['plug','m22','hose'],air:['air']}[p.key];
+ if(pr){const on=()=>parts[pr[0]].pullT>0;const dr=()=>{o.innerHTML=`<button class="btn" id="un">${on()?'Snap the hose back on':'Release the hose'}</button>`;$('un').onclick=()=>{press('t-mea',false);const v=on()?0:.8;pr.forEach(i=>parts[i].pullT=v);dr();if($('ppull')&&pr.includes(p.id))$('ppull').value=v*100;need()}};dr();return}
+ if(p.key=='nuc'){o.innerHTML='<button class="btn" id="sp">Show spray patterns</button>';$('sp').onclick=()=>$('t-spray').click();return}
+ o.className='';
+}
+addEventListener('tune',()=>{need();if(!sel)panel()});
+
+/* ---------- Mouse, touch, keyboard ---------- */
+const ray=new T.Raycaster,pt=new T.Vector2;
+const at=e=>pickAt(e)?.object.userData.id||null;
+function pickAt(e){const r=cv.getBoundingClientRect();pt.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);ray.setFromCamera(pt,cam);
+ return ray.intersectObjects(hit.filter(m=>m.visible&&parts[m.userData.id].g.visible),false).find(h=>!sec.on||h.object.userData.id=='gauge'||plane.distanceToPoint(h.point)>=0)}
+// Measuring: two clicks on the assembled model. Snaps to a nearby corner or edge point.
+const mea={on:false,a:null,b:null,h:null};
+function grab(e){const h=pickAt(e);if(!h)return null;const o=h.object,id=o.userData.id,v=h.point.clone();
+ if(o.material.side==T.BackSide)ray.ray.intersectPlane(plane,v); // clicked a cut face
+ const g=edges.get(o.geometry),w=V();let best=null,d=10;if(g){const P=g.attributes.position,[x,y]=scr(v);for(let i=0;i<P.count;i++){w.fromBufferAttribute(P,i).applyMatrix4(o.matrixWorld);if(w.distanceTo(v)>.2||sec.on&&plane.distanceToPoint(w)<-.001)continue;const [a,b]=scr(w),k=Math.hypot(a-x,b-y);if(k<d){d=k;best=w.clone()}}}
+ return {p:best||v,id,snap:!!best}}
+function meaBox(){const m=$('mea');m.hidden=!mea.on;if(!mea.on)return;const {a,b}=mea;if(!a||!b){m.textContent=a?`From the ${word(parts[a.id]).toLowerCase()}. Now pick the second point.`:'Pick the first point on the model.';return}
+ const d=b.p.clone().sub(a.p),f=v=>len(+Math.abs(v).toFixed(3));m.innerHTML=`<b>${f(d.length())}</b><small>Side to side ${f(d.x)}, height ${f(d.y)}, front to back ${f(d.z)}. Model value; sizes marked estimate are approximate. Click to measure again, Esc to stop.</small>`}
+let dn=null,drag=null;
+stage.addEventListener('pointerdown',e=>{if(e.target!=cv)return;$('menu').hidden=true;dn=[e.clientX,e.clientY,e.button];if(mea.on)return;
+ if(e.pointerType=='mouse'&&e.button==0&&sel&&at(e)==sel&&step<0){const p=parts[sel],a=p.g.position.clone().project(cam),b=p.g.position.clone().add(p.axis).project(cam),w=stage.clientWidth/2,h=stage.clientHeight/2;
+  const v=new T.Vector2((b.x-a.x)*w,(a.y-b.y)*h);if(v.length()>6){drag={p,v,s:p.pullT};ctl.enabled=false}}},true);
+addEventListener('pointermove',e=>{
+ if(drag){const k=((e.clientX-dn[0])*drag.v.x+(e.clientY-dn[1])*drag.v.y)/drag.v.lengthSq();drag.p.pullT=drag.p.pull=Math.min(1,Math.max(0,drag.s+k/1.6));if($('ppull'))$('ppull').value=drag.p.pull*100;need();return}
+ if(mea.on){if(e.target==cv&&!e.buttons){mea.h=grab(e);cv.style.cursor='crosshair';need()}return}
+ if(e.target==cv&&e.pointerType=='mouse'&&!e.buttons){const id=at(e);hover(id);cv.style.cursor=id?(id==sel?'grab':'pointer'):''}});
+addEventListener('pointerup',e=>{const c=dn&&Math.hypot(e.clientX-dn[0],e.clientY-dn[1])<5&&e.target==cv;drag=null;ctl.enabled=true;if(c&&dn[2]==0&&mea.on){const g=grab(e);if(g){if(!mea.a||mea.b){mea.a=g;mea.b=null}else mea.b=g;meaBox();need()}}else if(c&&dn[2]==0){const id=at(e);if(id)select(id);else if(!solo)clear()}dn=null});
+addEventListener('pointercancel',()=>{drag=dn=null;ctl.enabled=true});
+cv.addEventListener('dblclick',e=>{if(mea.on)return;const id=at(e);id?frame([id]):frame()});
+cv.addEventListener('contextmenu',e=>{e.preventDefault();const id=at(e);if(id)menu(e.clientX,e.clientY,id)});
+function menu(x,y,id){const m=$('menu'),A=[['Open on its own',()=>isolate(id)],['Zoom to',()=>frame([id])],['Hide',()=>{vis(id,false);if(sel==id)clear()}],['Show all',showAll]];select(id);
+ m.innerHTML=A.map(([t])=>`<button role="menuitem">${t}</button>`).join('');[...m.children].forEach((b,i)=>b.onclick=()=>{m.hidden=true;A[i][1]()});m.hidden=false;m.style.left=Math.min(x,innerWidth-185)+'px';m.style.top=Math.min(y,innerHeight-170)+'px';m.firstChild.focus()}
+addEventListener('click',e=>{if(!$('menu').contains(e.target))$('menu').hidden=true});
+function showAll(){solo=null;for(const p of Object.values(parts)){p.vis=true;p.pullT=0}paint();panel();frame()}
+$('showall').onclick=showAll;$('treeb').onclick=()=>$('tree').classList.toggle('open');$('treex').onclick=()=>$('tree').classList.remove('open');
+$('fit').onclick=()=>frame(solo?[solo]:null);$('iso').onclick=()=>look(ISO);
+$('disp').onchange=e=>{disp=e.target.value;paint()};const tip=$('hint').textContent;$('tint').onchange=e=>{tint=e.target.value;const k=tint=='zone'?[['#d8381c','Up to 3,000 psi water'],['#e39a12','Air and trickle; washer pressure if blocked'],['#23a35a','Air, 90 psi']]:tint=='own'?[['#23a35a','Likely owned'],['#2f5bff','To buy']]:0;
+ $('hint').classList.toggle('key',!!k);$('hint').innerHTML=k?k.map(([c,t])=>`<span><i style="background:${c}"></i>${t}</span>`).join(''):tip;paint()};
+const tog=(id,f)=>$(id).onclick=()=>{const v=$(id).getAttribute('aria-pressed')!='true';$(id).setAttribute('aria-pressed',v);f(v);need()};
+const press=(id,v)=>{if(($(id).getAttribute('aria-pressed')=='true')!=v)$(id).click()};
+tog('t-lab',v=>{lab=v});tog('t-dim',v=>{dims=v;if(v){if(solo)return;setEx(0);frame(null,V(.001,0,1))}});
+tog('t-flow',v=>{flow.visible=v;if(v){if(step>=0)asm(-1);setEx(0);if(!sec.on){disp=$('disp').value='xray'}}else if(disp=='xray')disp=$('disp').value='edges';paint()});
+tog('t-spray',v=>{spray.visible=v;if(v){solo=null;setEx(0);paint();frame(null,V(.5,.75,1))}else frame()});
+tog('t-asm',v=>asm(v?0:-1));
+tog('t-mea',v=>{mea.on=v;mea.a=mea.b=mea.h=null;cv.style.cursor='';if(v){if(step>=0)asm(-1);hover(null);sel=solo?sel:null;for(const p of Object.values(parts))p.pullT=0;setEx(0);paint();panel();frame(solo?[solo]:null)}meaBox()});
+function setEx(v){exT=v;$('ex').value=v*100;$('exo').textContent=Math.round(v*100)+'%';for(const p of Object.values(parts))p.exT=v;need()}
+$('ex').oninput=e=>{const v=e.target.value/100;if(v>0){press('t-mea',false);press('t-flow',false);press('t-spray',false);press('t-dim',false)}if(solo){solo=null;paint();panel()}setEx(v);frame()};
+function asm(n){step=n;const on=n>=0;if($('t-asm').getAttribute('aria-pressed')!=String(on))$('t-asm').setAttribute('aria-pressed',on);$('asm').hidden=!on;$('exw').hidden=$('sew').hidden=on;solo=null;
+ for(const p of Object.values(parts)){p.vis=true;p.pull=p.pullT=0;p.exT=0}setEx(0);
+ if(on){press('t-mea',false);press('t-flow',false);press('t-spray',false);press('t-dim',false);if(sec.on)$('sec').click();const [ids,t]=STEPS[n];ids.forEach((i,k)=>{parts[i].ex=calm?0:1+k*.8});$('atext').innerHTML=`<b>Step ${n+1} of ${STEPS.length}.</b> ${t}`;$('aprev').disabled=!n;$('anext').textContent=n==STEPS.length-1?'Start over':'Next';sel=null}
+ paint();panel();frame()}
+$('anext').onclick=()=>asm((step+1)%STEPS.length);$('aprev').onclick=()=>asm(Math.max(0,step-1));$('aend').onclick=()=>asm(-1);
+function cutUpd(){const b=bounds(solo?[solo]:null),a=sec.ax,lo=b.min[a],hi=b.max[a];const c=lo+(hi-lo)*sec.pos;plane.normal.set(0,0,0);plane.normal[a]=-sec.flip;plane.constant=c*sec.flip}
+const mid=()=>{const b=bounds(solo?[solo]:null),a=sec.ax;return a=='y'?.5:Math.min(1,Math.max(0,((solo?parts[solo].g.position[a]:0)-b.min[a]+1e-4)/(b.max[a]-b.min[a])))};
+$('sec').onchange=e=>{sec.on=e.target.checked;if(sec.on){press('t-spray',false);if(disp=='xray')disp=$('disp').value='edges';sec.pos=mid();$('spos').value=sec.pos*100}paint()};
+$('sax').onchange=e=>{sec.ax=e.target.value;sec.pos=mid();$('spos').value=sec.pos*100;if(!sec.on)$('sec').click();need()};
+$('spos').oninput=e=>{sec.pos=e.target.value/100;if(!sec.on){$('sec').checked=true;sec.on=true;paint()}need()};$('sflip').onclick=()=>{sec.flip*=-1;need()};
+addEventListener('keydown',e=>{if($('model').hidden||e.metaKey||e.ctrlKey||e.altKey||/INPUT|SELECT/.test(e.target.tagName)&&e.target.type!='range'&&e.key!='Escape')return;
+ const k=e.key.toLowerCase(),f={f:()=>$('fit').click(),0:()=>$('iso').click(),e:()=>{press('t-mea',false);setEx(exT>.5?0:1);frame()},x:()=>$('sec').click(),l:()=>$('t-lab').click(),d:()=>$('t-dim').click(),m:()=>$('t-mea').click(),w:()=>$('t-flow').click(),s:()=>$('t-spray').click(),h:()=>sel&&$('phide').click(),i:()=>sel&&$('piso').click(),escape:()=>{if(!$('menu').hidden)$('menu').hidden=true;else if(mea.on)press('t-mea',false);else clear()}}[k];if(f){f();if(e.target.type!='range')e.preventDefault()}});
+
+/* ---------- View cube ---------- */
+const F=[['Front','',V(0,0,1)],['Back','rotateY(180deg)',V(0,0,-1)],['Right','rotateY(90deg)',V(1,0,0)],['Left','rotateY(-90deg)',V(-1,0,0)],['Top','rotateX(90deg)',V(0,1,.0001)],['Under','rotateX(-90deg)',V(0,-1,.0001)]];
+$('cubein').innerHTML=F.map(([t])=>`<button aria-label="${t} view">${t}</button>`).join('');
+const cubeSize=()=>{const h=$('cube').clientWidth/2;[...$('cubein').children].forEach((b,i)=>{b.style.transform=`${F[i][1]} translateZ(${h}px)`;b.onclick=()=>look(F[i][2].clone())})};
+
+/* ---------- Labels and dimension lines ---------- */
+$('bal').innerHTML=I.map(([id])=>`<button data-id="${id}" tabindex="-1"><b>${parts[id].d.n}</b><span>${parts[id].d.name}</span></button>`).join('');
+const bals=[...$('bal').children];bals.forEach(b=>{const id=b.dataset.id;b.onclick=()=>select(id);b.ondblclick=()=>isolate(id);b.onpointerenter=()=>hover(id);b.onpointerleave=()=>hover(null)});
+const scr=v=>{const p=v.clone().project(cam);return [(p.x+1)/2*stage.clientWidth,(1-p.y)/2*stage.clientHeight]};
+// Swap label slots in a column until no two leader lines cross.
+function uncross(col){const o=(a,b,c,d,e,f)=>Math.sign((c-a)*(f-b)-(d-b)*(e-a)),X=(a,b)=>o(a.sx,a.ly,a.x,a.y,b.sx,b.ly)!=o(a.sx,a.ly,a.x,a.y,b.x,b.y)&&o(b.sx,b.ly,b.x,b.y,a.sx,a.ly)!=o(b.sx,b.ly,b.x,b.y,a.x,a.y);
+ for(let n=0,again=true;again&&n<20;n++){again=false;for(let i=0;i<col.length;i++)for(let j=i+1;j<col.length;j++)if(X(col[i],col[j])){[col[i].ly,col[j].ly]=[col[j].ly,col[i].ly];again=true}}}
+function overlay(){
+ const W=stage.clientWidth,H=stage.clientHeight-($('hint').offsetHeight?$('hint').offsetHeight+4:0),narrow=W<=620;let s='';const vis=[];
+ for(const b of bals){const p=parts[b.dataset.id],on=lab&&!mea.on&&shown(p)&&!solo;b.style.display=on?'':'none';if(!on)continue;b.classList.toggle('on',p.id==sel);b.classList.toggle('hov',p.id==hov);
+  const [x,y]=scr(p.g.localToWorld(p.anc.clone()));vis.push({b,p,x,y})}
+ vis.sort((a,b)=>a.x-b.x);const n=Math.ceil(vis.length/2),top0=narrow?6:8;
+ [vis.slice(0,n),vis.slice(n)].forEach((col,side)=>{col.sort((a,b)=>a.y-b.y);const top=side?(narrow?84:104):top0,gap=Math.min(33,(H-top-34)/Math.max(1,col.length-1));let last=top-gap;
+  col.forEach(c=>{c.ly=Math.max(last+gap,Math.min(H-34,c.y-14));last=c.ly});let lim=H-34;for(let i=col.length-1;i>=0;i--){if(col[i].ly>lim)col[i].ly=lim;lim=col[i].ly-gap}
+  const wide=Math.max(0,...col.map(c=>c.b.offsetWidth));col.forEach(c=>{c.sx=side?W-wide-22:wide+22;c.y-=14});uncross(col);col.forEach(c=>{c.y+=14;const w=c.b.offsetWidth,x=side?W-w-8:8;c.b.style.transform=`translate(${x}px,${c.ly}px)`;const ex=side?x:x+w;s+=`<path d="M${ex} ${c.ly+14}H${c.sx}L${c.x} ${c.y}"/><circle cx="${c.x}" cy="${c.y}" r="2.5"/>`})});
+ const D=(a,b,o,t)=>{const A=a.clone().add(o),B=b.clone().add(o),[x0,y0]=scr(a),[x1,y1]=scr(b),[X0,Y0]=scr(A),[X1,Y1]=scr(B);const L=Math.hypot(X1-X0,Y1-Y0);if(L<16)return;const ux=(X1-X0)/L,uy=(Y1-Y0)/L,ar=(x,y,k)=>`M${x+k*(8*ux)-4*uy} ${y+k*(8*uy)+4*ux}L${x} ${y}L${x+k*(8*ux)+4*uy} ${y+k*(8*uy)-4*ux}`;
+  s+=`<path class="ext" d="M${x0} ${y0}L${X0} ${Y0}M${x1} ${y1}L${X1} ${Y1}"/><path class="dim" d="M${X0} ${Y0}L${X1} ${Y1}${ar(X0,Y0,1)}${ar(X1,Y1,-1)}"/><text x="${(X0+X1)/2}" y="${(Y0+Y1)/2+5}">${t}</text>`};
+ if(dims&&solo){const b=bounds([solo]),m=b.min,x=b.max,z=x.z;D(V(m.x,m.y,z),V(m.x,x.y,z),V(-.35,0,0),len(+(x.y-m.y).toFixed(2)));D(V(m.x,m.y,z),V(x.x,m.y,z),V(0,-.35,0),len(+(x.x-m.x).toFixed(2)))}
+ else if(dims&&ex<.01&&step<0){const n=X.noz+NL;D(V(n,Y.A),V(n,Y.top),V(1,0),len(+(Y.top-Y.A).toFixed(2)));D(V(n,0),V(n,Y.A),V(1,0),len(+Y.A.toFixed(2)));D(V(.4,-BT),V(.4,Y.gauge+GT),V(3.6,0),len(+overall().toFixed(2)));D(V(X.air-1.2,0),V(n,0),V(0,-1.6),len(+(n-X.air+1.2).toFixed(2)))}
+ if(mea.on){const dot=(g,c)=>{if(!g)return;const [x,y]=scr(g.p);s+=g.snap?`<rect x="${x-5}" y="${y-5}" width="10" height="10" fill="none" stroke="var(--act)" stroke-width="2"/>`:`<circle class="${c}" cx="${x}" cy="${y}" r="4" style="fill:var(--act)"/>`};
+  if(mea.a&&(mea.b||mea.h)){const [a,b]=scr(mea.a.p),[c,d]=scr((mea.b||mea.h).p);s+=`<path class="dim" d="M${a} ${b}L${c} ${d}" ${mea.b?'':'stroke-dasharray="5 4"'}/>`;s+=`<text x="${(a+c)/2+30}" y="${(b+d)/2}">${len(+mea.a.p.distanceTo((mea.b||mea.h).p).toFixed(3))}</text>`}dot(mea.a);dot(mea.b);if(!mea.b||mea.h)dot(mea.h)}
+ $('lead').innerHTML=s;
+ const e=cam.matrixWorldInverse.elements;$('cubein').style.transform=`matrix3d(${e[0]},${-e[1]},${e[2]},0,${-e[4]},${e[5]},${-e[6]},0,${e[8]},${-e[9]},${e[10]},0,0,0,0,1)`;
+}
+
+/* ---------- Drawing sheet: line views computed from the same model ---------- */
+// Renders normals, part ids and depth, then inks every place they jump. Cut faces are hatched.
+const inkMat=(id,cut)=>new T.ShaderMaterial({side:T.DoubleSide,blending:T.NoBlending,clipping:!!cut,clippingPlanes:cut?[cut]:null,uniforms:{id:{value:id}},
+ vertexShader:'varying vec3 n;varying float d;\n#include <clipping_planes_pars_vertex>\nvoid main(){vec4 mvPosition=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;d=-mvPosition.z;gl_Position=projectionMatrix*mvPosition;\n#include <clipping_planes_vertex>\n}',
+ fragmentShader:'uniform float id;varying vec3 n;varying float d;\n#include <clipping_planes_pars_fragment>\nvoid main(){\n#include <clipping_planes_fragment>\nvec3 m=normalize(n);gl_FragColor=gl_FrontFacing?vec4(m.xy,id,d):vec4(0.,0.,id+100.,50.);}'});
+function shot(dir,ppi,{skip=[],e=0,cut}={}){
+ const P=Object.values(parts),keep=P.map(p=>[p.ex,p.pull,p.g.visible]),s0=[solo,step],hid=[spray,flow,floor].map(o=>[o,o.visible]);solo=null;step=-1;hid.forEach(([o])=>o.visible=false);
+ P.forEach(p=>{p.ex=e;p.pull=0;p.g.visible=!skip.includes(p.id)});place();
+ const oc=new T.OrthographicCamera(-1,1,1,-1,.1,200),mid=V(0,6,0);oc.position.copy(dir).setLength(60).add(mid);oc.lookAt(mid);oc.updateMatrixWorld(true);
+ const box=new T.Box3,vw=v=>v.applyMatrix4(oc.matrixWorldInverse),off=[],swap=[];
+ P.forEach((p,i)=>{if(!p.g.visible)return;p.ms.forEach((m,k)=>{m.geometry.boundingBox||m.geometry.computeBoundingBox();const {min:a,max:b}=m.geometry.boundingBox;for(let c=0;c<8;c++)box.expandByPoint(vw(V(c&1?a.x:b.x,c&2?a.y:b.y,c&4?a.z:b.z).applyMatrix4(m.matrixWorld)));
+  swap.push([m,m.material]);m.material=inkMat(i*4+k%4+1,p.id=='gauge'?null:cut)});p.g.traverse(o=>{if((o.isMesh||o.isLineSegments)&&!p.ms.includes(o))off.push([o,o.visible])})});
+ off.forEach(([o])=>o.visible=false);box.expandByScalar(.05);
+ const {min:a,max:b}=box,w=b.x-a.x,h=b.y-a.y,W=Math.ceil(w*ppi),H=Math.ceil(h*ppi);Object.assign(oc,{left:a.x,right:b.x,top:b.y,bottom:a.y});oc.updateProjectionMatrix();
+ const rt=new T.WebGLRenderTarget(W,H,{type:T.FloatType,minFilter:T.NearestFilter,magFilter:T.NearestFilter}),px=new Float32Array(W*H*4),sh=rd.shadowMap.enabled;rd.shadowMap.enabled=false;
+ rd.setRenderTarget(rt);rd.clear();rd.render(sc,oc);rd.readRenderTargetPixels(rt,0,0,W,H,px);rd.setRenderTarget(null);rt.dispose();rd.shadowMap.enabled=sh;
+ const at=v=>{const p=vw(v.clone());return [p.x-a.x,b.y-p.y]},pts={};P.forEach(p=>{pts[p.id]=at(p.g.localToWorld(p.anc.clone()))});
+ swap.forEach(([m,t])=>{m.material.dispose();m.material=t});off.concat(hid).forEach(([o,v])=>o.visible=v);P.forEach((p,i)=>{[p.ex,p.pull,p.g.visible]=keep[i]});[solo,step]=s0;place();need();
+ const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),im=x.createImageData(W,H),D=im.data,dot=(i,j,q)=>{for(let u=0;u<q;u++)for(let v=0;v<q;v++){const X=i+u,Y=j+v;if(X<W&&Y<H){const o=(Y*W+X)*4;D[o]=12;D[o+1]=16;D[o+2]=32;D[o+3]=255}}};
+ const tone=(o,r,g,b)=>{if(D[o+3]!=255||D[o]>12){D[o]=r;D[o+1]=g;D[o+2]=b;D[o+3]=255}};
+ for(let j=1;j<H-1;j++)for(let i=1;i<W-1;i++){const k=((H-1-j)*W+i)*4,o=(j*W+i)*4,id=px[k+2];
+  if(id>100){const s=Math.floor((id-101)/4)%2?1:-1;(((i+s*j)%11+11)%11<1.6)?tone(o,70,84,130):tone(o,226,233,255)}else if(id>0)tone(o,255,255,255);
+  let q=0;for(const n of [4,-W*4]){const id2=px[k+n+2];if(id!=id2)q=3;else if(id>0&&id<100&&(Math.abs(px[k]-px[k+n])+Math.abs(px[k+1]-px[k+n+1])>.5||Math.abs(px[k+n+3]+px[k-n+3]-2*px[k+3])>.09&&px[k-n+2]==id))q=Math.max(q,2)}if(q)dot(i,j,q)}
+ x.putImageData(im,0,0);return {url:c.toDataURL(),w,h,at,pts};
+}
+let views,zoom=1;
+function sheet(){
+ if(!views){const hz=['hose','air'];views={f:shot(V(0,0,1),150,{skip:hz}),r:shot(V(1,0,0),150,{skip:hz}),s:shot(V(0,0,1),150,{skip:hz,cut:new T.Plane(V(0,0,-1),1e-4)}),i:shot(ISO,66,{e:.8})}}
+ const {f,r,s:cs,i:ex}=views,U=50,base=896,ink='#0c1020',bl='#1240e0';let o='';
+ const tx=(x,y,t,z=13,a='start',c=ink,w=400)=>`<text x="${x}" y="${y}" font-size="${z}" text-anchor="${a}" fill="${c}" font-weight="${w}">${t}</text>`,ln=(d,c=ink,w=1,k='')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" ${k}/>`;
+ const put=(v,cx,t,n)=>{const [ox,oy]=v.at(V(0,0,0)),x=cx-ox*U,y=base-oy*U;o+=`<image href="${v.url}" x="${x}" y="${y}" width="${v.w*U}" height="${v.h*U}"/>`+ln(`M${cx} ${y-10}V${base+34}`,bl,.7,'stroke-dasharray="18 4 4 4"')+tx(x+v.w*U/2,base+82,t,16,'middle',ink,700)+tx(x+v.w*U/2,base+99,n,12,'middle');return p=>{const [a,b]=v.at(p);return [x+a*U,y+b*U]}};
+ const F=put(f,285,'Front view','Scale 1:2. Hoses left out'),Rr=put(r,640,'Right side view','Scale 1:2'),C=put(cs,985,'Section A-A','Scale 1:2. Cut through the center');
+ // gauge ticks on the front view
+ for(let v=0;v<=5000;v+=500){const a=(.75+v/5000*1.5)*PI,[x,y]=F(V(0,Y.gauge+GC)),q=v%1000?49:45;o+=ln(`M${x+55*Math.cos(a)} ${y+55*Math.sin(a)}L${x+q*Math.cos(a)} ${y+q*Math.sin(a)}`)}o+=tx(F(V())[0],F(V(0,Y.gauge+GC))[1]+5,'0 to 5,000 psi',10,'middle');
+ const arrow=(x,y,k)=>`<path d="M${x} ${y}l-3.5 ${9*k}h7z" fill="${bl}"/>`;
+ const dv=(x,p,q,t)=>{const [a,b]=F(p),[c,d]=F(q),m=(b+d)/2;o+=ln(`M${a+5} ${b}H${x+6}M${c+5} ${d}H${x+6}`,bl,.6)+ln(`M${x} ${b}V${d}`,bl,1)+arrow(x,Math.min(b,d),1)+arrow(x,Math.max(b,d),-1)+`<g transform="translate(${x} ${m}) rotate(-90)"><rect x="-32" y="-9" width="64" height="18" fill="#fff"/>${tx(0,5,t,13,'middle',bl,600)}</g>`};
+ const dh=(m,y,p,q,t)=>{const [a,b]=m(p),[c,d]=m(q),w=c-a,n=w<70;o+=ln(`M${a} ${b}V${y+(y>b?6:-6)}M${c} ${d}V${y+(y>d?6:-6)}`,bl,.6)+ln(`M${a} ${y}H${c}`,bl,1)+`<path d="M${a} ${y}l9 -3.5v7zM${c} ${y}l-9 -3.5v7z" fill="${bl}"/>`+tx((a+c)/2,y-6,t,13,'middle',bl,600)},L2=v=>len(+v.toFixed(2)),n=X.noz+NL;
+ dv(400,V(n,0),V(n,Y.A),L2(Y.A));dv(400,V(n,Y.A),V(n,Y.top),L2(Y.top-Y.A));dv(440,V(n,0),V(.37,Y.B),L2(Y.B));dv(480,V(.4,-BT),V(.3,Y.gauge+GT),L2(overall()));
+ dh(F,base+61,V(X.qca-LA,-.44),V(n,-.3),L2(n-X.qca+LA));dh(Rr,F(V(0,Y.gauge+GT))[1]-14,V(0,Y.gauge+GC,.6875),V(0,Y.gauge+GC,-.4375),L2(1.125));
+ o+=tx(F(V(X.m22-1.35,Y.B))[0],F(V(0,Y.B+.62))[1],'Water in',13,'start',ink,600)+tx(F(V(X.qca-LA,0))[0],F(V(0,.62))[1],'Air in',13,'start',ink,600);
+ // section cut line, marked on the side view
+ {const [a,b]=Rr(V(0,Y.gauge+GT)),[,d]=Rr(V(0,-BT));o+=ln(`M${a} ${b-28}m-30 0h-24M${a-30} ${d+24}h-24`,ink,2)+tx(a-60,b-23,'A',16,'end',ink,700)+tx(a-60,d+29,'A',16,'end',ink,700)}
+ // section callouts
+ for(const [p,t,u] of [[V(0,Y.top-.65),'Pipe thread joint',L2(E)+' engaged'],[V(0,Y.long+2),'Bore',len(.28)+', estimate'],[V(X.noz+.84,Y.A),'Mist orifice','40° fan, size 1.0'],[V(0,Y.valve),'Needle and seat','meters the trickle'],[V(0,.1),'Mixing chamber','air meets water']]){const [a,b]=C(p);o+=ln(`M${a} ${b}L1080 ${b-22}h6`,ink,.8)+`<circle cx="${a}" cy="${b}" r="2.6" fill="${bl}"/>`+tx(1090,b-23,t,13,'start',ink,600)+tx(1090,b-8,u,12)}
+ {const [a,b]=C(V(X.check,.05));o+=ln(`M${a} ${b}L${a-62} ${b-60}`,ink,.8)+`<circle cx="${a}" cy="${b}" r="2.6" fill="${bl}"/>`+tx(a-74,b-80,'Check valve',13,'middle',ink,600)+tx(a-74,b-66,'poppet and spring',12,'middle')}
+ // exploded view with balloons
+ const bw=470,bh=536,k=Math.min((bw-90)/ex.w,bh/ex.h),x0=1210+(bw-ex.w*k)/2,y0=38+(bh-ex.h*k)/2;o+=`<image href="${ex.url}" x="${x0}" y="${y0}" width="${ex.w*k}" height="${ex.h*k}"/>`+tx(1445,596,'Exploded view, not to scale',16,'middle',ink,700);
+ const B=I.map(([id])=>({id,x:x0+ex.pts[id][0]*k,y:y0+ex.pts[id][1]*k})).sort((a,b)=>a.x-b.x);
+ [B.slice(0,9),B.slice(9)].forEach((c,side)=>{c.sort((a,b)=>a.y-b.y);const g=34;let last=30;c.forEach(q=>{q.sx=side?1652:1236;q.ly=last=Math.max(last+g,q.y)});let lim=570;for(let i=c.length-1;i>=0;i--){c[i].ly=Math.min(c[i].ly,lim);lim=c[i].ly-g}uncross(c);
+  c.forEach(q=>{o+=ln(`M${q.sx} ${q.ly}L${q.x} ${q.y}`,ink,.8)+`<circle cx="${q.x}" cy="${q.y}" r="2.4" fill="${ink}"/><g data-k="${parts[q.id].key}"><circle cx="${q.sx}" cy="${q.ly}" r="13" fill="#fff" stroke="${ink}" stroke-width="1.4"/>${tx(q.sx,q.ly+5,parts[q.id].d.n,14,'middle',ink,700)}</g>`})});
+ // parts table
+ const ty=612,rh=18,cx=[1216,1246,1364,1396,1584];o+=`<rect x="1210" y="${ty}" width="470" height="${rh*(Object.keys(PARTS).length+1)}" fill="none" stroke="${ink}"/>`;['No.','Part','Qty','Order number','Rating'].forEach((t,i)=>o+=tx(cx[i],ty+14,t,12,'start',ink,700));
+ Object.entries(PARTS).forEach(([key,p],i)=>{const y=ty+rh*(i+1);o+=ln(`M1210 ${y}H1680`,'#9aa3bd',.7)+`<g data-k="${key}"><rect x="1210" y="${y}" width="470" height="${rh}" fill="#fff0" pointer-events="all"/>${[p.n,p.name,p.qty,p.sku.replace('-Carr','').replace('Zoro, ',''),p.zone=='air'?p.psi.match(/[\d,]+ psi/)[0]+' air':p.psi.match(/[\d,]+ psi/)[0]+(key=='gauge'?' scale':'')].map((t,j)=>tx(cx[j],y+14,t,12)).join('')}</g>`});
+ // title block
+ const by=912;o+=`<rect x="1210" y="${by}" width="470" height="168" fill="none" stroke="${ink}" stroke-width="1.6"/>`+ln(`M1210 ${by+62}H1680M1210 ${by+115}H1680M1445 ${by+62}V${by+168}`)+tx(1222,by+27,'Snow gun, optimized design',22,'start',ink,700)+tx(1222,by+49,'General assembly for a 1.1 GPM washer and a 4.3 SCFM compressor',13);
+ [[1222,62,'Status','Calculated, not built or tested'],[1457,62,'Units',(S.u=='in'?'Inches':'Millimeters')+', 17 × 11 in sheet'],[1222,115,'Threads','1/4-18 NPT, M22 unconfirmed'],[1457,115,'Date','December 24, 2026']].forEach(([x,y,a,b])=>o+=tx(x,by+y+18,a,11,'start','#545c74')+tx(x,by+y+38,b,13,'start',ink,600));
+ // notes
+ ['1. Fitting sizes from McMaster-Carr drawings. Assumes '+len(E)+' of thread engagement.','2. Tape every NPT joint. No tape on the M22 or quick-connect ends.','3. Set both mist slots and the nucleator slot level.'].forEach((t,i)=>o+=tx(40,1026+i*20,t,13));
+ ['4. Every washer-pressure part must be rated above 3,000 psi.','5. Check valve flow points toward the nucleator.','6. Hobby design. Not reviewed or certified by an engineer.'].forEach((t,i)=>o+=tx(640,1026+i*20,t,13));
+ $('paper').innerHTML=`<svg viewBox="0 0 1700 1100" role="img" aria-label="Engineering drawing of the snow gun with front, side, section and exploded views, dimensions, parts table and notes"><rect x="20" y="20" width="1660" height="1060" fill="none" stroke="${ink}" stroke-width="2"/>${ln('M1210 20V1080')}${o}</svg>`;
+ $('paper').querySelectorAll('[data-k]').forEach(g=>g.onclick=()=>{tab('model');pick(g.dataset.k)});$('zunit').textContent='Show '+(S.u=='in'?'millimeters':'inches');setZoom();
+}
+const setZoom=()=>{$('paper').querySelector('svg').style.width=(innerWidth<900?260:100)*zoom+'%'};
+$('zfit').onclick=()=>{zoom=innerWidth<900?100/260:1;setZoom()};$('zin').onclick=()=>{zoom=Math.min(4,zoom*1.35);setZoom()};$('zout').onclick=()=>{zoom=Math.max(.3,zoom/1.35);setZoom()};$('zunit').onclick=()=>{S.u=S.u=='in'?'mm':'in';sheet();panel()};
+addEventListener('tab',()=>{if(!$('sheet').hidden)setTimeout(sheet,30)});
+
+/* ---------- Loop: draws only when something changes ---------- */
+function size(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;stage.classList.toggle('nar',w<=620);rd.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();cubeSize();need()}
+const ease=(a,b,dt)=>calm||Math.abs(b-a)<.0015?b:a+(b-a)*(1-Math.exp(-dt*9));let last=performance.now();
+ctl.addEventListener('change',need);ctl.addEventListener('start',()=>{tween=null});
+function loop(now){
+ requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;if($('model').hidden)return;
+ let mv=false;const go=(o,k,t)=>{const v=ease(o[k],t,dt);if(v!==o[k]){o[k]=v;mv=true}};
+ for(const p of Object.values(parts)){go(p,'ex',p.exT);go(p,'pull',p.pullT)}const x=ease(ex,exT,dt);if(x!==ex){ex=x;mv=true}
+ const pt=ease(popY,st.air,dt);if(pt!==popY){popY=pt;mv=true}const nt=ease(needle,Math.min(psi(),3000),dt/2);if(Math.abs(nt-needle)>.5){needle=nt;mv=true}
+ if(tween){tween.t=Math.min(1,tween.t+dt/.55);const k=1-(1-tween.t)**3;cam.position.lerpVectors(tween.p0,tween.p1,k);ctl.target.lerpVectors(tween.q0,tween.q1,k);if(tween.t==1)tween=null;mv=true}
+ ctl.update();if(flow.visible&&!calm){ft+=dt;setDots();mv=true}
+ if(!mv&&!dirty)return;dirty=false;place();
+ for(const h of named.stem){h.position.x=-st.valve*.12;h.rotation.x=st.valve*3*PI}for(const h of named.pop)h.position.y=popY*.1;
+ for(const [a,b] of [['slw','plug'],['sla','air']])for(const h of named[a])h.position.y=Math.min(1,(parts[b].pull)*4)*.1;
+ named.needle[0].rotation.z=(.75-needle/5000*1.5)*PI;if(sec.on)cutUpd();floor.position.y=bounds().min.y-.04;$('hint').style.visibility=(solo||mea.on)&&tint=='mat'?'hidden':'';
+ cam.updateMatrixWorld();rd.render(sc,cam);overlay();
+}
+new ResizeObserver(()=>{size();frame(solo?[solo]:null,null,true)}).observe(stage);
+addEventListener('tab',()=>{if(!$('model').hidden)requestAnimationFrame(()=>{size();need()})});
+const themeObs=new MutationObserver(paint);themeObs.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+size();$('cube').hidden=false;cubeSize();paint();panel();
+exT=.55;setEx(calm?.55:.55);frame(null,ISO,true);
+window.ready3d=true;$('load').remove();requestAnimationFrame(loop);
+if(!$('sheet').hidden)sheet();
+window.dbg={mea,ctl,tab,parts,Y,X,frame,look,V,rd,isolate,select,sec,cam};
+</script>
+</body>
+</html>
