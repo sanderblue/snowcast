@@ -9,3 +9,5 @@ coverage
 # Raw footage: too big for GitHub, and can carry location data
 docs/*.[mM][oO][vV]
 docs/*.[mM][pP]4
+# Personal photos: show the yard, and can carry location data
+docs/IMG_*
