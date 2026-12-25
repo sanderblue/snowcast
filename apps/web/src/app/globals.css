@@ -394,3 +394,94 @@ footer .eyebrow, footer .eyebrow a { color: var(--ink); }
 .hw-myths { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-top: 14px; }
 /* Phones: the two drawings run edge to edge, like the chart panels. */
 @media (max-width: 480px) { .how .wrap .hw-fig { margin-inline: calc(-1 * max(5vw, 16px)); border-radius: 0; border-inline: 0; } }
+
+/* Build your own page. Shares the How it works shell (.how); its own parts start with "by-". */
+.by-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(16px, 3vw, 28px); align-items: start; }
+.by-in { display: grid; gap: 16px; }
+.by-out { position: sticky; top: max(16px, env(safe-area-inset-top)); }
+@media (max-width: 820px) { .by-top { grid-template-columns: minmax(0, 1fr); } .by-out { position: static; } }
+.by-in .fields { margin-top: 14px; }
+.by-in .fields input { width: 100%; }
+.by-in .fields label { flex: 1 1 150px; max-width: 220px; align-content: end; }
+.by-in input[aria-invalid="true"] { border-color: var(--stop); }
+.how summary { cursor: pointer; color: var(--q1); min-height: 44px; display: flex; align-items: center; text-decoration: underline; }
+.by-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 18px; margin: 20px 0; }
+.by-stats dt { font-size: 14px; color: var(--mute); }
+.by-stats dd { margin: 0; font: 600 34px/1.1 var(--head); }
+.by-stats small { display: block; font: 400 14px/1.4 var(--font-body), sans-serif; color: var(--mute); }
+.by-list { list-style: none; margin: 16px 0 0; padding: 0; }
+.by-list label { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 4px 12px; padding: 14px 0; border-top: 1px solid var(--line); cursor: pointer; }
+.by-list input { width: 22px; height: 22px; min-height: 0; margin: 2px 0 0; accent-color: var(--q1); }
+.by-list small { display: block; font-size: 14px; color: var(--mute); }
+.by-list .have b, .by-list .have .cost { color: var(--mute); text-decoration: line-through; }
+.by-total { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; max-width: none; margin: 0; padding-top: 16px; border-top: 1px solid var(--ink); }
+.by-total b { font: 700 34px/1 var(--head); }
+.by-safe { padding-left: 20px; margin: 10px 0 0; }
+.by-safe li { margin: 8px 0; max-width: 68ch; }
+
+/* Snow gun in 3D. Fills the screen, app style: the model takes whatever the card below it leaves. */
+.gun {
+  position: fixed; inset: 0; display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+}
+.gun-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; }
+.gun-top > a { display: flex; align-items: center; min-height: 44px; text-decoration: none; white-space: nowrap; }
+.gun-tabs { display: flex; border: 1px solid var(--line); border-radius: 23px; }
+.gun-tabs button { border-color: transparent; }
+.gun-stage { position: relative; overflow: hidden; background: radial-gradient(circle at 50% 45%, #1d4478, var(--bg) 75%); }
+.gun-stage canvas { position: absolute; inset: 0; touch-action: none; }
+.gun-tags { position: absolute; inset: 0; pointer-events: none; }
+.bare .gun-tags { display: none; }
+.gun-tags span {
+  position: absolute; top: 0; left: 0; min-width: 24px; height: 24px; padding: 0 5px; border-radius: 12px; text-align: center; white-space: nowrap;
+  font: 600 14px/24px var(--font-body), sans-serif; background: rgba(8, 23, 46, 0.85); box-shadow: 0 0 0 1px rgba(143, 214, 255, 0.5);
+}
+.gun-tags [hidden] { display: none; }
+.gun-tags .on { z-index: 1; background: var(--ink); color: var(--bg); }
+.gun-tags b { margin: 0 4px 0 6px; }
+.gun-reset { position: absolute; left: 12px; top: 12px; background: rgba(8, 23, 46, 0.75); }
+.gun-msg { position: absolute; inset: 0; display: grid; place-items: center; max-width: none; margin: 0; padding: 24px; text-align: center; }
+.gun-card { max-height: 48dvh; overflow-y: auto; overscroll-behavior: contain; padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); background: var(--panel); border-top: 1px solid var(--line); }
+.gun h2 { font-size: 26px; }
+.gun-card .eyebrow { margin-bottom: 4px; }
+.gun-ctl, .gun-ctl label { display: flex; align-items: center; gap: 12px; }
+.gun-ctl label { flex: 1; }
+.gun-ctl span { white-space: nowrap; }
+.gun-ctl input { flex: 1; padding: 0; border: 0; background: none; accent-color: var(--q1); }
+.gun-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.gun-head button, .gun-top button, .gun-ctl button { flex: none; }
+.gun-bar { height: 4px; margin-bottom: 12px; border-radius: 2px; background: var(--cell); }
+.gun-bar i { display: block; height: 100%; border-radius: 2px; background: var(--q1); transition: width 0.3s; }
+.gun-next { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; position: sticky; --under: calc(14px + env(safe-area-inset-bottom)); bottom: calc(-1 * var(--under)); margin-bottom: calc(-1 * var(--under)); padding: 12px 0 var(--under); background: var(--panel); }
+.gun-next button { min-height: 56px; margin: 0; border-radius: 28px; font-size: 18px; font-weight: 600; }
+.gun-next button:disabled { opacity: 0.4; cursor: default; }
+.gun-warn { margin: 8px 0 0; font-size: 14px; color: var(--mute); }
+.gun-warn b, .gun-ask b, .gun-list small b { color: var(--maybe); }
+.gun summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; color: var(--q1); text-decoration: underline; }
+.gun dl { margin: 0; }
+.gun dl div { display: grid; grid-template-columns: 64px 1fr; padding: 6px 0; border-top: 1px solid var(--line); }
+.gun dt { color: var(--mute); }
+.gun dd { margin: 0; }
+.gun-list { width: min(100%, 560px); max-width: none; height: 88dvh; max-height: none; margin: auto auto 0; padding: 0; border: 0; border-radius: 20px 20px 0 0; background: var(--panel); color: var(--ink); overscroll-behavior: contain; }
+.gun-list::backdrop { background: rgba(4, 12, 26, 0.7); }
+.gun-list > div { padding: 0 16px calc(20px + env(safe-area-inset-bottom)); }
+.gun-list header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; padding: 12px 0; background: var(--panel); }
+.gun-list ul { list-style: none; margin: 12px 0 0; padding: 0; }
+.gun-list li { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.gun-list li input { width: 24px; height: 24px; min-height: 0; margin: 0; accent-color: var(--q1); }
+.gun-list li button { padding: 0; text-align: left; align-self: auto; }
+.gun-list small { grid-column: 2 / -1; font-size: 14px; color: var(--mute); }
+.gun-list small a { display: inline-block; padding: 4px 0; }
+@media (max-width: 370px) { .gun-top { gap: 4px; padding-inline: 8px; } .gun-top button { padding-inline: 10px; } }
+/* Wide screens: the card sits beside the model. */
+@media (min-width: 900px) {
+  .gun { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 380px; }
+  .gun-top { grid-column: 1 / -1; }
+  .gun-card { max-height: none; border-top: 0; border-left: 1px solid var(--line); padding: 24px; }
+}
+/* A phone on its side has little height, so the card goes beside the model there too. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .gun { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(280px, 42%); }
+  .gun-top { grid-column: 1 / -1; padding-block: 2px; }
+  .gun-card { max-height: none; border-top: 0; border-left: 1px solid var(--line); }
+}

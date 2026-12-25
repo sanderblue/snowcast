@@ -18,15 +18,19 @@
     "@snow/shared": "workspace:*",
     "next": "16.5.3",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "three": "0.170.0"
   },
   "devDependencies": {
     "@capacitor/cli": "^9.2.0",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/three": "0.170.0",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
+    "three-bvh-csg": "0.0.17",
+    "three-mesh-bvh": "0.8.3",
     "typescript": "^5",
     "vitest": "^4.1.12"
   }

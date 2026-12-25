@@ -1,0 +1,675 @@
+{
+ "kinds": {
+  "gauge": {
+   "n": 1,
+   "name": "Pressure gauge",
+   "spec": "0 to 5,000 psi range, glycerin filled, bottom mount",
+   "qty": 1,
+   "cost": 30.08,
+   "pack": "",
+   "rated": "5,000 psi full scale",
+   "does": "Shows the real pressure at the mist nozzles, which is the one number this design is tuned by.",
+   "fit": "Goes in last on the column, facing you. Pick the 5,000 psi range when ordering. Rated for 0°F and warmer.",
+   "ask": "",
+   "sku": "McMaster-Carr 3845K1",
+   "url": "https://www.mcmaster.com/3845K1/"
+  },
+  "tee": {
+   "n": 2,
+   "name": "Female tee",
+   "spec": "All three ends female",
+   "qty": 1,
+   "cost": 46.29,
+   "pack": "",
+   "rated": "5,600 psi",
+   "does": "Splits the water between the top mist nozzle and the gauge.",
+   "fit": "Line its side port up with the lower mist nozzle.",
+   "ask": "",
+   "sku": "McMaster-Carr 48805K471",
+   "url": "https://www.mcmaster.com/48805K471/"
+  },
+  "mist": {
+   "n": 3,
+   "name": "Mist nozzle",
+   "spec": "40° flat fan, size 1.0, stamped 40010",
+   "qty": 2,
+   "cost": 17.18,
+   "pack": "pair of 4-packs",
+   "rated": "4,000 psi",
+   "does": "Breaks the water into fine droplets. Each passes about 0.5 gallons a minute.",
+   "fit": "Set the slot level, so the fan spreads sideways. McMaster has nothing this small, which is why these come from Zoro.",
+   "ask": "Confirm the stamp",
+   "sku": "Zoro, Clean Strike CS-1048",
+   "url": "https://zoro.com/clean-strike-replacement-surface-cleaner-40-degree-spray-tips-4pk-10-orifice-cs-1048/i/G105299115"
+  },
+  "long": {
+   "n": 4,
+   "name": "Long nipple",
+   "spec": "4 inches long, hex body",
+   "qty": 1,
+   "cost": 27.03,
+   "pack": "",
+   "rated": "7,500 psi",
+   "does": "Holds the two mist nozzles apart, so the plumes mix with cold air before they merge.",
+   "fit": "The hex takes a wrench, unlike plain pipe.",
+   "ask": "",
+   "sku": "McMaster-Carr 48805K29",
+   "url": "https://www.mcmaster.com/48805K29/"
+  },
+  "street": {
+   "n": 5,
+   "name": "Street tee",
+   "spec": "Female × female × male, male end in line",
+   "qty": 3,
+   "cost": 158.28,
+   "pack": "",
+   "rated": "5,600 psi",
+   "does": "Its male end screws straight into the next fitting, so the column needs fewer joints.",
+   "fit": "Finish each one with its side port square to the column.",
+   "ask": "Reuse yours only if rated above 3,000 psi",
+   "sku": "McMaster-Carr 48805K571",
+   "url": "https://www.mcmaster.com/48805K571/"
+  },
+  "qcw": {
+   "n": 6,
+   "name": "Water coupler",
+   "spec": "1/4\" open-flow socket, male thread",
+   "qty": 1,
+   "cost": 19.96,
+   "pack": "",
+   "rated": "5,200 psi",
+   "does": "Lets the washer hose snap on and off without tools.",
+   "fit": "Pull the sleeve back to release. Only do it at zero pressure.",
+   "ask": "",
+   "sku": "McMaster-Carr 6537K63",
+   "url": "https://www.mcmaster.com/6537K63/"
+  },
+  "valve": {
+   "n": 7,
+   "name": "Trickle valve",
+   "spec": "Needle valve, both ends female, T-handle",
+   "qty": 1,
+   "cost": 95.53,
+   "pack": "",
+   "rated": "10,000 psi",
+   "does": "Meters a small trickle of water, about 0.08 gallons a minute, down to the nucleator.",
+   "fit": "Handle faces the hoses, away from the spray. Listed for water. Rated for -10°F and warmer.",
+   "ask": "",
+   "sku": "McMaster-Carr 7833K96",
+   "url": "https://www.mcmaster.com/7833K96/"
+  },
+  "hexn": {
+   "n": 8,
+   "name": "Hex nipple",
+   "spec": "1 7/16 inches long",
+   "qty": 1,
+   "cost": 14.1,
+   "pack": "",
+   "rated": "7,500 psi",
+   "does": "Joins the trickle valve to the mixing tee, and lifts the valve handle clear of the check valve.",
+   "fit": "Assemble the nucleator end from here up.",
+   "ask": "",
+   "sku": "McMaster-Carr 48805K81",
+   "url": "https://www.mcmaster.com/48805K81/"
+  },
+  "nuc": {
+   "n": 9,
+   "name": "Nucleator nozzle",
+   "spec": "65° flat fan, size 4.0",
+   "qty": 1,
+   "cost": 12.38,
+   "pack": "",
+   "rated": "4,000 psi",
+   "does": "Sprays air with a little water. The sudden expansion freezes it into ice seeds for the mist to grow on.",
+   "fit": "Set the slot level. Pick the 65° spray angle when ordering.",
+   "ask": "",
+   "sku": "McMaster-Carr 3234K53",
+   "url": "https://www.mcmaster.com/3234K53/"
+  },
+  "check": {
+   "n": 10,
+   "name": "Check valve",
+   "spec": "Spring-loaded piston, both ends female",
+   "qty": 1,
+   "cost": 92.24,
+   "pack": "",
+   "rated": "7,500 psi",
+   "does": "Lets air in, and is meant to stop water running back toward the compressor.",
+   "fit": "Flow points toward the nucleator. Blow through it first to be sure. Its seat is metal, so it can weep slightly: unhook the air hose when you stop. Rated for -5°F and warmer.",
+   "ask": "",
+   "sku": "McMaster-Carr 11335N101",
+   "url": "https://www.mcmaster.com/11335N101/"
+  },
+  "qca": {
+   "n": 11,
+   "name": "Air coupler",
+   "spec": "1/4\" industrial socket, male thread",
+   "qty": 1,
+   "cost": 8.53,
+   "pack": "",
+   "rated": "300 psi, air only",
+   "does": "Snaps onto the compressor hose.",
+   "fit": "Must stay behind the check valve. It is not rated for washer pressure.",
+   "ask": "",
+   "sku": "McMaster-Carr 6536K18",
+   "url": "https://www.mcmaster.com/6536K18/"
+  },
+  "plug": {
+   "n": 12,
+   "name": "Water plug",
+   "spec": "1/4\" open-flow plug, male thread",
+   "qty": 1,
+   "cost": 9.07,
+   "pack": "",
+   "rated": "5,200 psi",
+   "does": "Snaps into the water coupler. With the hose adapter, it replaces the plastic trigger gun.",
+   "fit": "Tape its thread and tighten it into the hose adapter once. It stays on the hose.",
+   "ask": "",
+   "sku": "McMaster-Carr 6537K91",
+   "url": "https://www.mcmaster.com/6537K91/"
+  },
+  "m22": {
+   "n": 13,
+   "name": "Hose adapter",
+   "spec": "M22 male to 1/4\" NPT female",
+   "qty": 1,
+   "cost": 9.69,
+   "pack": "",
+   "rated": "4,000 psi",
+   "does": "Turns the end of the washer hose into ordinary pipe thread.",
+   "fit": "Its bore size, 14 or 15 mm, is not in the listing. It must match the hose, or it will leak.",
+   "ask": "Fit not confirmed",
+   "sku": "Zoro, Interstate PW7150",
+   "url": "https://www.zoro.com/interstate-pneumatics-pressure-washer-m22-x-14-inch-fnpt-brass-adapter-4000-psi-pw7150/i/G504392615/"
+  },
+  "hose": {
+   "n": 14,
+   "name": "Washer hose",
+   "spec": "25 ft, 1/4\" bore, M22 ends",
+   "qty": 1,
+   "cost": 32.75,
+   "pack": "",
+   "rated": "3,200 psi",
+   "does": "Runs straight from the washer to the gun, in place of the original hose and its twist-lock end.",
+   "fit": "Hand tighten. Check that both ends are female and match your washer outlet before ordering. Shown cut short.",
+   "ask": "Fit not confirmed",
+   "sku": "Zoro, SurfaceMaxx SGY-PWA68",
+   "url": "https://www.zoro.com/surfacemaxx-14-in-d-x-25-ft-l-m22-replacement-pressure-washer-hose-3200-psi-sgy-pwa68/i/G716041844/"
+  },
+  "air": {
+   "n": 15,
+   "name": "Air hose",
+   "spec": "1/4\" × 25 ft, industrial plug and socket",
+   "qty": 1,
+   "cost": 94.6,
+   "pack": "",
+   "rated": "200 psi, air only",
+   "does": "Brings air from the compressor. This one stays flexible to -40°F.",
+   "fit": "Any 1/4\" industrial-style hose works, so reuse yours if it stays flexible in the cold. Shown cut short.",
+   "ask": "",
+   "sku": "McMaster-Carr 5138K14",
+   "url": "https://www.mcmaster.com/5138K14/"
+  }
+ },
+ "extras": [
+  {
+   "name": "Thread seal tape",
+   "does": "For every NPT joint, never on M22 or quick-connect ends",
+   "cost": 3.74,
+   "sku": "McMaster-Carr 7346A11",
+   "url": "https://www.mcmaster.com/7346A11/",
+   "ask": ""
+  },
+  {
+   "name": "Hose washers with filter screen, pack of 3",
+   "does": "One goes in the garden hose end at the washer. Flush the hose first",
+   "cost": 2.33,
+   "sku": "McMaster-Carr 62215T88",
+   "url": "https://www.mcmaster.com/62215T88/",
+   "ask": ""
+  },
+  {
+   "name": "Garden hose filter, 100 mesh",
+   "does": "Kit with a 40 and a 100 mesh screen. Fit the 100. It goes between the garden hose and the washer, at tap pressure",
+   "cost": 19,
+   "sku": "Lowe's, Misopily garden hose filter kit",
+   "url": "https://www.lowes.com/pd/Misopily-Garden-Hose-Filter-Kit-for-Pressure-Washer-Inlet-Water-Sediment-Removal-40-Mesh-Screen-Extra-100-Mesh-3-Quarter-Inch-GHT-Thread/6366969",
+   "ask": "Price is a guess"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "gauge",
+   "kind": "gauge",
+   "name": "Pressure gauge",
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "off": [
+    0,
+    6
+   ],
+   "label": [
+    0,
+    2.1875,
+    0.69
+   ]
+  },
+  {
+   "id": "tee",
+   "kind": "tee",
+   "name": "Female tee",
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "off": [
+    0,
+    4.5
+   ],
+   "label": [
+    0,
+    0,
+    0.33
+   ]
+  },
+  {
+   "id": "mist1",
+   "kind": "mist",
+   "name": "Mist nozzle, upper",
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "off": [
+    1.6,
+    4.5
+   ],
+   "label": [
+    0,
+    0.56,
+    0.28
+   ]
+  },
+  {
+   "id": "long",
+   "kind": "long",
+   "name": "Long nipple",
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "off": [
+    0,
+    3
+   ],
+   "label": [
+    0,
+    2,
+    0.31
+   ]
+  },
+  {
+   "id": "streetA",
+   "kind": "street",
+   "name": "Street tee, upper",
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "off": [
+    0,
+    1.5
+   ],
+   "label": [
+    0,
+    0,
+    0.33
+   ]
+  },
+  {
+   "id": "mist2",
+   "kind": "mist",
+   "name": "Mist nozzle, lower",
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "off": [
+    1.6,
+    1.5
+   ],
+   "label": [
+    0,
+    0.56,
+    0.28
+   ]
+  },
+  {
+   "id": "streetB",
+   "kind": "street",
+   "name": "Street tee, water inlet",
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "off": [
+    0,
+    0
+   ],
+   "label": [
+    0,
+    0,
+    0.33
+   ]
+  },
+  {
+   "id": "qcw",
+   "kind": "qcw",
+   "name": "Water coupler",
+   "axis": [
+    -1,
+    0,
+    0
+   ],
+   "off": [
+    -1.5,
+    0
+   ],
+   "label": [
+    0,
+    -1.3,
+    0.45
+   ]
+  },
+  {
+   "id": "plug",
+   "kind": "plug",
+   "name": "Water plug",
+   "axis": [
+    -1,
+    0,
+    0
+   ],
+   "off": [
+    -2.7,
+    0
+   ],
+   "label": [
+    0,
+    -0.85,
+    0.28
+   ]
+  },
+  {
+   "id": "m22",
+   "kind": "m22",
+   "name": "Hose adapter",
+   "axis": [
+    -1,
+    0,
+    0
+   ],
+   "off": [
+    -4,
+    0
+   ],
+   "label": [
+    0,
+    -0.4,
+    0.43
+   ]
+  },
+  {
+   "id": "hose",
+   "kind": "hose",
+   "name": "Washer hose",
+   "axis": [
+    -1,
+    0,
+    0
+   ],
+   "off": [
+    -5.6,
+    0
+   ],
+   "label": [
+    1.1,
+    -3.6,
+    0.25
+   ]
+  },
+  {
+   "id": "valve",
+   "kind": "valve",
+   "name": "Trickle valve",
+   "axis": [
+    0,
+    -1,
+    0
+   ],
+   "off": [
+    0,
+    -1.5
+   ],
+   "label": [
+    0,
+    0,
+    0.375
+   ]
+  },
+  {
+   "id": "hexn",
+   "kind": "hexn",
+   "name": "Hex nipple",
+   "axis": [
+    0,
+    -1,
+    0
+   ],
+   "off": [
+    0,
+    -3
+   ],
+   "label": [
+    0,
+    0.72,
+    0.31
+   ]
+  },
+  {
+   "id": "streetC",
+   "kind": "street",
+   "name": "Street tee, mixing",
+   "axis": [
+    0,
+    -1,
+    0
+   ],
+   "off": [
+    0,
+    -4.5
+   ],
+   "label": [
+    0,
+    0,
+    0.33
+   ]
+  },
+  {
+   "id": "nuc",
+   "kind": "nuc",
+   "name": "Nucleator nozzle",
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "off": [
+    1.6,
+    -4.5
+   ],
+   "label": [
+    0,
+    0.56,
+    0.28
+   ]
+  },
+  {
+   "id": "check",
+   "kind": "check",
+   "name": "Check valve",
+   "axis": [
+    -1,
+    0,
+    0
+   ],
+   "off": [
+    -1.5,
+    -4.5
+   ],
+   "label": [
+    0,
+    0,
+    0.725
+   ]
+  },
+  {
+   "id": "qca",
+   "kind": "qca",
+   "name": "Air coupler",
+   "axis": [
+    -1,
+    0,
+    0
+   ],
+   "off": [
+    -3,
+    -4.5
+   ],
+   "label": [
+    0,
+    -1.4,
+    0.42
+   ]
+  },
+  {
+   "id": "air",
+   "kind": "air",
+   "name": "Air hose",
+   "axis": [
+    -1,
+    0,
+    0
+   ],
+   "off": [
+    -4.6,
+    -4.5
+   ],
+   "label": [
+    1,
+    -3.6,
+    0.24
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "ids": [
+    "streetC",
+    "hexn"
+   ],
+   "text": "Start at the bottom. Tape the hex nipple and screw it into the side port of a street tee. That tee is the mixing chamber."
+  },
+  {
+   "ids": [
+    "valve"
+   ],
+   "text": "Screw the needle valve onto the nipple. Point the handle back toward the hoses."
+  },
+  {
+   "ids": [
+    "streetB"
+   ],
+   "text": "Screw the second street tee into the top of the valve. Its side port faces back, for the water inlet."
+  },
+  {
+   "ids": [
+    "streetA"
+   ],
+   "text": "Add the third street tee. Its side port faces forward, for the lower mist nozzle."
+  },
+  {
+   "ids": [
+    "long"
+   ],
+   "text": "Screw in the 4-inch nipple. Hold the tee with a second wrench so the joints below do not turn."
+  },
+  {
+   "ids": [
+    "tee"
+   ],
+   "text": "Add the female tee, with its side port in line with the lower one."
+  },
+  {
+   "ids": [
+    "gauge"
+   ],
+   "text": "Fit the gauge. Turn it by its hex, never by the case."
+  },
+  {
+   "ids": [
+    "mist1",
+    "mist2"
+   ],
+   "text": "Tape and fit both mist nozzles. Finish with the slots level."
+  },
+  {
+   "ids": [
+    "nuc"
+   ],
+   "text": "Fit the 65° nucleator nozzle in the mixing tee, slot level."
+  },
+  {
+   "ids": [
+    "check"
+   ],
+   "text": "Screw the check valve onto the male end of the mixing tee, flow toward the nucleator. Blow through it first to be sure of the direction."
+  },
+  {
+   "ids": [
+    "qcw",
+    "qca"
+   ],
+   "text": "Fit the pressure washer coupler in the water inlet and the air coupler on the check valve. Do not swap them."
+  },
+  {
+   "ids": [
+    "plug",
+    "m22",
+    "hose"
+   ],
+   "text": "Tape the water plug and tighten it into the hose adapter. Flush the washer hose with tap water, screw the adapter into it by hand with no tape, then snap the plug into the water coupler."
+  },
+  {
+   "ids": [
+    "air"
+   ],
+   "text": "Snap on the air hose. For the first test, run it on tap pressure and fix any drips before switching the washer on. Fit the 100 mesh filter at the washer inlet, then keep your distance."
+  }
+ ],
+ "at": {
+  "tip": 1.386,
+  "top": 10.5495,
+  "low": 5.5895,
+  "inlet": 4.0195
+ }
+}
