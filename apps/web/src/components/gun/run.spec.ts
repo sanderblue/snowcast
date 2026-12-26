@@ -67,6 +67,25 @@ it("drops old ticks and old runs", () => {
   expect(expired(run("on"), 1000 + 18 * h)).toBe(true);
 });
 
+it("keeps a shutdown until the water is unhooked, however long the gun takes to thaw", () => {
+  const week = 7 * 24 * 3600_000;
+  for (const phase of ["stop", "help", "noair"] as const) {
+    const unsnap = STEPS[phase].findIndex((s) => s.title === "Unsnap the water hose");
+    expect(unsnap).toBeGreaterThan(0);
+    for (let n = 0; n < STEPS[phase].length; n++) expect(expired({ ...FRESH, phase, n, at: 1000 }, 1000 + week), `${phase} ${n}`).toBe(n > unsnap);
+  }
+});
+
+it("keeps the air on until the water pressure is gone", () => {
+  const titles = NOAIR_STEPS.map((s) => s.title);
+  expect(titles.indexOf("Shut off the air")).toBeGreaterThan(titles.indexOf("Keep clear until zero"));
+  expect(titles.indexOf("Shut off the air")).toBeLessThan(titles.indexOf("Unhook the air hose"));
+});
+
+it("never takes a zero on the gauge alone as safe", () => {
+  for (const s of Object.values(STEPS).flat()) if (/until zero|for zero/.test(s.title)) expect(s.text).toMatch(/see the needle fall to zero/);
+});
+
 it("reads saved runs, old and new, and refuses broken ones", () => {
   expect(isPlace({ phase: "stop", n: 6, ticks: [], at: 1 })).toBe(true);
   expect(isPlace({ phase: "help", n: 0, ticks: ["cold"], at: 1, from: { phase: "on", n: 0 } })).toBe(true);
