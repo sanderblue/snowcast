@@ -150,7 +150,7 @@ export default function BuildYourOwn() {
                 <li><b>Run a gas washer outdoors only.</b> Its exhaust can kill in a garage, even with the door open.</li>
                 <li><b>Plug electric gear into GFCI outlets,</b> and keep the plugs out of the spray.</li>
               </ul>
-              <p><a href={pageLink("gun")}>See an example gun in 3D, and how it goes together →</a></p>
+              <p><a href={pageLink("snowmaker")}>See an example snowmaker in 3D, and how it goes together →</a></p>
               <p><a href={pageLink("how-it-works")}>See how a snow gun turns water into snow →</a></p>
             </section>
           </>
