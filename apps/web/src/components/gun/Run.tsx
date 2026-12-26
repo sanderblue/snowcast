@@ -3,19 +3,7 @@
 import { useEffect, useState } from "react";
 import { load, save } from "@/lib/store";
 import Checks from "./Checks";
-import { FIXES, RUN_CHECKS, START_STEPS, STOP_STEPS, WASHER_OFF } from "./run";
-
-type Phase = "check" | "start" | "on" | "stop";
-interface Place { phase: Phase; n: number; ticks: string[]; at: number }
-const STEPS = { check: [], start: START_STEPS, on: [], stop: STOP_STEPS };
-const FRESH: Place = { phase: "check", n: 0, ticks: [], at: 0 };
-/** A run left open this long is over, so the next one starts with its checks. */
-const STALE = 18 * 3600_000;
-const isPlace = (x: unknown): x is Place => {
-  const p = x as Place | null;
-  return !!p && typeof p === "object" && Object.hasOwn(STEPS, p.phase) && Number.isInteger(p.n) && p.n >= 0 && p.n < Math.max(1, STEPS[p.phase].length)
-    && Array.isArray(p.ticks) && p.ticks.every((t) => typeof t === "string") && typeof p.at === "number";
-};
+import { before, expired, FIXES, FRESH, isPlace, RUN_CHECKS, START_STEPS, STEPS, type Phase, type Place } from "./run";
 
 interface Props {
   /** The part to light up, and whether the gun is spraying. */
@@ -30,7 +18,7 @@ export default function Run({ show, turned, finish }: Props) {
   // Mounted only after a tap, never while prerendering, so storage can be read at once.
   const [place, setPlace] = useState<Place>(() => {
     const p = load("gun-run", isPlace);
-    return p && Date.now() - p.at < STALE ? p : FRESH;
+    return p && !expired(p, Date.now()) ? p : FRESH;
   });
   const { phase, n, ticks } = place;
   const steps = STEPS[phase], step = steps[n];
@@ -41,17 +29,20 @@ export default function Run({ show, turned, finish }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new step changes the picture
   }, [phase, n]);
 
+  // A phone can keep this page in memory for days, so its age is checked again on every return.
+  useEffect(() => {
+    const back = () => document.visibilityState === "visible" && setPlace((p) => (expired(p, Date.now()) ? FRESH : p));
+    document.addEventListener("visibilitychange", back);
+    return () => document.removeEventListener("visibilitychange", back);
+  }, []);
+
   const change = (v: Partial<Place>) => {
     const next = { ...place, ...v, at: Date.now() };
     setPlace(next);
     save("gun-run", next);
   };
   const go = (to: Phase, at = 0) => change({ phase: to, n: at });
-  const back = () => {
-    if (n > 0) go(phase, n - 1);
-    else if (phase === "start") go("check");
-    else go("on");
-  };
+  const trouble = (to: "help" | "noair") => change({ phase: to, n: 0, from: { phase, n } });
   const next = () => {
     if (n < steps.length - 1) return go(phase, n + 1);
     if (phase === "start") return go("on");
@@ -59,10 +50,10 @@ export default function Run({ show, turned, finish }: Props) {
     finish();
   };
 
-  const trouble = (
+  const warning = (
     <div className="gun-trouble">
       <p><b>Something wrong?</b> Switch the washer off first. Stay away from the gun and leave the air on.</p>
-      <button onClick={() => go("stop", WASHER_OFF)}>Show me what to do next</button>
+      <button onClick={() => trouble("help")}>Show me what to do next</button>
     </div>
   );
 
@@ -82,14 +73,21 @@ export default function Run({ show, turned, finish }: Props) {
       <p className="eyebrow">Running</p>
       <h2>Making snow</h2>
       <p>Stay close by. Check the gauge every few minutes: it should hold steady between 700 and 1,500 PSI.</p>
-      {trouble}
+      {warning}
       <h3>What do you see?</h3>
       <div className="gun-fixes">
-        {FIXES.map((f) => <details key={f.sign} name="fix"><summary>{f.sign}</summary><p>{f.fix}</p></details>)}
+        {FIXES.map((f) => (
+          // An opened answer scrolls clear of the bottom bar, so its button is in sight.
+          <details key={f.sign} name="fix" onToggle={(e) => e.currentTarget.open && e.currentTarget.scrollIntoView({ block: "nearest" })}>
+            <summary>{f.sign}</summary>
+            <p>{f.fix}</p>
+            {f.then && <button onClick={() => trouble(f.then!)}>Show me how to shut down safely</button>}
+          </details>
+        ))}
       </div>
       <div className="gun-next">
         <button onClick={() => go("start", START_STEPS.length - 1)}>Back</button>
-        <button className="solid" onClick={() => go("stop")}>How to shut down</button>
+        <button className="solid" onClick={() => go("stop")}>Finish for the night</button>
       </div>
     </>
   );
@@ -98,13 +96,13 @@ export default function Run({ show, turned, finish }: Props) {
     <>
       <div className="gun-bar" aria-hidden="true"><i style={{ width: `${((n + 1) / steps.length) * 100}%` }} /></div>
       <div aria-live="polite">
-        <p className="eyebrow">{phase === "start" ? "Start" : "Shut down"}: step {n + 1} of {steps.length}</p>
+        <p className="eyebrow">{phase === "start" ? "Start" : phase === "stop" ? "Shut down" : "Safe shutdown"}: step {n + 1} of {steps.length}</p>
         <h2>{step.title}</h2>
         <p>{step.text}</p>
       </div>
-      {phase === "start" && trouble}
+      {(phase === "start" || (phase === "stop" && n === 0)) && warning}
       <div className="gun-next">
-        <button onClick={back}>Back</button>
+        <button onClick={() => change(before(place))}>Back</button>
         <button className="solid" onClick={next}>{n < steps.length - 1 ? "Done, next" : phase === "start" ? "It’s running" : "All done"}</button>
       </div>
     </>

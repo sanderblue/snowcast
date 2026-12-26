@@ -161,6 +161,7 @@ export async function startGun(host: HTMLElement, first: View, hooks: Hooks, sig
     };
   });
   const solids = pieces.flatMap((p) => p.group.children.filter((o) => o.userData.id));
+  const targets = [...solids, ...pieces.flatMap((p) => p.caps)];
 
   const face = new T.Mesh(new T.CircleGeometry(1.19, 48), new T.MeshBasicMaterial({ map: dial(), toneMapped: false }));
   face.position.set(0, GAUGE_Y, 0.51);
@@ -311,8 +312,9 @@ export async function startGun(host: HTMLElement, first: View, hooks: Hooks, sig
     if (gap < 15) return close;
     const ray = new T.Raycaster();
     ray.setFromCamera(new T.Vector2((x / host.clientWidth) * 2 - 1, 1 - (y / host.clientHeight) * 2), cam);
-    const hit = ray.intersectObjects(solids, false).find((h) => h.object.parent!.visible && !(view.cut && h.object.userData.id !== "gauge" && h.point.z > 0));
-    return (hit?.object.userData.id as string | undefined) ?? close;
+    // Cut open, a solid's own surface is only its outside, so the painted cut faces count too.
+    const hit = ray.intersectObjects(targets, false).find((h) => h.object.visible && h.object.parent!.visible && !(view.cut && h.object.parent!.name !== "gauge" && h.point.z > 0));
+    return hit?.object.parent!.name ?? close;
   }
 
   // A tap is one finger that hardly moves. A second finger makes it a pinch.

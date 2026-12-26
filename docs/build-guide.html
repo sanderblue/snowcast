@@ -20,7 +20,6 @@ p{margin:.5em 0;max-width:68ch}a{color:var(--water)}
 .mute{color:var(--mute)}.low{color:var(--low)}
 .top{display:flex;flex-wrap:wrap;gap:12px 48px;align-items:end;justify-content:space-between}
 .top>div:first-child{flex:1 1 420px}
-.sums{display:flex;gap:28px}.sums b{display:block;font:700 40px/1 var(--head)}.sums span{font-size:14px;color:var(--mute)}
 #hero{padding-bottom:28px;background:linear-gradient(#08172e,#12305c 78%,#1b4073)}
 figure{margin:12px 0 0}figcaption{font-size:15px;max-width:80ch}
 #gun{display:block;width:100%;height:auto;max-height:820px}
@@ -57,9 +56,9 @@ ul{padding-left:20px;margin:.5em 0}li{margin:5px 0}
 
 <section class="band" id="hero"><div class="wrap">
   <div class="top">
-    <div><h1>A backyard snow gun you can build</h1>
-    <p>Three mist nozzles, one nucleator, a pressure washer and an air compressor. This one made good snow at about 20°F, with the wet bulb lower still.</p></div>
-    <div class="sums"><div><b>$240</b><span>the gun</span></div><div><b>$1,010</b><span>with washer and compressor</span></div></div>
+    <div><h1>Our first backyard snow gun</h1>
+    <p>Three mist nozzles, one nucleator, a pressure washer and an air compressor. This one made good snow at about 20°F, with the wet bulb lower still.</p>
+    <p><b class="low">This is a record, not a plan. Don't build this version.</b> Build from the <a href="snow-gun-3d.html">newer design</a> instead.</p></div>
   </div>
   <figure>
     <svg id="gun" viewBox="0 0 1080 710" role="img" aria-label="Annotated snow gun. Water enters the upper left inlet, rises to three mist nozzles and trickles down through the red valve. Air enters the lower left inlet, picks up the trickle and leaves through the nucleator. Valves, brass tees and the plug are marked as low-rated."></svg>
@@ -98,14 +97,13 @@ ul{padding-left:20px;margin:.5em 0}li{margin:5px 0}
 </div></section>
 
 <section class="band"><div class="wrap">
-  <h2>Parts for the gun: about $240</h2>
-  <p>Numbers match the diagram. All threads are 1/4" NPT. Expect $180 to $300, because prices for the street tees vary widely.</p>
-  <table><thead><tr><th>Part</th><th class="r">Qty</th><th class="r hide">Each</th><th class="r">Total</th></tr></thead><tbody id="parts"></tbody><tfoot id="pf"></tfoot></table>
+  <h2>Don't buy parts for this version</h2>
+  <p>Several parts in this gun are rated far below the washer's 3,000 psi, so there is no shopping list here. The <a href="snow-gun-3d.html">newer design</a> lists parts rated above 3,000 psi. It is calculated, not yet built or tested.</p>
 </div></section>
 
 <section class="band alt"><div class="wrap">
   <h2>Equipment: about $770</h2>
-  <p>Already own a washer and compressor? The gun and connections come to about $310.</p>
+  <p>This is what ran the first gun. It does not include the gun itself.</p>
   <table><thead><tr><th>Item</th><th class="r">Qty</th><th class="r hide">Each</th><th class="r">Total</th></tr></thead><tbody id="equip"></tbody><tfoot id="ef"></tfoot></table>
   <p class="mute">Prices are retail listings found on December 24, 2026, before tax and shipping. The higher-rated replacement parts, garden hose, extension cords and stand are not included.</p>
 </div></section>
@@ -194,19 +192,6 @@ bars('ratings',3000,[['Washer maximum',3000,'#fff','3,000 psi'],['Brass plug',12
 bars('noz',1800,[['Two size 1.0',1200,wa,'about 1,200 psi'],['Three size 1.0, likely used here',540,wa,'about 540 psi'],['Three size 2.0, too coarse',130,low,'about 130 psi']]);
 
 const Z='https://www.zoro.com/';
-const parts=[
- [[1],1,'Hex plug, brass',1,2.25,'https://zoro.com/zoro-select-brass-hex-head-plug-mnpt-14-pipe-size-706121-04/i/G5123011','Use stainless instead'],
- [[2],0,'Street tee, 304 stainless',3,28.99,'https://zoro.com/zoro-select-street-tee-304-ss-14-7500-psi-zusa-pf-7899/i/G900421025','7,500 psi. Other listings ran from $8.50 for a plain tee to $47.79'],
- [[3],0,'Mist nozzles, Clean Strike 40°, size 1.0, 4-pack',1,15,'https://www.amazon.com/Clean-Strike-CS-1048-40-Degree-Replacement/dp/B08S5K9WXJ','Likely match, 4,000 psi. Price is an estimate. One spare'],
- [[4],0,'Pressure washer coupler, brass',1,11.89,Z+'interstate-pneumatics-pressure-washer-14-inch-mnpt-brass-coupler-5200-psi-pw7131/i/G504392608/','5,200 psi'],
- [[5,10],1,'Mini ball valve, 316 stainless',2,17.93,'https://texasprocesstechnologies.com/products/stainless-steel-316l-mini-ball-valve-male-x-female-npt','The ones used are marked PN63, about 914 psi'],
- [[6],1,'Tee, brass',2,11.85,Z+'i/G5123386/','1,000 psi. Use stainless instead'],
- [[7],1,'Ball valve, brass, red handle',1,12.39,Z+'value-brand-brass-ball-valve-fnpt-x-mnpt-14-in-6gd21/i/G2422384/?q=g2422384','Closest match. Use a needle valve instead'],
- [[8],0,'Close nipple, stainless',1,4.75,Z+'usa-industrials-pipe-fitting-316ss-schedule-80-close-nipple-14-mnpt-zusa-pf-4026/i/G7824109',''],
- [[9],0,'Air coupler, brass',1,4.97,'https://homedepot.com/p/Primefit-1-4-in-Industrial-6-Ball-Brass-Coupler-with-1-4-in-Male-NPT-IC1414MB6/205149481','Keep it behind the check valve'],
- [[11],0,'Street elbow, 304 stainless',2,12.99,Z+'zoro-select-90-street-elbow-14-in-x-14-in-304-stainless-steel-class-3000-4307000802/i/G1007431','Class 3000'],
- [[12],0,'Nucleator nozzle, uxcell 0°, 1.2 mm round, 2-pack',1,12.59,'','Likely match. One spare'],
- [[],0,'Thread seal tape',1,5,'','Price is an estimate']];
 const equip=[
  [[],0,'Masterforce MFX3000 electric pressure washer',1,399.99,'https://www.menards.com/main/p-10834816302692462-c-10113.htm','3,000 psi maximum. About 1.1 gallons a minute in use'],
  [[],0,'Fortress 10-gallon air compressor',1,299.99,'https://www.harborfreight.com/air-tools-compressors/air-compressors-tanks/air-compressors.html','4.3 SCFM at 90 psi. The nucleator should need about 2 to 3'],
@@ -216,7 +201,7 @@ const equip=[
 const table=(b,f,rows)=>{
  $(b).innerHTML=rows.map(([n,bad,t,q,p,u,note])=>`<tr><td>${n.map(x=>`<b class="n${bad?' bad':''}">${x}</b> `).join('')}${u?`<a href="${u}">${t}</a>`:t}${note?`<small>${note}</small>`:''}</td><td class="r">${q}</td><td class="r hide">${usd(p)}</td><td class="r">${usd(q*p)}</td></tr>`).join('');
  $(f).innerHTML=`<tr><td>Subtotal</td><td></td><td class="hide"></td><td class="r">${usd(rows.reduce((s,r)=>s+r[3]*r[4],0))}</td></tr>`};
-table('parts','pf',parts);table('equip','ef',equip);
+table('equip','ef',equip);
 }
 </script>
 </body>

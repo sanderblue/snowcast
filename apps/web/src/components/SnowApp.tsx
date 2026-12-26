@@ -18,6 +18,8 @@ import Week from "./Week";
 /** Result of a request for one place; "loading" is any key that doesn't match the current place. */
 export type Loaded<T> = { key: string; data?: T; error?: string };
 
+/** How long an earlier forecast may stay up when a refresh fails. */
+const KEEP = 3 * 3600_000;
 const keyOf = (p: Place) => `${p.lat},${p.lon}`;
 /** What the visitor's own location is called until (or unless) its town name has been looked up. */
 const HERE = "Your location";
@@ -63,9 +65,10 @@ export default function SnowApp() {
   const [unit, setUnitState] = useState<Unit>("F");
   // undefined until the saved choice has been read (the static page can't know it); null when there is none.
   const [place, setPlace] = useState<Spot | null | undefined>(undefined);
-  const [forecast, setForecast] = useState<Loaded<Forecast>>({ key: "" });
+  const [forecast, setForecast] = useState<Loaded<Forecast> & { at?: number }>({ key: "" });
   const [past, setPast] = useState<Loaded<History>>({ key: "" });
   const [attempt, setAttempt] = useState(0);
+  const [seen, setSeen] = useState(0);
   const [searchMsg, setSearchMsg] = useState("");
   const [menu, setMenu] = useState(false);
   const placeButton = useRef<HTMLButtonElement>(null);
@@ -151,16 +154,22 @@ export default function SnowApp() {
     if (place) shareWithWidget(place, unit);
   }, [place, unit]);
 
+  // Phones keep the app in memory for days, so the forecast is read again on every return. A recent one comes from the cache.
+  useEffect(() => {
+    const back = () => document.visibilityState === "visible" && setSeen((n) => n + 1);
+    document.addEventListener("visibilitychange", back);
+    return () => document.removeEventListener("visibilitychange", back);
+  }, []);
   useEffect(() => {
     if (!place) return;
     const key = keyOf(place);
     const ac = new AbortController();
     api.forecast(place, ac.signal).then(
-      (data) => setForecast({ key, data }),
-      (e: Error) => !ac.signal.aborted && setForecast({ key, error: e.message }),
+      (data) => !ac.signal.aborted && setForecast({ key, data, at: Date.now() }),
+      (e: Error) => !ac.signal.aborted && setForecast((old) => (old.key === key && old.data && Date.now() - old.at! < KEEP ? old : { key, error: e.message })),
     );
     return () => ac.abort();
-  }, [place, attempt]);
+  }, [place, attempt, seen]);
 
   // The past year is the heaviest request, so it waits until the calendar is about to scroll into view. Watching starts
   // once the forecast has settled: while it loads the page is short and the calendar would look close.
@@ -191,7 +200,8 @@ export default function SnowApp() {
 
   // An open menu means someone is in the middle of something: not a moment to ask for a rating.
   const goodNews = !!fc.data && fc.data.now.q < 2 && !menu;
-  useEffect(() => (goodNews ? rateAfterGoodDays() : undefined), [goodNews]);
+  // Runs again with each new forecast, so a return to the app counts as a visit, but never on an old answer.
+  useEffect(() => (goodNews ? rateAfterGoodDays() : undefined), [goodNews, forecast.at]);
 
   function setUnit(u: Unit) {
     setUnitState(u);

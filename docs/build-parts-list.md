@@ -1,5 +1,7 @@
 # Snow gun: parts and cost list
 
+> **This is a record of the first gun, not a shopping list. Don't build this version.** Several parts are rated far below the washer's 3,000 psi and could burst. Use the parts in [snow-gun-3d.html](snow-gun-3d.html) instead.
+
 Parts counted from a photo of the gun, then adjusted to the final setup: three mist nozzles on top and one nucleator at the bottom (the photo shows four mist nozzles). Prices are retail listings found on 2026-12-24, before tax and shipping; check them before buying.
 
 | | About |
@@ -15,12 +17,12 @@ Parts counted from a photo of the gun, then adjusted to the final setup: three m
 |---|--:|--:|--:|---|---|
 | Street tee, 304 stainless, 1/4" NPT | 3 | $28.99 | $86.97 | [Zoro](https://zoro.com/zoro-select-street-tee-304-ss-14-7500-psi-zusa-pf-7899/i/G900421025) | 7,500 psi. **Widest price spread:** another Zoro page showed $47.79, and a plain 304 tee was $8.50 on eBay |
 | Street elbow 90°, 304 stainless, 1/4" NPT | 2 | $12.99 | $25.98 | [Zoro](https://www.zoro.com/zoro-select-90-street-elbow-14-in-x-14-in-304-stainless-steel-class-3000-4307000802/i/G1007431) | Class 3000. Yours are GASHER brand |
-| Tee, brass, 1/4" female NPT | 2 | $11.85 | $23.70 | [Zoro](https://www.zoro.com/i/G5123386/) | 1,000 psi |
-| Mini ball valve, 316 stainless, 1/4" male x female | 2 | $17.93 | $35.86 | [Texas Process](https://texasprocesstechnologies.com/products/stainless-steel-316l-mini-ball-valve-male-x-female-npt) | Yours are marked PN63 (about 914 psi) |
-| Ball valve, brass, 1/4" (red handle, water to nucleator) | 1 | $12.39 | $12.39 | [Zoro](https://www.zoro.com/value-brand-brass-ball-valve-fnpt-x-mnpt-14-in-6gd21/i/G2422384/?q=g2422384) | Closest match; this one has a blue handle |
+| Tee, brass, 1/4" female NPT | 2 | $11.85 | $23.70 | Zoro | **Don't buy: rated too low.** 1,000 psi |
+| Mini ball valve, 316 stainless, 1/4" male x female | 2 | $17.93 | $35.86 | Texas Process | **Don't buy: rated too low.** Yours are marked PN63 (about 914 psi) |
+| Ball valve, brass, 1/4" (red handle, water to nucleator) | 1 | $12.39 | $12.39 | Zoro | **Don't buy: rated too low.** Closest match; this one has a blue handle |
 | Pressure-washer quick coupler, brass, 1/4" male NPT | 1 | $11.89 | $11.89 | [Zoro](https://www.zoro.com/interstate-pneumatics-pressure-washer-14-inch-mnpt-brass-coupler-5200-psi-pw7131/i/G504392608/) | 5,200 psi. Yours is General Pump brand |
 | Air quick coupler, brass, 1/4" male NPT | 1 | $4.97 | $4.97 | [Home Depot](https://homedepot.com/p/Primefit-1-4-in-Industrial-6-Ball-Brass-Coupler-with-1-4-in-Male-NPT-IC1414MB6/205149481) |  |
-| Hex plug, brass, 1/4" NPT (top end) | 1 | $2.25 | $2.25 | [Zoro](https://zoro.com/zoro-select-brass-hex-head-plug-mnpt-14-pipe-size-706121-04/i/G5123011) | 1,200 psi |
+| Hex plug, brass, 1/4" NPT (top end) | 1 | $2.25 | $2.25 | Zoro | **Don't buy: rated too low.** 1,200 psi |
 | Close nipple, stainless, 1/4" NPT | 1 | $4.75 | $4.75 | [Zoro](https://www.zoro.com/usa-industrials-pipe-fitting-316ss-schedule-80-close-nipple-14-mnpt-zusa-pf-4026/i/G7824109) | Probably below the red valve; hidden by tape in the photo |
 | Mist nozzles, Clean Strike 40°, size 1.0, 1/4" male NPT, 4-pack | 1 | $15.00 | $15.00 | Estimate ([Amazon listing](https://www.amazon.com/Clean-Strike-CS-1048-40-Degree-Replacement/dp/B08S5K9WXJ)) | **Likely match.** 4,000 psi. Three used, one spare |
 | Nucleator nozzle, uxcell 0°, 1.2 mm round opening, 1/4" male NPT, 2-pack | 1 | $12.59 | $12.59 | Retail listing for a similar uxcell 2-pack | **Likely match.** One used, one spare |

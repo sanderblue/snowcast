@@ -464,8 +464,9 @@ footer .eyebrow, footer .eyebrow a { color: var(--ink); }
 .gun-checks input { width: 24px; height: 24px; min-height: 0; margin: 0; accent-color: var(--q1); }
 .gun-checks small { display: block; margin-top: 2px; font-size: 14px; color: var(--mute); }
 .gun-left { margin: 8px 0; }
-.gun-fixes details { border-top: 1px solid var(--line); }
+.gun-fixes details { border-top: 1px solid var(--line); scroll-margin-bottom: calc(90px + env(safe-area-inset-bottom)); }
 .gun-fixes p { margin: 0 0 14px; }
+.gun-fixes button { margin: 0 0 14px; }
 .gun-trouble { margin: 14px 0; padding: 12px 14px; border: 1px solid var(--stop); border-radius: 14px; }
 .gun-trouble p { margin: 0 0 10px; }
 .gun-warn { margin: 8px 0 0; font-size: 14px; color: var(--mute); }

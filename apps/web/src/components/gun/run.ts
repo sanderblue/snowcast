@@ -4,7 +4,8 @@ import { QUALITY } from "@snow/shared";
 export interface Check { id: string; text: string; why: string }
 /** `part` is the piece to light up on the model. */
 export interface RunStep { title: string; text: string; part: string | null }
-export interface Fix { sign: string; fix: string }
+/** `then` names the steps to follow when the answer is to shut down. */
+export interface Fix { sign: string; fix: string; then?: "help" | "noair" }
 
 /** Before ordering or building. Kept between visits. */
 export const BUILD_CHECKS: Check[] = [
@@ -44,22 +45,80 @@ export const START_STEPS: RunStep[] = [
 export const FIXES: Fix[] = [
   { sign: "The snow is wet", fix: "Catch some on a dark sleeve. If it soaks in, it’s too wet. Close the trickle valve a little, or raise the air 10 PSI at a time, to 125 at most. Go back down if the compressor never gets a rest. If it stays wet, wait for colder air." },
   { sign: "The bottom nozzle spits water", fix: "Too much water is getting into the air. From behind the gun, close the trickle valve a little." },
-  { sign: "The gauge is above 1,500", fix: "Shut down. Clean the mist nozzles. If it’s still high next time, swap one for a 40° size 2.0 (McMaster-Carr 3234K32)." },
-  { sign: "The gauge is below 700", fix: "Shut down. Look for a leak, a kinked garden hose or a worn mist nozzle." },
-  { sign: "The gauge keeps climbing", fix: "A nozzle is clogging or icing up. Shut down now, before the pressure gets any higher." },
-  { sign: "The gauge is stuck", fix: "It may be frozen. Shut down, and don’t trust what it says until it has thawed." },
-  { sign: "Ice is building up on the gun", fix: "The spray is blowing back. Shut down, let it thaw, and turn the gun so it sprays with the wind." },
-  { sign: "The compressor stopped", fix: "Switch the washer off right away. Without air, water can run back toward the compressor." },
+  { sign: "The gauge is above 1,500", fix: "Switch the washer off first, and stay away from the gun until the gauge reads zero. Then clean the mist nozzles. If it’s still high next time, swap one for a 40° size 2.0 (McMaster-Carr 3234K32).", then: "help" },
+  { sign: "The gauge is below 700", fix: "Switch the washer off first. Once the gauge reads zero, look for a leak, a kinked garden hose or a worn mist nozzle.", then: "help" },
+  { sign: "The gauge keeps climbing", fix: "Switch the washer off now, before the pressure gets any higher. Don’t go near the gun. A nozzle is clogging or icing up.", then: "help" },
+  { sign: "The gauge is stuck", fix: "It may be frozen. Switch the washer off first, and don’t trust the gauge until it has thawed.", then: "help" },
+  { sign: "Ice is building up on the gun", fix: "The spray is blowing back. Switch the washer off first. Let the gun thaw, then turn it so it sprays with the wind.", then: "help" },
+  { sign: "The compressor stopped", fix: "Switch the washer off right away. Without air, water can run back toward the compressor.", then: "noair" },
 ];
 
-/** Someone in trouble starts at WASHER_OFF, which must come before anyone goes near the gun. */
-export const WASHER_OFF = 1;
-export const STOP_STEPS: RunStep[] = [
-  { title: "Close the trickle valve", text: "Reach in from behind, away from the nozzles. Watch your step: the ground may be icy.", part: "valve" },
-  { title: "Switch off the washer", text: "Then turn off the garden hose. Leave the air on, so water can’t run back into the compressor.", part: null },
-  { title: "Wait for zero", text: "Make sure the trickle valve is closed, then watch the gauge. If the needle is stuck, it may be frozen: leave the hoses on and keep clear until it thaws.", part: "gauge" },
-  { title: "Unsnap the water hose", text: "Only do this at zero. Pull back the sleeve on the coupler.", part: "qcw" },
-  { title: "Blow it dry", text: "Open the trickle valve all the way, then stand clear of the nozzles and the open coupler. Give the air 30 seconds to push the water out.", part: "valve" },
+const OFF: RunStep = { title: "Switch off the washer", text: "Then turn off the garden hose. Leave the air on, so water can’t run back into the compressor.", part: null };
+const UNSNAP: RunStep = { title: "Unsnap the water hose", text: "Only do this at zero. Pull back the sleeve on the coupler.", part: "qcw" };
+const INSIDE: RunStep = { title: "Bring it all inside", text: "Drain the washer and hoses, and rinse the filter. Then bring them in with the gun. Water left inside can freeze and crack them.", part: null };
+const DRY: RunStep[] = [
+  { title: "Blow it dry", text: "Open the trickle valve all the way, then stand clear of the nozzles and the open coupler. Give the air 30 seconds to push the water out. No air? Leave the valve open and let the water drain instead.", part: "valve" },
   { title: "Stop the compressor", text: "Wait until the air stops blowing, then unhook the air hose. Leave the trickle valve open.", part: "qca" },
-  { title: "Bring it all inside", text: "Drain the washer and hoses, and rinse the filter. Then bring them in with the gun. Water left inside can freeze and crack them.", part: null },
+  INSIDE,
 ];
+/** Used when something is wrong, so the gun may still hold pressure: nobody goes near it, or closes a way out, before zero. */
+const KEEP_CLEAR: RunStep = {
+  title: "Keep clear until zero",
+  text: "Watch the gauge from behind, as far back as you can read it. If it won’t drop to zero, a nozzle may be blocked or the gauge may be frozen. Don’t touch the gun, its valves or its hoses. Keep everyone away until it has thawed and the gauge reads zero.",
+  part: "gauge",
+};
+
+/** The end of a normal night. */
+export const STOP_STEPS: RunStep[] = [
+  { title: "Close the trickle valve", text: "Only if the gauge is steady between 700 and 1,500 PSI. Reach in from behind, away from the nozzles. Watch your step: the ground may be icy.", part: "valve" },
+  OFF,
+  { title: "Wait for zero", text: "Watch the gauge from behind. If the needle is stuck, it may be frozen: leave the hoses on and keep clear until it thaws.", part: "gauge" },
+  UNSNAP,
+  ...DRY,
+];
+
+/** Something is wrong, but there is still air. */
+export const HELP_STEPS: RunStep[] = [
+  { ...OFF, text: "Do this first, and stay away from the gun. Then turn off the garden hose at the tap. Leave the air on, so water can’t run back into the compressor." },
+  KEEP_CLEAR,
+  { title: "Close the trickle valve", text: "Only once the gauge reads zero. Reach in from behind, and watch your step: the ground may be icy.", part: "valve" },
+  UNSNAP,
+  ...DRY,
+];
+
+/** The compressor stopped, so the gun can't be blown dry and has to drain instead. */
+export const NOAIR_STEPS: RunStep[] = [
+  { ...OFF, text: "Do this first, and stay away from the gun. Then turn off the garden hose at the tap." },
+  { title: "Switch the compressor off", text: "Then it can’t start again by surprise. Turn its outlet pressure down to zero.", part: null },
+  KEEP_CLEAR,
+  UNSNAP,
+  { title: "Unhook the air hose", text: "First make sure no air is blowing from the bottom nozzle. Before you use the hose again, check it for water.", part: "qca" },
+  { title: "Let the water drain", text: "Open the trickle valve all the way and leave it open. There’s no air to blow the gun dry, so it can still hold water. Don’t leave it out in the cold.", part: "valve" },
+  { ...INSIDE, text: "Bring the gun in first, and tip it so the rest of the water runs out. Then drain the washer and hoses, rinse the filter, and bring them in too. Water left inside can freeze and crack them." },
+];
+
+export type Phase = "check" | "start" | "on" | "stop" | "help" | "noair";
+export const STEPS: Record<Phase, RunStep[]> = { check: [], start: START_STEPS, on: [], stop: STOP_STEPS, help: HELP_STEPS, noair: NOAIR_STEPS };
+/** Where someone is in a run. `from` is where they were when something went wrong, so Back can return there. */
+export interface Place { phase: Phase; n: number; ticks: string[]; at: number; from?: { phase: Phase; n: number } | null }
+export const FRESH: Place = { phase: "check", n: 0, ticks: [], at: 0, from: null };
+
+const HOUR = 3600_000;
+/** Ticks go out of date within hours, as things freeze and the wind turns. A run left open longer than 18 hours is over. */
+export const expired = (p: Place, now: number) => now - p.at >= (p.phase === "check" ? 6 : 18) * HOUR;
+
+const isSpot = (x: unknown): x is { phase: Phase; n: number } => {
+  const p = x as Place | null;
+  return !!p && typeof p === "object" && Object.hasOwn(STEPS, p.phase) && Number.isInteger(p.n) && p.n >= 0 && p.n < Math.max(1, STEPS[p.phase].length);
+};
+export const isPlace = (x: unknown): x is Place => {
+  const p = x as Place;
+  return isSpot(x) && Array.isArray(p.ticks) && p.ticks.every((t) => typeof t === "string") && typeof p.at === "number" && (p.from == null || isSpot(p.from));
+};
+
+/** Where Back leads. */
+export function before({ phase, n, from }: Place): Partial<Place> {
+  if (n > 0) return { n: n - 1 };
+  if (phase === "help" || phase === "noair") return { phase: "on", n: 0, ...from, from: null };
+  return { phase: phase === "start" ? "check" : "on", n: 0 };
+}
