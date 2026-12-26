@@ -100,6 +100,22 @@ Bundle ID `com.sanderblue.snowcast`, iPhone only, iOS 16+, version 1.0.1 (4).
 Snowgun needs no account. On first launch it asks for location to show the local snowmaking forecast; if you decline, tap the place button (top right) and search any town, e.g. "Denver" or "Burlington, Vermont". The home-screen widget shows the current answer for the last place viewed. Weather data comes from Open-Meteo's free API and place names from BigDataCloud, both called directly from the device.
 ```
 
+Added above the 1.0 answers in App Store Connect on December 26, 2026, while 1.0.1 (4) waited for review:
+
+```
+NEW IN 1.0.1
+A menu at the bottom of every screen leads to: Forecast, How it works, 3D model, Build yours. No account, hardware or setup is needed to view any of it.
+
+- 3D model: a 3D view of a homemade snowmaker. Explore shows the parts, Build goes through assembly step by step, and Run lists the start and shutdown steps.
+- Build yours: a calculator. It takes a pressure washer and an air compressor (typical values are filled in) and shows whether they can make snow and which parts are still needed.
+- Both pages are reference guides only. The app does not connect to or control any equipment. They show safety warnings on screen, including that high pressure can cut skin, that every fitting must be rated above the washer's maximum, and that the design is calculated and not yet tested.
+- Parts lists link to McMaster-Carr, Zoro and Lowe's, which open in Safari. These are physical goods sold by those stores. Nothing is sold in the app and the links carry no affiliate codes.
+- These pages save progress (build step, ticked parts, washer and compressor numbers) on the device only. No new services or data collection.
+- After good snowmaking weather on three different days, the app may show Apple's standard rating prompt, once.
+
+The answers below were written for version 1.0 and still apply. The screen recording mentioned in answer 1 is of 1.0, so it does not show the new pages.
+```
+
 ## Things to check once Xcode is installed
 
 - The app loads the built site from its own files (no network needed to open), and the location prompt appears once, with the text from `Info.plist`.
