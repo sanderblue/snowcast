@@ -3,7 +3,7 @@
 The app and website were called Snowcast until December 19, 2026; the domain, repository and bundle ID still say snowcast.
 
 The iOS app is the website wrapped with [Capacitor](https://capacitorjs.com) 9 (`apps/web/ios`, Swift Package Manager, no CocoaPods).
-Bundle ID `com.sanderblue.snowcast`, iPhone only, iOS 16+, version 1.0 (1).
+Bundle ID `com.sanderblue.snowcast`, iPhone only, iOS 16+, version 1.0 (2).
 
 ## Status
 
@@ -22,6 +22,7 @@ Bundle ID `com.sanderblue.snowcast`, iPhone only, iOS 16+, version 1.0 (1).
 | Create the app in App Store Connect, fill in the listing, privacy, age rating (4+), price (free), availability (174 countries, not China mainland, not on Macs), EU non-trader declaration, and submit | Claude, with your OK | Submitted for review December 19, 2026 (App Store Connect app ID 6849682715) |
 | Answer App Review's 2.1 "Information Needed" (screen recording on a real iPhone + 7 questions) | You recorded, Claude replied | Replied December 20, 2026; the same answers are in App Review Information → Notes. Resubmitted with build 1.0 (2) on December 22, 2026 |
 | App Review approval and release | Apple | Approved December 24, 2026: iOS 1.0 (2) Ready for Distribution, released automatically the same day. Live at https://apps.apple.com/us/app/id6849682715; App Store search can take a few days to list a new app |
+| Next update (rating prompt, forecast refresh when you come back to the app) | You test, Claude builds | In `main`, not built or submitted. Test on an iPhone first: leave the app in the background for 30+ minutes, reopen it and check the forecast updates |
 | TestFlight internal group "Me" (automatic distribution, build 1.0 (1)) | Claude | Done December 20, 2026 |
 
 ## What you need to do
