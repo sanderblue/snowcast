@@ -90,6 +90,7 @@ export default function SnowApp() {
     if (menu) closeMenu();
     setPlace((cur) => (cur && cur.name === p.name && keyOf(cur) === keyOf(p) ? cur : p));
     save("spot", p);
+    save("link", null, true);
     const q = new URLSearchParams({ name: p.name, region: p.region, lat: String(p.lat), lon: String(p.lon) });
     window.history.replaceState(null, "", isHere(p) ? location.pathname : `?${q}`);
   }
@@ -136,7 +137,9 @@ export default function SnowApp() {
   // Saved choices and the URL exist only in the browser, so they're read after the static page loads.
   // Order: a shared link, then the town the visitor last picked, then their own location.
   useEffect(() => {
-    const link = placeFromUrl();
+    // A linked town isn't the visitor's own choice, so it is kept for this visit only: the menu's pages lead back to it.
+    const link = placeFromUrl() ?? load("link", isPlace, true);
+    if (link) save("link", link, true);
     const spot = load("spot", isPlace);
     /* eslint-disable react-hooks/set-state-in-effect */
     setUnitState(load("unit", isUnit) ?? "F");

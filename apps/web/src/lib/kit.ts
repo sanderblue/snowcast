@@ -81,5 +81,8 @@ export function verdict(g: Gear): Verdict {
   return { ok: true, tone: "var(--go)", title: "A strong match", body: "You have plenty of water and enough air to go with it." };
 }
 
-/** Built pages are files ending in .html, but `next dev` serves them without it. */
-export const pageLink = (name: string) => (process.env.NODE_ENV === "development" ? name : `${name}.html`);
+/**
+ * A link to one of our pages, or home for "". From the site's root, so it also works on the "not found" page, whatever the
+ * address. Built pages are files ending in .html, but `next dev` serves them without it.
+ */
+export const pageLink = (name: string) => `${process.env.BASE_PATH ?? ""}/${name}${name && process.env.NODE_ENV !== "development" ? ".html" : ""}`;

@@ -11,7 +11,7 @@ export default function TabBar() {
   return (
     <nav className="tabbar" aria-label="Main">
       {TABS.map(([name, label]) => (
-        <a key={name} href={name ? pageLink(name) : "./"} aria-current={name === path ? "page" : undefined}>{label}</a>
+        <a key={name} href={pageLink(name)} aria-current={name === path ? "page" : undefined}>{label}</a>
       ))}
     </nav>
   );

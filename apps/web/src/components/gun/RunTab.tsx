@@ -13,13 +13,16 @@ interface Props {
   finish: () => void;
 }
 
+/** The run to pick up again, or a fresh one. */
+export function savedRun(): Place {
+  const p = load("gun-run", isPlace);
+  return p && !expired(p, Date.now()) ? p : FRESH;
+}
+
 /** Walks through one night: check, start, tune, stop. It is a guide only and controls nothing. */
 export default function Run({ show, turned, finish }: Props) {
-  // Mounted only after a tap, never while prerendering, so storage can be read at once.
-  const [place, setPlace] = useState<Place>(() => {
-    const p = load("gun-run", isPlace);
-    return p && !expired(p, Date.now()) ? p : FRESH;
-  });
+  // Never mounted while prerendering, so storage can be read at once.
+  const [place, setPlace] = useState(savedRun);
   const { phase, n, ticks } = place;
   const steps = STEPS[phase], step = steps[n];
 

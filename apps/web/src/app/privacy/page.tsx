@@ -9,7 +9,7 @@ export default function Privacy() {
       <div className="wrap">
         <p className="eyebrow"><a href="./">← Snowgun</a></p>
         <h1>Privacy</h1>
-        <p className="mute">Last updated December 24, 2026. This covers the Snowgun website and the Snowgun iOS app.</p>
+        <p className="mute">Last updated December 26, 2026. This covers the Snowgun website and the Snowgun iOS app.</p>
 
         <h2>The short version</h2>
         <p>
@@ -37,10 +37,12 @@ export default function Privacy() {
 
         <h2>What is stored on your device</h2>
         <p>
-          Your chosen place, °F or °C, and recent forecasts (so the app opens quickly and makes fewer requests) are saved in
-          your device’s local storage. The iPhone app also notes the days it showed good snowmaking weather, and whether it
-          has asked you for an App Store rating, so that it asks only once. They never leave your device except as described above. Deleting the app, or clearing
-          this site’s data in your browser, removes them.
+          Your chosen place, °F or °C, and recent forecasts (so the app opens quickly and makes fewer requests) are saved
+          in your device’s local storage. A town you open from a shared link is kept only until you close the tab. The
+          iPhone app also notes the days it showed good snowmaking weather, and whether it has asked you for an App Store
+          rating, so that it asks only once. The 3D model and Build yours pages save your place in the steps, what you
+          ticked and the washer and compressor numbers you entered. None of this leaves your device except as described
+          above. Deleting the app, or clearing this site’s data in your browser, removes them.
         </p>
 
         <h2>The services Snowgun uses</h2>

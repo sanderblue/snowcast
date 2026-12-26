@@ -1,5 +1,5 @@
-import { expect, it } from "vitest";
-import { LIMITS, mistPsi, parts, pickMist, seedSize, snowPerHour, verdict } from "./kit";
+import { expect, it, vi } from "vitest";
+import { LIMITS, mistPsi, pageLink, parts, pickMist, seedSize, snowPerHour, verdict } from "./kit";
 
 it("matches the worked-out design for a 1.1 GPM washer and a 4.3 CFM compressor", () => {
   const g = { gpm: 1.1, psi: 3000, cfm: 4.3 };
@@ -23,4 +23,11 @@ it("keeps every accepted washer at a pressure that makes fine mist and that the 
 it("turns away gear the design can't run safely or usefully", () => {
   const ok = { gpm: 2, psi: 3000, cfm: 5 };
   for (const bad of [{ psi: 4000 }, { psi: 1000 }, { gpm: 4 }, { gpm: 0.5 }, { cfm: 1 }]) expect(verdict({ ...ok, ...bad }).ok).toBe(false);
+});
+
+it("links pages from the site's root, under the folder the site is hosted in", () => {
+  expect([pageLink(""), pageLink("build")]).toEqual(["/", "/build.html"]);
+  vi.stubEnv("BASE_PATH", "/snowcast");
+  expect([pageLink(""), pageLink("build")]).toEqual(["/snowcast/", "/snowcast/build.html"]);
+  vi.unstubAllEnvs();
 });

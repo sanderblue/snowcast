@@ -2,11 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { pageLink } from "@/lib/kit";
-import { load, save } from "@/lib/store";
+import { isNames, load, save } from "@/lib/store";
 import Checks from "./Checks";
 import type { Gun, View } from "./engine";
 import data from "./gun.json";
-import Run from "./RunTab";
+import Run, { savedRun } from "./RunTab";
 import { BUILD_CHECKS } from "./run";
 
 type Kind = keyof typeof data.kinds;
@@ -14,7 +14,6 @@ const { pieces, steps, extras } = data;
 const kinds = Object.entries(data.kinds) as [Kind, (typeof data.kinds)[Kind]][];
 const usd = (v: number) => `$${v.toFixed(2)}`;
 const isStep = (x: unknown): x is number => Number.isInteger(x) && (x as number) >= 0 && (x as number) < steps.length;
-const isNames = (x: unknown): x is string[] => Array.isArray(x) && x.every((s) => typeof s === "string");
 
 /** "Street tee + Hex nipple", or "2 × Mist nozzle". */
 const adds = (n: number) => kinds.flatMap(([id, k]) => {
@@ -54,6 +53,8 @@ export default function SnowGun() {
     setStep(load("gun-step", isStep) ?? 0);
     setHave(load("gun-have", isNames) ?? []);
     setChecked(load("gun-checks", isNames) ?? []);
+    // Someone back from another page with the gun running needs these steps at once.
+    if (savedRun().phase !== "check") setTab("run");
   }, []);
 
   useEffect(() => {

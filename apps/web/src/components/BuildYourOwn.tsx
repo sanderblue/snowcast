@@ -1,10 +1,17 @@
 "use client";
 
 import { QUALITY } from "@snow/shared";
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { mistPsi, pageLink, parts, pickMist, snowPerHour, verdict, type Gear } from "@/lib/kit";
+import { isNames, load, save } from "@/lib/store";
 
 type Field = keyof Gear;
+interface Mine { text: Record<Field, string>; night: 0 | 1 | 2; have: string[] }
+const START: Mine = { text: { gpm: "1.2", psi: "2000", cfm: "4.2" }, night: 1, have: [] };
+function isMine(x: unknown): x is Mine {
+  const m = x as Mine | null;
+  return !!m?.text && (["gpm", "psi", "cfm"] as const).every((k) => typeof m.text[k] === "string") && [0, 1, 2].includes(m.night) && isNames(m.have);
+}
 /** Typical figures for people who don't have theirs to hand. */
 const WASHERS = [["Electric", "1.2", "2000"], ["Gas", "2.4", "3000"]] as const;
 const COMPRESSORS = [["Small pancake", "2.6"], ["Medium, about 10 gallons", "4.2"], ["Large, 20 gallons or more", "5.5"]] as const;
@@ -12,9 +19,11 @@ const NIGHTS = [["Very cold", 0], ["Cold", 1], ["Just cold enough", 2]] as const
 
 /** Enter a washer and a compressor; get a plain verdict, how much snow to expect, and a shopping list. */
 export default function BuildYourOwn() {
-  const [text, setText] = useState<Record<Field, string>>({ gpm: "1.2", psi: "2000", cfm: "4.2" });
-  const [night, setNight] = useState<0 | 1 | 2>(1);
-  const [have, setHave] = useState<string[]>([]);
+  const [mine, setMine] = useState(START);
+  const { text, night, have } = mine;
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- storage can't be read while the page is prerendered
+  useEffect(() => setMine(load("build", isMine) ?? START), []);
+  const change = (v: Partial<Mine>) => { const next = { ...mine, ...v }; setMine(next); save("build", next); };
 
   const gear = { gpm: Number(text.gpm), psi: Number(text.psi), cfm: Number(text.cfm) };
   const bad = (k: Field) => !(gear[k] > 0 && Number.isFinite(gear[k]));
@@ -29,7 +38,7 @@ export default function BuildYourOwn() {
     <label htmlFor={`by-${k}`}>
       <span>{label}</span>
       <input id={`by-${k}`} type="number" inputMode="decimal" min="0" step={step} value={text[k]} aria-invalid={bad(k)}
-        onChange={(e) => setText({ ...text, [k]: e.target.value })} />
+        onChange={(e) => change({ text: { ...text, [k]: e.target.value } })} />
     </label>
   );
 
@@ -49,7 +58,7 @@ export default function BuildYourOwn() {
               <p className="mute">Pick the closest type, then enter your own numbers if you know them.</p>
               <div className="hw-row">
                 {WASHERS.map(([name, gpm, psi]) => (
-                  <button key={name} aria-pressed={text.gpm === gpm && text.psi === psi} onClick={() => setText({ ...text, gpm, psi })}>{name}</button>
+                  <button key={name} aria-pressed={text.gpm === gpm && text.psi === psi} onClick={() => change({ text: { ...text, gpm, psi } })}>{name}</button>
                 ))}
               </div>
               <div className="fields">
@@ -70,7 +79,7 @@ export default function BuildYourOwn() {
               <p className="mute">Air makes the ice seeds that turn mist into snow.</p>
               <div className="hw-row">
                 {COMPRESSORS.map(([name, cfm]) => (
-                  <button key={name} aria-pressed={text.cfm === cfm} onClick={() => setText({ ...text, cfm })}>{name}</button>
+                  <button key={name} aria-pressed={text.cfm === cfm} onClick={() => change({ text: { ...text, cfm } })}>{name}</button>
                 ))}
               </div>
               <div className="fields">{field("cfm", "Air flow at 90 PSI (CFM)", "0.1")}</div>
@@ -92,7 +101,7 @@ export default function BuildYourOwn() {
                 <div role="group" aria-labelledby="by-n">
                   <p id="by-n"><b>How cold is it?</b></p>
                   <div className="hw-row">
-                    {NIGHTS.map(([name, q]) => <button key={q} aria-pressed={night === q} onClick={() => setNight(q)}>{name}</button>)}
+                    {NIGHTS.map(([name, q]) => <button key={q} aria-pressed={night === q} onClick={() => change({ night: q })}>{name}</button>)}
                   </div>
                   <p className="mute">
                     {QUALITY[night].name} snowmaking weather: a wet bulb {night === 0 ? "of 20°F or colder" : `from ${QUALITY[night].loF + 1} to ${QUALITY[night].hiF}°F`}.{" "}
@@ -126,7 +135,7 @@ export default function BuildYourOwn() {
                   return (
                     <li key={p.id}>
                       <label className={own ? "have" : undefined}>
-                        <input type="checkbox" checked={own} onChange={() => setHave(own ? have.filter((x) => x !== p.id) : [...have, p.id])} />
+                        <input type="checkbox" checked={own} onChange={() => change({ have: own ? have.filter((x) => x !== p.id) : [...have, p.id] })} />
                         <span><b>{p.qty > 1 && `${p.qty} × `}{p.name}</b><small>{p.why}</small><small>{p.spec}</small></span>
                         <span className="cost">${p.qty * p.cost}</span>
                       </label>
