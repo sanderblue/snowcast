@@ -154,11 +154,16 @@ export default function SnowApp() {
     if (place) shareWithWidget(place, unit);
   }, [place, unit]);
 
-  // Phones keep the app in memory for days, so the forecast is read again on every return. A recent one comes from the cache.
+  // Phones keep the app in memory for days, so the forecast is read again on every return, and each minute while it
+  // stays on screen. A recent one comes from the cache, so the weather service is only asked once it is 10 minutes old.
   useEffect(() => {
-    const back = () => document.visibilityState === "visible" && setSeen((n) => n + 1);
-    document.addEventListener("visibilitychange", back);
-    return () => document.removeEventListener("visibilitychange", back);
+    const read = () => document.visibilityState === "visible" && setSeen((n) => n + 1);
+    document.addEventListener("visibilitychange", read);
+    const timer = setInterval(read, 60_000);
+    return () => {
+      document.removeEventListener("visibilitychange", read);
+      clearInterval(timer);
+    };
   }, []);
   useEffect(() => {
     if (!place) return;

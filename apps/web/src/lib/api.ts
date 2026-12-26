@@ -52,7 +52,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
 const isoDate = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
 const at = (p: Place) => `${round(p.lat)},${round(p.lon)}`;
-const forecast = (p: Place, signal?: AbortSignal) => cached(`f:${at(p)}`, 30 * MIN, () => loadForecast(p, signal));
+const forecast = (p: Place, signal?: AbortSignal) => cached(`f:${at(p)}`, 10 * MIN, () => loadForecast(p, signal));
 const history = (p: Place, signal?: AbortSignal) => cached(`h:${at(p)}`, 24 * 60 * MIN, () => loadHistory(p, signal));
 // Searches run as the visitor types, so results are kept in memory for this visit only, not in localStorage.
 const searches = new Map<string, Place[]>();
