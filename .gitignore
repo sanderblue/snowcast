@@ -11,3 +11,6 @@ docs/*.[mM][oO][vV]
 docs/*.[mM][pP]4
 # Personal photos: show the yard, and can carry location data
 docs/IMG_*
+# Daily snow map tiles, made by apps/web/scripts/snow-tiles.mjs
+apps/web/public/snow
+apps/web/public/snow.new

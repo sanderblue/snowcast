@@ -1,10 +1,14 @@
-# Tests, builds and publishes the site to GitHub Pages on every push to main.
+# Tests, builds and publishes the site to GitHub Pages on every push to main, and twice a day for new snow map data.
 # One-time setup: repository Settings → Pages → Source: "GitHub Actions".
 name: Deploy to GitHub Pages
 
 on:
   push:
     branches: [main]
+  # NOAA's daily snow file lands around 14:00 UTC; the second run catches a late one.
+  schedule:
+    - cron: "20 15 * * *"
+    - cron: "20 20 * * *"
   workflow_dispatch:
 
 permissions:
@@ -28,6 +32,13 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
+      # The last run's tiles, so the site can still be published when NOAA's archive is down.
+      - uses: actions/cache@v4
+        with:
+          path: apps/web/public/snow
+          key: snow-${{ github.run_id }}
+          restore-keys: snow-
+      - run: node apps/web/scripts/snow-tiles.mjs
       - id: pages
         uses: actions/configure-pages@v5
       # "/<repo>" on username.github.io/<repo>, empty once a custom domain is set.

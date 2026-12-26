@@ -1,11 +1,10 @@
 "use client";
 
-import { Capacitor } from "@capacitor/core";
-import { Geolocation } from "@capacitor/geolocation";
 import type { Forecast, History, Place } from "@snow/shared";
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { isUnit, type Unit } from "@/lib/format";
+import { denied, mayAsk, native, position } from "@/lib/location";
 import { rateAfterGoodDays } from "@/lib/rating";
 import { load, save } from "@/lib/store";
 import { shareWithWidget } from "@/lib/widget";
@@ -31,28 +30,6 @@ function isPlace(x: unknown): x is Spot {
   const p = x as Spot;
   return !!p && typeof p.name === "string" && typeof p.region === "string" && Number.isFinite(p.lat) && Number.isFinite(p.lon)
     && Math.abs(p.lat) <= 90 && Math.abs(p.lon) <= 180;
-}
-
-/**
- * Where the device is. Inside the iOS app this uses iOS's own location service (one permission prompt, and
- * BigDataCloud's terms ask native apps to use it); in a browser, the browser's.
- */
-const native = () => Capacitor.isNativePlatform();
-const GEO = { enableHighAccuracy: false, maximumAge: 600_000, timeout: 10_000 };
-function position(): Promise<{ lat: number; lon: number }> {
-  if (native()) return Geolocation.getCurrentPosition(GEO).then(({ coords }) => ({ lat: coords.latitude, lon: coords.longitude }));
-  if (!navigator.geolocation) return Promise.reject(new Error("unsupported"));
-  return new Promise((ok, no) => navigator.geolocation.getCurrentPosition(({ coords }) => ok({ lat: coords.latitude, lon: coords.longitude }), no, GEO));
-}
-/** False only when the visitor has already said no, so the page doesn't ask again on every visit. */
-function mayAsk(): Promise<boolean> {
-  if (native()) return Geolocation.checkPermissions().then((s) => s.location !== "denied", () => true);
-  if (!navigator.permissions) return Promise.resolve(true);
-  return navigator.permissions.query({ name: "geolocation" }).then((s) => s.state !== "denied", () => true);
-}
-async function denied(e: unknown): Promise<boolean> {
-  if (native()) return (await Geolocation.checkPermissions().catch(() => null))?.location === "denied";
-  return (e as GeolocationPositionError | null)?.code === 1;
 }
 
 function placeFromUrl(): Place | undefined {
