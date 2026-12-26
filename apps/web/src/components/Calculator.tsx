@@ -1,6 +1,7 @@
 import { QUALITY, quality, toC, wetBulbC, type Forecast } from "@snow/shared";
 import { useState, type CSSProperties } from "react";
 import { deg, fromUnit, inUnit, type Unit } from "@/lib/format";
+import { pageLink } from "@/lib/kit";
 import { Gauge } from "./Hero";
 
 /** Temperature text remembers the unit it was typed in, so switching units converts it instead of reinterpreting it. */
@@ -131,6 +132,8 @@ export default function Calculator({ unit, now, ask }: { unit: Unit; now?: Forec
           </ol>
           <p className="mute note">Water matters too: the colder it is when it reaches the gun, the drier the snow.</p>
           <p className="note"><a href="how-it-works.html">See how a snow gun turns water into snow →</a></p>
+          <p className="note"><a href={pageLink("snowmaker")}>Explore a homemade snowmaker in 3D →</a></p>
+          <p className="note"><a href={pageLink("build")}>Build your own: size it for your gear →</a></p>
         </div>
       </div>
     </section>

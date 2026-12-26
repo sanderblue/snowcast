@@ -20,7 +20,7 @@ pnpm install
 pnpm dev
 ```
 
-Unreleased draft pages (`page.draft.tsx`, at `/build` and `/snowmaker`) show up only in this dev mode, not in the built site.
+Unreleased draft pages (named `page.draft.tsx`) show up only in this dev mode, not in the built site.
 
 Then open http://localhost:3000. This builds the shared package in watch mode and starts the Next.js dev server. The page calls Open-Meteo's free API straight from the browser, so there's no server and no key.
 
