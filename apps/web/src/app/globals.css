@@ -19,8 +19,10 @@
   --head: var(--font-head), "Arial Narrow", sans-serif;
 }
 * { box-sizing: border-box; min-width: 0; }
-html { scroll-padding-top: 72px; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 var(--font-body), system-ui, sans-serif; overflow-x: clip; }
+/* The bottom menu's height. Every page leaves this much room, and it covers the home-indicator inset itself. */
+:root { --nav: calc(56px + env(safe-area-inset-bottom, 0px)); }
+html { scroll-padding-top: 72px; scroll-padding-bottom: var(--nav); }
+body { margin: 0; padding-bottom: var(--nav); background: var(--bg); color: var(--ink); font: 16px/1.55 var(--font-body), system-ui, sans-serif; overflow-x: clip; }
 /* Keeps the clock readable when the page scrolls under it (iOS app, installed web app). */
 body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top, 0px); background: var(--bg); z-index: 100; pointer-events: none; }
 .band {
@@ -307,8 +309,12 @@ input { font-size: 16px; min-height: 44px; padding: 0 14px; border-radius: 22px;
   .mo .wide { display: none; }
 }
 
+/* Below the place picker's scrim (z-index 40), so an open picker dims the menu too. */
+.tabbar { position: fixed; inset: auto 0 0; z-index: 35; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; height: var(--nav); padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); background: var(--bg); border-top: 1px solid var(--line); }
+.tabbar a { display: grid; place-items: center; text-align: center; font-size: 14px; color: var(--mute); text-decoration: none; }
+.tabbar a[aria-current] { color: var(--ink); font-weight: 600; box-shadow: inset 0 2px var(--q1); }
 footer { font-size: 14px; border-top: 1px solid rgba(143, 214, 255, 0.1); }
-footer.band { padding-bottom: max(clamp(28px, 4vw, 56px), calc(env(safe-area-inset-bottom, 0px) + 24px)); }
+footer.band { padding-bottom: clamp(28px, 4vw, 56px); }
 footer .eyebrow, footer .eyebrow a { color: var(--ink); }
 
 @media (prefers-reduced-motion: reduce) { .g-pin, .pile { transition: none; } }
@@ -421,7 +427,7 @@ footer .eyebrow, footer .eyebrow a { color: var(--ink); }
 
 /* Snow gun in 3D. Fills the screen, app style: the model takes whatever the card below it leaves. */
 .gun {
-  position: fixed; inset: 0; display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+  position: fixed; inset: 0 0 var(--nav); display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
   padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
 }
 .gun-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; }
@@ -441,7 +447,7 @@ footer .eyebrow, footer .eyebrow a { color: var(--ink); }
 .gun-tags b { margin: 0 4px 0 6px; }
 .gun-reset { position: absolute; left: 12px; top: 12px; background: rgba(8, 23, 46, 0.75); }
 .gun-msg { position: absolute; inset: 0; display: grid; place-items: center; max-width: none; margin: 0; padding: 24px; text-align: center; }
-.gun-card { max-height: 48dvh; overflow-y: auto; overscroll-behavior: contain; padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); background: var(--panel); border-top: 1px solid var(--line); }
+.gun-card { max-height: 48dvh; overflow-y: auto; overscroll-behavior: contain; padding: 14px 16px; background: var(--panel); border-top: 1px solid var(--line); }
 .gun h2 { font-size: 26px; }
 .gun-card .eyebrow { margin-bottom: 4px; }
 .gun-ctl, .gun-ctl label { display: flex; align-items: center; gap: 12px; }
@@ -452,7 +458,7 @@ footer .eyebrow, footer .eyebrow a { color: var(--ink); }
 .gun-head button, .gun-top button, .gun-ctl button { flex: none; }
 .gun-bar { height: 4px; margin-bottom: 12px; border-radius: 2px; background: var(--cell); }
 .gun-bar i { display: block; height: 100%; border-radius: 2px; background: var(--q1); transition: width 0.3s; }
-.gun-next { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; position: sticky; --under: calc(14px + env(safe-area-inset-bottom)); bottom: calc(-1 * var(--under)); margin-bottom: calc(-1 * var(--under)); padding: 12px 0 var(--under); background: var(--panel); }
+.gun-next { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; position: sticky; --under: 14px; bottom: calc(-1 * var(--under)); margin-bottom: calc(-1 * var(--under)); padding: 12px 0 var(--under); background: var(--panel); }
 .gun-next button { min-height: 56px; margin: 0; border-radius: 28px; font-size: 18px; font-weight: 600; }
 .gun-next.one { grid-template-columns: 1fr; }
 .only .gun-tags span:not(.on) { display: none; }
@@ -464,7 +470,7 @@ footer .eyebrow, footer .eyebrow a { color: var(--ink); }
 .gun-checks input { width: 24px; height: 24px; min-height: 0; margin: 0; accent-color: var(--q1); }
 .gun-checks small { display: block; margin-top: 2px; font-size: 14px; color: var(--mute); }
 .gun-left { margin: 8px 0; }
-.gun-fixes details { border-top: 1px solid var(--line); scroll-margin-bottom: calc(90px + env(safe-area-inset-bottom)); }
+.gun-fixes details { border-top: 1px solid var(--line); scroll-margin-bottom: 90px; }
 .gun-fixes p { margin: 0 0 14px; }
 .gun-fixes button { margin: 0 0 14px; }
 .gun-trouble { margin: 14px 0; padding: 12px 14px; border: 1px solid var(--stop); border-radius: 14px; }
