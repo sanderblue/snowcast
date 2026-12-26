@@ -144,6 +144,7 @@ export default function BuildYourOwn() {
                 <li><b>This design is calculated, not yet tested.</b> Treat your first run as a test, and keep your distance.</li>
                 <li><b>The water jet can cut skin.</b> Never put a hand near a running nozzle, and never undo a hose while the gauge shows pressure.</li>
                 <li><b>Check every rating.</b> One weak fitting can burst. The rating on the part must beat your washer’s maximum pressure.</li>
+                <li><b>Weigh down the stand and stake both hoses.</b> A raised gun tips easily, and one trip on a hose can pull it over. Hang about 15 lb from the stand’s center hook if its weight limit allows, or put 15 lb on each foot.</li>
                 <li><b>Never block the water while the washer runs.</b> Switch the washer off first.</li>
                 <li><b>Stop the water before the air,</b> so water can’t run back into the compressor.</li>
                 <li><b>Run a gas washer outdoors only.</b> Its exhaust can kill in a garage, even with the door open.</li>

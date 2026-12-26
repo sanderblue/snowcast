@@ -13,14 +13,18 @@ export const BUILD_CHECKS: Check[] = [
   { id: "stamps", text: "My nozzle stamps match", why: "Mist nozzles: 40°, size 1.0, often stamped 40010. Nucleator: 65°, size 4.0. The wrong size changes the pressure." },
   { id: "air", text: "My compressor makes 4 CFM or more at 90 PSI", why: "It’s on the label. With less air, the snow comes out wet." },
   { id: "power", text: "I have two GFCI outlets on separate circuits", why: "One for the washer, one for the compressor. GFCI outlets cut the power fast if water gets in." },
-  { id: "stand", text: "I have a sturdy stand I can tie down", why: "A raised gun tips easily, and the hoses, the jets and ice all pull on it. Check the weight limit on your stand." },
+  { id: "stand", text: "I have a sturdy stand and a way to weigh it down", why: "A raised gun tips easily. Plan on about 15 lb hung from the stand’s center hook, or a 15 lb sandbag on each foot. Check your stand’s weight limit: hung weight may count toward it." },
+  { id: "stakes", text: "I have two ground stakes for the hoses", why: "A staked hose pulls on the ground, not on the gun, if someone trips on it." },
   { id: "tools", text: "I have two wrenches, thread tape and eye protection", why: "One wrench turns while the other holds, so finished joints don’t move." },
 ];
 
 /** Before every run. Starts fresh each time. */
 export const RUN_CHECKS: Check[] = [
   { id: "cold", text: `The wet bulb is ${QUALITY[2].hiF}°F or colder`, why: "Colder is better. Don’t run below 0°F: the gauge isn’t made for it." },
-  { id: "stand", text: "The stand is tied down, and the spray goes with the wind", why: "Spray that blows back freezes on the gun." },
+  { id: "weight", text: "The stand is weighed down, with its legs spread and locked", why: "Hang about 15 lb from the center hook, just off the ground and strapped to a leg so it can’t swing. Or put 15 lb on each foot. Keep the stand as low as you can." },
+  { id: "stakes", text: "Both hoses are staked to the ground", why: "Leave some slack between the stake and the gun. Without a stake, one trip on a hose can pull the gun over." },
+  { id: "tight", text: "The gun doesn’t turn or wobble when I twist it", why: "Do this by hand with everything off. If it moves, tighten the mount before you go on. Keep any clamp handle strapped down and away from the trickle valve." },
+  { id: "wind", text: "The spray goes with the wind", why: "Spray that blows back freezes on the gun." },
   { id: "clear", text: "People and pets are well clear", why: "Keep the spray off paths, steps, roads and power lines. It turns to ice." },
   { id: "plugs", text: "Plugs are in separate GFCI outlets, out of the spray", why: "Keep the washer’s switch where you can reach it without going near the gun." },
   { id: "filter", text: "The 100 mesh filter is on and clean", why: "It goes between the garden hose and the washer. Grit can block the tiny nozzles." },
@@ -29,12 +33,12 @@ export const RUN_CHECKS: Check[] = [
 ];
 
 export const START_STEPS: RunStep[] = [
-  { title: "Close the trickle valve", text: "Turn the handle gently until it stops.", part: "valve" },
+  { title: "Close the trickle valve", text: "Turn the handle gently until it stops. Make sure you know it by feel, so you don’t grab the clamp by mistake later.", part: "valve" },
   { title: "Turn on the garden hose", text: "Wait for a steady stream with no bubbles from both mist nozzles. Look at every joint. If one drips, turn off the hose and fix it before you go on.", part: "mist1" },
   { title: "Start the air", text: "Set the compressor to 90 PSI. You should hear air blowing from the nucleator, the bottom nozzle.", part: "nuc" },
-  { title: "Switch on the washer", text: "Stand behind the gun first. From here on, keep your hands away from the nozzles: the jet can cut skin.", part: null },
+  { title: "Switch on the washer", text: "Stand behind the gun first. From here on, never step or reach in front of the nozzles. They may be at face height, and the jet can cut skin.", part: null },
   { title: "Read the gauge", text: "It should settle between 700 and 1,500 PSI. If it doesn’t, stop and look for the cause. If it goes near 3,000, switch the washer off at once.", part: "gauge" },
-  { title: "Open the trickle valve a hair", text: "Reach in from behind, where the handle is. Open it a tiny bit at a time. Stop when the bottom nozzle blows mostly air, with as little pulsing as you can get.", part: "valve" },
+  { title: "Open the trickle valve a hair", text: "Reach in from behind, where the handle is, and watch for ice underfoot. Open it a tiny bit at a time. Stop when the bottom nozzle blows mostly air, with as little pulsing as you can get.", part: "valve" },
 ];
 
 export const FIXES: Fix[] = [
@@ -51,7 +55,7 @@ export const FIXES: Fix[] = [
 /** Someone in trouble starts at WASHER_OFF, which must come before anyone goes near the gun. */
 export const WASHER_OFF = 1;
 export const STOP_STEPS: RunStep[] = [
-  { title: "Close the trickle valve", text: "Reach in from behind, away from the nozzles.", part: "valve" },
+  { title: "Close the trickle valve", text: "Reach in from behind, away from the nozzles. Watch your step: the ground may be icy.", part: "valve" },
   { title: "Switch off the washer", text: "Then turn off the garden hose. Leave the air on, so water can’t run back into the compressor.", part: null },
   { title: "Wait for zero", text: "Make sure the trickle valve is closed, then watch the gauge. If the needle is stuck, it may be frozen: leave the hoses on and keep clear until it thaws.", part: "gauge" },
   { title: "Unsnap the water hose", text: "Only do this at zero. Pull back the sleeve on the coupler.", part: "qcw" },

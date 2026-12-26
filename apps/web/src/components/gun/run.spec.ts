@@ -25,3 +25,8 @@ it("starts the air before the washer, and stops in the safe order", () => {
 it("gives every check its own id, since ticks are saved by id", () => {
   for (const list of [BUILD_CHECKS, RUN_CHECKS]) expect(new Set(list.map((c) => c.id)).size).toBe(list.length);
 });
+
+it("asks for a weighted stand and staked hoses before every run", () => {
+  const ids = RUN_CHECKS.map((c) => c.id);
+  for (const id of ["weight", "stakes", "tight"]) expect(ids).toContain(id);
+});
