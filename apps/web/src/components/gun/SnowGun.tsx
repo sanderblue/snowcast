@@ -6,7 +6,7 @@ import { load, save } from "@/lib/store";
 import Checks from "./Checks";
 import type { Gun, View } from "./engine";
 import data from "./gun.json";
-import Run from "./Run";
+import Run from "./RunTab";
 import { BUILD_CHECKS } from "./run";
 
 type Kind = keyof typeof data.kinds;
