@@ -23,6 +23,7 @@ Bundle ID `com.sanderblue.snowcast`, iPhone only, iOS 16+, version 1.0.1 (3).
 | Answer App Review's 2.1 "Information Needed" (screen recording on a real iPhone + 7 questions) | You recorded, Claude replied | Replied December 20, 2026; the same answers are in App Review Information → Notes. Resubmitted with build 1.0 (2) on December 22, 2026 |
 | App Review approval and release | Apple | Approved December 24, 2026: iOS 1.0 (2) Ready for Distribution, released automatically the same day. Live at https://apps.apple.com/us/app/id6849682715; App Store search can take a few days to list a new app |
 | Update 1.0.1 (rating prompt, forecast refresh when you come back to the app) | Claude, you sign in | Build 3 uploaded December 25, 2026; refresh checked in the Simulator, not on a real iPhone. Submitted for review December 25, 2026, releases automatically on approval |
+| Next update (3D snowmaker and build-your-own pages) | You review, Claude builds | In `main`, not built or submitted. Checked in the Simulator only |
 | TestFlight internal group "Me" (automatic distribution, build 1.0 (1)) | Claude | Done December 20, 2026 |
 
 ## What you need to do
