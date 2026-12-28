@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { png, tilePixels, untar } from "../../scripts/snow-tiles.mjs";
-import { amount, decode, LAYERS, NONE, paint, pixelAt, RAMP, readView, writeView } from "./snowmap";
+import { amount, cap, decode, LAYERS, lift, NONE, paint, pixelAt, RAMP, readView, writeView } from "./snowmap";
 
 /** A made-up 1/120° grid around Vail, each cell with its own depth, and one lake cell. */
 const grid = (() => {
@@ -57,9 +57,25 @@ it("words amounts in the visitor's unit", () => {
 });
 
 it("carries a view through a link, and ignores a broken one", () => {
-  const view = { layer: "water", from: 3, at: [39.5, -106.25, 7.5], pin: { lat: 39.64, lon: -106.37, name: "Vail & Beaver Creek" } } as const;
-  expect(readView(writeView({ ...view, at: [...view.at] }))).toEqual(view);
+  const view = { layer: "water", from: 3, at: [39.5, -106.25, 7.5], tilt: [55, -20], pin: { lat: 39.64, lon: -106.37, name: "Vail & Beaver Creek" } } as const;
+  expect(readView(writeView({ ...view, at: [...view.at], tilt: [...view.tilt] }))).toEqual(view);
   expect(writeView({ layer: "depth", from: 0 })).toBe("");
   expect(readView("?layer=lava&over=99&at=1,2&spot=,&name=x")).toEqual({ layer: "depth", from: 0 });
-  expect(readView("?at=99,0,3&spot=40,-999&over=1.5")).toEqual({ layer: "depth", from: 0 });
+  expect(readView("?at=99,0,3&spot=40,-999&over=1.5&tilt=89,0")).toEqual({ layer: "depth", from: 0 });
+});
+
+it("stands the snow up as the map tilts, about as tall on screen at any zoom", () => {
+  expect(lift("depth", 5, 0)).toBe(0);
+  expect(lift("depth", 5, 20)).toBeLessThan(lift("depth", 5, 45));
+  expect(lift("depth", 5, 60)).toBe(lift("depth", 5, 45));
+  const onScreen = (z: number) => lift("depth", z, 55) * 2 ** z;
+  expect(onScreen(10) / onScreen(4)).toBeLessThan(2);
+  // The top of both legends is equally tall.
+  expect(lift("water", 5, 55) * LAYERS.water.F[7]).toBeCloseTo(lift("depth", 5, 55) * LAYERS.depth.F[7]);
+});
+
+it("keeps the few glaciers with impossible depths from towering over the 3D map", () => {
+  const rgba = Uint8ClampedArray.from([127, 255, 0, 255, 3, 232, 0, 255, 0, 0, 1, 255]);
+  cap(rgba, 3657.6);
+  expect([...decode(rgba)]).toEqual([3658, 1000, NONE]);
 });

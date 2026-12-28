@@ -1,13 +1,13 @@
 "use client";
 
 import type { Place } from "@snow/shared";
-import type { Map as LibreMap, Marker, StyleSpecification } from "maplibre-gl";
+import type { ExpressionSpecification, Map as LibreMap, Marker, StyleSpecification } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import PlacePicker from "@/components/PlacePicker";
 import { isUnit, type Unit } from "@/lib/format";
 import { denied, native, position } from "@/lib/location";
-import { amount, LAYERS, paint, RAMP, readView, unitName, valueAt, writeView, type LayerId, type Meta, type Pin, type View } from "@/lib/snowmap";
+import { amount, LAYERS, lift, MAX_TILT, paint, RAMP, readView, shapeTile, unitName, valueAt, writeView, type LayerId, type Meta, type Pin, type View } from "@/lib/snowmap";
 import { load, save } from "@/lib/store";
 
 const SITE = "https://snowcast.sanderblue.com";
@@ -17,6 +17,16 @@ const IDS = Object.keys(LAYERS) as LayerId[];
 const DAY = 864e5;
 /** The base map has a "water" layer of its own. */
 const idOf = (id: LayerId) => `snow-${id}`;
+/** The same tiles again, as the shape of the 3D snow: both the source and the scheme its addresses start with. */
+const riseOf = (id: LayerId) => `snow-rise-${id}`;
+const shadeOf = (id: LayerId) => `snow-shade-${id}`;
+
+/** Stands the snow up as the map tilts, and lays it flat again. It runs on every frame of a move, so it skips changes too small to see. */
+function raise(m: LibreMap, layer: LayerId) {
+  const source = riseOf(layer), now = m.getTerrain(), exaggeration = lift(layer, m.getZoom(), m.getPitch());
+  if (!exaggeration) { if (now) m.setTerrain(null); }
+  else if (now?.source !== source || Math.abs(exaggeration / (now.exaggeration ?? 1) - 1) > 0.02) m.setTerrain({ source, exaggeration });
+}
 
 /** OpenFreeMap's dark map cut down to land, water, borders, main roads and town names, with the snow under the lines. */
 function restyle(style: StyleSpecification, url: (id: LayerId) => string, meta: Meta): StyleSpecification {
@@ -37,14 +47,20 @@ function restyle(style: StyleSpecification, url: (id: LayerId) => string, meta: 
     ...style,
     sources: {
       openmaptiles: style.sources.openmaptiles,
-      ...Object.fromEntries(IDS.map((id) => [idOf(id), {
-        type: "raster-dem" as const, tiles: [url(id)], tileSize: 512, bounds: meta.bounds, minzoom: meta.zooms[0], maxzoom: meta.zooms[1],
+      ...Object.fromEntries(IDS.flatMap((id) => [[idOf(id), ""], [riseOf(id), `${riseOf(id)}://`]].map(([name, by]) => [name, {
+        type: "raster-dem" as const, tiles: [by + url(id)], tileSize: 512, bounds: meta.bounds, minzoom: meta.zooms[0], maxzoom: meta.zooms[1],
         encoding: "custom" as const, redFactor: 256, greenFactor: 1, blueFactor: 0, baseShift: 0,
-      }])),
+      }]))),
     },
     layers: [
       ...base.slice(0, under),
-      ...IDS.map((id) => ({ id: idOf(id), type: "color-relief" as const, source: idOf(id), layout: { visibility: "none" as const } })),
+      ...IDS.flatMap((id) => [
+        { id: idOf(id), type: "color-relief" as const, source: idOf(id), layout: { visibility: "none" as const } },
+        {
+          id: shadeOf(id), type: "hillshade" as const, source: idOf(id), layout: { visibility: "none" as const },
+          paint: { "hillshade-exaggeration": ["interpolate", ["linear"], ["zoom"], 8, id === "depth" ? 0.45 : 0.8, 11, 0.1] as ExpressionSpecification, "hillshade-shadow-color": "#0b2a55", "hillshade-accent-color": "#0b2a55", "hillshade-highlight-color": "#ffffff" },
+        },
+      ]),
       ...base.slice(under),
     ],
   };
@@ -76,7 +92,8 @@ export default function SnowMap() {
   const searchButton = useRef<HTMLButtonElement>(null);
   const map = useRef<LibreMap>(null);
   const url = useRef<(id: LayerId) => (z: number, x: number, y: number) => string>(null);
-  const { layer, from, pin } = view;
+  const { layer, from, tilt, pin } = view;
+  const solid = !!tilt;
 
   // The map's own events outlive a render, so they read the latest choices from here.
   const live = useRef({ layer, unit });
@@ -112,6 +129,8 @@ export default function SnowMap() {
       if (gone) return;
       // The library can't find its worker file once it has been bundled.
       lib.setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).href);
+      for (const id of IDS)
+        lib.addProtocol(riseOf(id), async (req, stop) => ({ data: await shapeTile(req.url.replace(`${riseOf(id)}://`, ""), id, stop.signal) }));
       // The date in the address makes each day's tiles new to the browser's cache.
       const day = info.time.slice(0, 13);
       url.current = (id) => (z, x, y) => `${root}/${id}/${z}/${x}/${y}.png?${day}`;
@@ -120,16 +139,15 @@ export default function SnowMap() {
         container: box.current!,
         style: restyle(style, (id) => `${root}/${id}/{z}/{x}/{y}.png?${day}`, info),
         bounds: [w, s, e, 50],
-        fitBoundsOptions: { padding: room() },
-        minZoom: 1.5, maxZoom: 13,
-        dragRotate: false, pitchWithRotate: false, touchPitch: false,
+        fitBoundsOptions: { padding: room(), absolutePadding: true },
+        minZoom: 1.5, maxZoom: 13, maxPitch: MAX_TILT,
+        centerClampedToGround: false, // Else the camera bobs over the 3D snow as you pan.
         attributionControl: false, // The panel carries the credits.
       }));
-      m.touchZoomRotate.disableRotation();
-      m.keyboard.disableRotation();
-      m.addControl(new lib.NavigationControl({ showCompass: false }), "top-right");
+      m.addControl(new lib.NavigationControl(), "top-right");
       if (start.at) m.jumpTo({ center: [start.at[1], start.at[0]], zoom: start.at[2], padding: room() });
       else if (start.pin) m.jumpTo({ center: [start.pin.lon, start.pin.lat], zoom: 8, padding: room() });
+      if (start.tilt) m.jumpTo({ pitch: start.tilt[0], bearing: start.tilt[1] });
       const canvas = m.getCanvas();
       canvas.setAttribute("aria-label", "Snow map. Arrow keys move it, plus and minus zoom, and Enter reads the snow at its center.");
 
@@ -145,8 +163,8 @@ export default function SnowMap() {
         if (ev.key === "Enter") pick(m.getCenter().lat, m.getCenter().wrap().lng);
       });
       m.on("moveend", () => {
-        const c = m.getCenter().wrap();
-        setView((v) => ({ ...v, at: [c.lat, c.lng, m.getZoom()] }));
+        const c = m.getCenter().wrap(), pitch = Math.round(m.getPitch()), bearing = Math.round(m.getBearing());
+        setView((v) => ({ ...v, at: [c.lat, c.lng, m.getZoom()], tilt: pitch || bearing ? [pitch, bearing] : undefined }));
       });
 
       // With a mouse, the amount follows the pointer. It reads the tiles already on screen, so it costs no download.
@@ -175,7 +193,11 @@ export default function SnowMap() {
       map.current = m;
       setMeta(info);
       setStale(Date.now() - Date.parse(info.time) > 2.5 * DAY);
-      m.once("load", () => !gone && setState("ready"));
+      m.once("load", () => {
+        if (gone) return;
+        m.on("move", () => raise(m, live.current.layer));
+        setState("ready");
+      });
     })().catch((e) => {
       console.error(e);
       if (!gone) setState("failed");
@@ -194,8 +216,22 @@ export default function SnowMap() {
     for (const id of IDS) {
       m.setPaintProperty(idOf(id), "color-relief-color", paint(id, unit, from));
       m.setLayoutProperty(idOf(id), "visibility", id === layer ? "visible" : "none");
+      // The shading can't follow the filter, so it would show the shape of snow that has been filtered out.
+      m.setLayoutProperty(shadeOf(id), "visibility", id === layer && solid && !from ? "visible" : "none");
     }
-  }, [state, layer, unit, from]);
+    raise(m, layer);
+  }, [state, layer, unit, from, solid]);
+
+  // Turning and tilting only work in 3D, so a two-finger zoom can't knock the flat map askew.
+  useEffect(() => {
+    const m = map.current;
+    if (state !== "ready" || !m) return;
+    const set = solid ? "enable" : "disable";
+    m.dragRotate[set]();
+    m.touchPitch[set]();
+    m.touchZoomRotate[`${set}Rotation`]();
+    m.keyboard[`${set}Rotation`]();
+  }, [state, solid]);
 
   const marker = useRef<Marker>(null);
   useEffect(() => {
@@ -219,7 +255,7 @@ export default function SnowMap() {
   }, [pin, meta]);
 
   // The address always leads back to what's on screen, except when that is the visitor's own location.
-  const query = () => writeView(home.current ? { layer, from } : view);
+  const query = () => writeView(home.current ? { layer, from, tilt } : view);
   useEffect(() => {
     if (state === "ready") window.history.replaceState(null, "", location.pathname + query());
   });
@@ -255,7 +291,12 @@ export default function SnowMap() {
     const [w, s, e] = meta!.bounds;
     home.current = null;
     setView((v) => ({ ...v, at: undefined, pin: undefined }));
-    map.current?.fitBounds([w, s, e, 50], { padding: room() });
+    map.current?.fitBounds([w, s, e, 50], { padding: room(), absolutePadding: true });
+  }
+  function toggle3d() {
+    setNote(solid ? "" : matchMedia("(pointer: coarse)").matches ? "Twist two fingers to turn, or slide them to tilt." : "Drag with the right button to turn and tilt the map, or hold Shift and use the arrow keys.");
+    setView((v) => ({ ...v, tilt: solid ? undefined : [55, 0] }));
+    map.current?.easeTo({ pitch: solid ? 0 : 55, bearing: 0, duration: 1200 });
   }
   async function share() {
     const link = `${native() ? `${SITE}/map.html` : location.origin + location.pathname}${query()}`;
@@ -276,7 +317,7 @@ export default function SnowMap() {
   const range = from ? `Over ${steps[from]} ${unitName(unit)}` : "All snow";
 
   return (
-    <main className="smap">
+    <main className={`smap${solid ? " smap-solid" : ""}`}>
       <h1 className="sr">Snow map of the lower 48 states</h1>
       <div className="smap-map" ref={box} />
       <div className="smap-tip" ref={tip} hidden aria-hidden="true" />
@@ -303,6 +344,8 @@ export default function SnowMap() {
           </>
         )}
       </div>
+
+      <button className="smap-3d" aria-label="3D snow" aria-pressed={solid} disabled={state !== "ready"} onClick={toggle3d}>3D</button>
 
       <section className="smap-panel" ref={panel} aria-label="Snow map controls">
         <div className="smap-row">
@@ -345,6 +388,7 @@ export default function SnowMap() {
         <p className="smap-note" role="status">{note}</p>
         <p className="smap-credit">
           {time && <>{stale ? "NOAA hasn’t sent a newer map since" : "Snow as of"} {time}. Modeled on a grid of about 1 km, so your yard can differ.{" "}</>}
+          {solid && <b>3D height is the amount of snow, exaggerated, not the land. </b>}
           Snow: <a href="https://nsidc.org/data/g02158">NOAA SNODAS</a>. Map: <a href="https://openfreemap.org">OpenFreeMap</a>, <a href="https://www.openmaptiles.org/">© OpenMapTiles</a>, data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.
         </p>
       </section>

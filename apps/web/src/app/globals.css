@@ -545,11 +545,15 @@ footer .eyebrow, footer .eyebrow a { color: var(--ink); }
 /* Two classes, to win over the map library's own `position: relative`. */
 .smap .smap-map { position: absolute; inset: 0; }
 .smap-map .maplibregl-canvas:focus-visible { outline-offset: -3px; }
-.smap .maplibregl-ctrl-top-right { top: env(safe-area-inset-top); right: env(safe-area-inset-right); }
+/* The 3D button sits above the zoom buttons. */
+.smap .maplibregl-ctrl-top-right { top: calc(env(safe-area-inset-top) + 54px); right: env(safe-area-inset-right); }
 .smap .maplibregl-ctrl-group { background: rgba(14, 33, 62, 0.94); border: 1px solid rgba(143, 214, 255, 0.16); border-radius: 14px; overflow: hidden; box-shadow: none; }
 .smap .maplibregl-ctrl-group button { width: 44px; height: 44px; border-radius: 0; }
 .smap .maplibregl-ctrl-group button + button { border-top-color: rgba(143, 214, 255, 0.16); }
 .smap .maplibregl-ctrl-icon { filter: invert(1); }
+.smap:not(.smap-solid) .maplibregl-ctrl-compass { display: none; }
+.smap-3d { position: absolute; z-index: 1; top: calc(env(safe-area-inset-top) + 10px); right: calc(env(safe-area-inset-right) + 10px); width: 46px; min-height: 46px; padding: 0; border-radius: 14px; font-weight: 600; background: rgba(14, 33, 62, 0.94); }
+.smap-3d[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 .smap-tip { position: absolute; top: 0; left: 0; padding: 3px 10px; border-radius: 10px; pointer-events: none; white-space: nowrap; font-size: 14px; font-weight: 600; background: var(--ink); color: var(--bg); }
 .smap-wait { position: absolute; inset: 0; display: grid; place-content: start center; justify-items: center; padding: 20dvh 24px 24px; text-align: center; background: #0b1d38; }
 .smap-top { position: absolute; z-index: 2; top: max(10px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); }
@@ -590,6 +594,7 @@ footer .eyebrow, footer .eyebrow a { color: var(--ink); }
 .smap-note:empty { display: none; }
 .smap-credit { margin: 10px 0 0; font-size: 12px; line-height: 1.45; color: var(--mute); }
 .smap-credit a { color: inherit; }
+.smap-credit b { color: var(--ink); font-weight: 600; }
 @media (max-width: 760px) {
   .smap-panel { left: 0; right: 0; bottom: 0; width: auto; max-height: 62%; padding: 10px 14px 8px; border-width: 1px 0 0; border-radius: 22px 22px 0 0; }
   /* The place sits beside its numbers instead of under them: the map needs the height. */

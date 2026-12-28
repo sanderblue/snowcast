@@ -11,8 +11,8 @@ const OUT = fileURLToPath(new URL("../public/snow", import.meta.url));
 /** Part of the file name NOAA gives each layer. Both hold whole millimetres. */
 const LAYERS = { depth: "11036tS", water: "11034tS" };
 const SIZE = 512;
-/** Zoom 7 is the first level finer than the data's 1/120° grid. */
-const ZOOMS = [2, 3, 4, 5, 6, 7];
+/** 3D takes its shape from one or two zooms below the one on screen, so these start at the whole world. Zoom 7 is the first level finer than the data's 1/120° grid. */
+const ZOOMS = [0, 1, 2, 3, 4, 5, 6, 7];
 
 /** A tar is 512-byte headers, each followed by its file padded to 512. */
 export function untar(tar) {
