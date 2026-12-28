@@ -15,3 +15,7 @@ docs/IMG_*
 # Alert server: the Apple push key and the registered phones.
 *.p8
 alerts.db*
+
+# Daily snow map tiles, made by apps/web/scripts/snow-tiles.mjs
+apps/web/public/snow
+apps/web/public/snow.new
