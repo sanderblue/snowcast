@@ -9,8 +9,12 @@ const ASK_FIRST = "AT BE BG CH CY CZ DE DK EE ES FI FR GB GR HR HU IE IS IT LI L
 /** What counts as using a control: a pressed button, a changed input (once a slider is let go), a finger on the 3D model. */
 const USES: Record<string, string> = { click: "button", change: "input", pointerdown: ".gun-stage canvas" };
 
-/** An address without its query: the forecast page keeps the chosen town and its coordinates there. */
-const bare = (url: string) => url.split(/[?#]/)[0];
+/** An address with only its utm_ campaign tags: the forecast page keeps the chosen town and its coordinates there too. */
+const bare = (url: string) => {
+  const [page, query = ""] = url.split("#")[0].split("?");
+  const tags = query.split("&").filter((t) => t.startsWith("utm_"));
+  return tags.length ? `${page}?${tags.join("&")}` : page;
+};
 
 /**
  * Counts page views, and which controls get used on the 3D model, How it works and Build yours pages, in Google Analytics.

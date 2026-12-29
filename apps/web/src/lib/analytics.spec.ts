@@ -36,6 +36,13 @@ it("never sends the town or its coordinates", () => {
   expect(JSON.stringify(sent())).not.toMatch(/Bristol|41\.67/);
 });
 
+it("keeps campaign tags, so a tagged link shows which post brought someone, but still drops the town", () => {
+  vi.stubGlobal("location", { href: "https://x.test/?utm_source=reddit&name=Bristol&lat=41.67&utm_campaign=first%20snow&lon=-72.95#top", pathname: "/" });
+  startAnalytics("G-TEST");
+  expect(sent().find((a) => a[0] === "set")![1]).toMatchObject({ page_location: "https://x.test/?utm_source=reddit&utm_campaign=first%20snow" });
+  expect(JSON.stringify(sent())).not.toMatch(/Bristol|41\.67/);
+});
+
 it("counts each control once, by name, and only on the pages it covers", () => {
   startAnalytics("G-TEST");
   const button = (text: string, page: object | null) => {
