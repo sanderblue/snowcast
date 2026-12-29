@@ -207,7 +207,7 @@ export default function HowItWorks() {
                   <linearGradient id="hw-snow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#d6e3f3" /><stop offset="1" stopColor="#a9bdd8" /></linearGradient>
                 </defs>
                 <rect width={W} height={H} fill="url(#hw-sky)" />
-                {[[40, 40, 1.1], [96, 92, 0.7], [250, 26, 1.2], [330, 58, 0.7], [452, 30, 1], [560, 150, 0.8], [20, 170, 0.7]].map(([x, y, r]) => <circle key={x} cx={x} cy={y} r={r} fill="#cfe0ff" />)}
+                {[[62, 118, 1.1], [96, 92, 0.7], [500, 110, 1.2], [330, 58, 0.7], [452, 30, 1], [560, 150, 0.8], [20, 170, 0.7]].map(([x, y, r]) => <circle key={x} cx={x} cy={y} r={r} fill="#cfe0ff" />)}
                 <path d="M0 400 L0 378 Q70 360 150 372 T300 366 T470 374 T640 356 L640 400Z" fill="#0b1f3f" />
                 <rect y="400" width={W} height="40" fill="url(#hw-snow)" />
                 {/* Stand. */}
@@ -251,6 +251,7 @@ export default function HowItWorks() {
               <span className="hw-tag" style={{ right: "83.4%", top: "47.2%", maxWidth: "15.5%", textAlign: "right" }}>Mist nozzles</span>
               <span className="hw-tag" style={{ left: "27.2%", top: "76.4%" }}>Nucleator</span>
               <div className="hw-wb" style={tint(`var(--q${o.q})`)}><span>Wet bulb</span><b>{t(o.wbC)}</b>{QUALITY[o.q].name}</div>
+              <h2 className="hw-verdict" style={tint(say.tone)} aria-live="polite">{say.title}</h2>
             </div>
             <p className="hw-key">
               <span><i className="line" style={tint("#3b82f6")} />Water</span>
@@ -259,37 +260,52 @@ export default function HowItWorks() {
               <span><i className="specks" />Ice seeds</span>
               <span><i style={tint("#fff")} />Snow</span>
             </p>
-            <figcaption aria-live="polite">
-              <h2 className="hw-verdict" style={tint(say.tone)}>{say.title}</h2>
-              <p className="mute">{body}</p>
+            <figcaption>
+              <p className="mute" aria-live="polite">{body}</p>
+              <p className="mute">At {t(setup.tempC)} and {setup.rh}% humidity, a flying water drop cools to about {t(o.wbC)}. That’s the wet bulb.</p>
               <p className="mute"><small>An illustration of the idea, not a simulator.</small></p>
             </figcaption>
           </figure>
 
-          <section className="panel hw-ctl" aria-label="Controls">
-            <h2>Try it</h2>
-            <div>
-              <label htmlFor="hw-t"><span>Air temperature</span> <span>{t(setup.tempC)}</span></label>
-              <input id="hw-t" type="range" min={lo} max={hi} step="1" value={Math.round(inUnit(setup.tempC, unit))} onChange={(e) => set({ tempC: fromUnit(Number(e.target.value), unit) })} />
-            </div>
-            <div>
-              <label htmlFor="hw-h"><span>Humidity</span> <span>{setup.rh}%</span></label>
-              <input id="hw-h" type="range" min="10" max="100" step="5" value={setup.rh} onChange={(e) => set({ rh: Number(e.target.value) })} />
-            </div>
-            <p className="mute">At {t(setup.tempC)} and {setup.rh}% humidity, a flying water drop cools to about {t(o.wbC)}. That’s the wet bulb.</p>
-            <hr />
-            <div className="hw-row">
-              <button aria-pressed={setup.waterOn} onClick={() => set({ waterOn: !setup.waterOn })}>Water {setup.waterOn ? "on" : "off"}</button>
-              <button aria-pressed={setup.airOn} onClick={() => set({ airOn: !setup.airOn })}>Air {setup.airOn ? "on" : "off"}</button>
-            </div>
-            <div role="group" aria-labelledby="hw-mix">
-              <p id="hw-mix"><b>Water into the nucleator</b> <span className="mute">(the small red knob)</span></p>
-              <div className="hw-row">
-                {MIXES.map(([mix, label]) => <button key={mix} aria-pressed={setup.mix === mix} onClick={() => set({ mix })}>{label}</button>)}
+          <div className="hw-side">
+            <section className="panel hw-ctl" aria-label="Controls">
+              <h2>Try it</h2>
+              <div className="hw-slide">
+                <label htmlFor="hw-t">Air temp</label>
+                <input id="hw-t" type="range" min={lo} max={hi} step="1" value={Math.round(inUnit(setup.tempC, unit))} aria-valuetext={t(setup.tempC)} onChange={(e) => set({ tempC: fromUnit(Number(e.target.value), unit) })} />
+                <span aria-hidden="true">{t(setup.tempC)}</span>
               </div>
-            </div>
-            <button onClick={reset}>Start over</button>
-          </section>
+              <div className="hw-slide">
+                <label htmlFor="hw-h">Humidity</label>
+                <input id="hw-h" type="range" min="10" max="100" step="5" value={setup.rh} aria-valuetext={`${setup.rh}%`} onChange={(e) => set({ rh: Number(e.target.value) })} />
+                <span aria-hidden="true">{setup.rh}%</span>
+              </div>
+              <div className="hw-mix" role="group" aria-labelledby="hw-mix">
+                <p id="hw-mix"><b>Nucleator water</b> <span className="mute">(the red knob)</span></p>
+                <div className="seg">
+                  {MIXES.map(([mix, label]) => <button key={mix} aria-pressed={setup.mix === mix} onClick={() => set({ mix })}>{label}</button>)}
+                </div>
+              </div>
+              <div className="hw-row">
+                <button aria-pressed={setup.waterOn} onClick={() => set({ waterOn: !setup.waterOn })}>Water {setup.waterOn ? "on" : "off"}</button>
+                <button aria-pressed={setup.airOn} onClick={() => set({ airOn: !setup.airOn })}>Air {setup.airOn ? "on" : "off"}</button>
+                <button className="link" onClick={reset}>Start over</button>
+              </div>
+            </section>
+
+            <section className="panel hw-steps" aria-labelledby="hw-steps">
+              <h2 id="hw-steps">From hose to snow, in five steps</h2>
+              <div className="hw-row">
+                {steps.map(([name], i) => <button key={name} aria-pressed={step === i} onClick={() => setStep(i)}>{i + 1}. {name}</button>)}
+              </div>
+              <h3>{step + 1}. {steps[step][0]}</h3>
+              <p>{steps[step][1]}</p>
+              <div className="hw-row">
+                <button onClick={() => setStep((step + 4) % 5)} aria-label="Previous step">Back</button>
+                <button onClick={() => setStep((step + 1) % 5)} aria-label="Next step">Next</button>
+              </div>
+            </section>
+          </div>
         </div>
 
         <section className="panel hw-fig" aria-labelledby="hw-close">
@@ -305,19 +321,6 @@ export default function HowItWorks() {
             <span><svg viewBox="-7 -7 14 14" aria-hidden="true"><path d="M-6.5 0H6.5M-3.25 -5.6L3.25 5.6M-3.25 5.6L3.25 -5.6" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" /><circle r="4.4" fill="#fff" /></svg>Snow grain</span>
           </p>
           <p aria-hidden="true">{say.close}</p>
-        </section>
-
-        <section className="panel" aria-labelledby="hw-steps">
-          <h2 id="hw-steps">From hose to snow, in five steps</h2>
-          <div className="hw-row">
-            {steps.map(([name], i) => <button key={name} aria-pressed={step === i} onClick={() => setStep(i)}>{i + 1}. {name}</button>)}
-          </div>
-          <h3>{step + 1}. {steps[step][0]}</h3>
-          <p>{steps[step][1]}</p>
-          <div className="hw-row">
-            <button onClick={() => setStep((step + 4) % 5)} aria-label="Previous step">Back</button>
-            <button onClick={() => setStep((step + 1) % 5)} aria-label="Next step">Next</button>
-          </div>
         </section>
 
         <section aria-labelledby="hw-myths">
