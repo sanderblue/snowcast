@@ -1,6 +1,7 @@
 // The snow map's layers, colors, links and number reading. The tiles come from scripts/snow-tiles.mjs.
+import { QUALITY, type Forecast } from "@snow/shared";
 import type { ExpressionSpecification } from "maplibre-gl";
-import type { Unit } from "./format";
+import { wall, when, type Unit } from "./format";
 
 export type LayerId = "depth" | "water";
 /** What the tile script writes beside the tiles. */
@@ -38,14 +39,27 @@ export function lift(layer: LayerId, zoom: number, pitch: number): number {
 /** Millimetres as people read them: "No snow", "under 0.1 in", "3.4 in", "27 in". */
 export function amount(mm: number, unit: Unit): string {
   if (!mm) return "No snow";
+  if (mm === ODD) return "Not reliable";
   const v = mm / mmPer(unit);
   if (v < 0.1) return `under 0.1 ${unitName(unit)}`;
   return `${v < 9.95 ? Number(v.toFixed(1)) : Math.round(v).toLocaleString("en-US")} ${unitName(unit)}`;
 }
 
+/** Whether you could make snow at a spot, in one line. */
+export function snowmaking(f: Forecast): string {
+  const now = wall(f.now.time), w = f.windows[0];
+  if (f.now.q === 3)
+    return !w ? "Too warm to make snow all week" : w.start === f.nowIndex ? "Just too warm to make snow right now" : `Too warm to make snow until ${when(wall(f.hours[w.start].time), now)}`;
+  const good = `${QUALITY[f.now.q].name} for making snow now`;
+  if (w?.start !== f.nowIndex) return `${good}, but warming up`;
+  return w.open ? `${good}, and cold enough all week` : `${good}, until ${when(wall(f.hours[w.end].time), now).replace(" around ", " at ")}`;
+}
+
 const SIZE = 512;
 /** Marks a pixel NOAA gives no value for. No snow is that deep: the data stops at 32,767. */
 export const NONE = 0xffff;
+/** Marks one where its number can't be right: deeper than any snow measured in the US. */
+export const ODD = 0xfffe;
 
 /** Which tile holds a point, and which of its pixels. */
 export function pixelAt(lat: number, lon: number, z: number) {
@@ -55,10 +69,10 @@ export function pixelAt(lat: number, lon: number, z: number) {
   return { x: Math.floor(px / SIZE), y: Math.floor(py / SIZE), i: (py % SIZE) * SIZE + (px % SIZE) };
 }
 
-/** A tile's pixels as millimetres: red * 256 + green, or NONE where blue is set. */
+/** A tile's pixels as millimetres: red * 256 + green, or what blue marks instead. */
 export function decode(rgba: ArrayLike<number>): Uint16Array {
   const mm = new Uint16Array(rgba.length / 4);
-  for (let i = 0, o = 0; i < mm.length; i++, o += 4) mm[i] = rgba[o + 2] ? NONE : rgba[o] * 256 + rgba[o + 1];
+  for (let i = 0, o = 0; i < mm.length; i++, o += 4) mm[i] = !rgba[o + 2] ? rgba[o] * 256 + rgba[o + 1] : rgba[o + 2] === 2 ? ODD : NONE;
   return mm;
 }
 
@@ -97,7 +111,7 @@ export function cap(rgba: Uint8ClampedArray, max: number) {
     if (rgba[o] * 256 + rgba[o + 1] > most) { rgba[o] = most >> 8; rgba[o + 1] = most & 255; }
 }
 
-/** Millimetres at a point, or null where NOAA has none: lakes, the sea, and outside the lower 48. */
+/** Millimetres at a point, ODD where they can't be right, or null where NOAA has none: lakes, the sea, and outside the lower 48. */
 export async function valueAt(url: (z: number, x: number, y: number) => string, meta: Meta, lat: number, lon: number, zoom = Infinity): Promise<number | null> {
   const [w, s, e, n] = meta.bounds;
   if (lon < w || lon > e || lat < s || lat > n) return null;
@@ -117,7 +131,11 @@ export async function valueAt(url: (z: number, x: number, y: number) => string, 
   }
 }
 
-export interface Pin { lat: number; lon: number; name: string }
+/** `own` marks the visitor's own location, or a spot near it: it never goes in an address. */
+export interface Pin { lat: number; lon: number; name: string; own?: boolean }
+/** What to call a spot that isn't a town: "39.64°N 106.37°W". */
+export const pinName = (p: Pin) =>
+  p.name || `${Math.abs(p.lat).toFixed(2)}°${p.lat < 0 ? "S" : "N"} ${Math.abs(p.lon).toFixed(2)}°${p.lon < 0 ? "W" : "E"}`;
 /** Everything a shared link carries. `at` is latitude, longitude and zoom; `tilt` is there in 3D: degrees from straight down, and from north. */
 export interface View { layer: LayerId; from: number; at?: [number, number, number]; tilt?: [number, number]; pin?: Pin }
 

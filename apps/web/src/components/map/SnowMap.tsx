@@ -1,13 +1,15 @@
 "use client";
 
-import type { Place } from "@snow/shared";
+import type { Forecast, Place } from "@snow/shared";
 import type { ExpressionSpecification, Map as LibreMap, Marker, StyleSpecification } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import PlacePicker from "@/components/PlacePicker";
+import { api } from "@/lib/api";
 import { isUnit, type Unit } from "@/lib/format";
+import { pageLink } from "@/lib/kit";
 import { denied, native, position } from "@/lib/location";
-import { amount, LAYERS, lift, MAX_TILT, paint, RAMP, readView, shapeTile, unitName, valueAt, writeView, type LayerId, type Meta, type Pin, type View } from "@/lib/snowmap";
+import { amount, LAYERS, lift, MAX_TILT, ODD, paint, pinName, RAMP, readView, shapeTile, snowmaking, unitName, valueAt, writeView, type LayerId, type Meta, type Pin, type View } from "@/lib/snowmap";
 import { load, save } from "@/lib/store";
 
 const SITE = "https://snowcast.sanderblue.com";
@@ -73,6 +75,10 @@ async function json<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 type Reading = { key: string; mm?: Record<LayerId, number | null>; failed?: boolean };
+type Air = { key: string; data?: Forecast; failed?: boolean };
+const isYes = (x: unknown): x is boolean => typeof x === "boolean";
+/** On a phone the panel lies across the bottom and folds away; see the same width in the styles. */
+const narrow = () => innerWidth <= 760;
 const keyOf = (p: Pin) => `${p.lat},${p.lon}`;
 
 export default function SnowMap() {
@@ -82,6 +88,9 @@ export default function SnowMap() {
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
   const [attempt, setAttempt] = useState(0);
   const [reading, setReading] = useState<Reading>({ key: "" });
+  const [air, setAir] = useState<Air>({ key: "" });
+  const [seen, setSeen] = useState(0);
+  const [shut, setShut] = useState(false);
   const [note, setNote] = useState("");
   const [stale, setStale] = useState(false);
   const [menu, setMenu] = useState(false);
@@ -104,8 +113,7 @@ export default function SnowMap() {
   /** Keeps what matters clear of the panel: beside it on a wide screen, above it on a phone. */
   function room() {
     const p = panel.current!.getBoundingClientRect();
-    const wide = innerWidth > 760;
-    return { top: 72, right: 16, left: wide ? p.right + 8 : 16, bottom: wide ? 16 : p.height + 8 };
+    return { top: 72, right: 16, left: narrow() ? 16 : p.right + 8, bottom: narrow() ? p.height + 8 : 16 };
   }
 
   useEffect(() => {
@@ -116,6 +124,7 @@ export default function SnowMap() {
     if (!attempt) {
       setView(start);
       setUnit(load("unit", isUnit) ?? "F");
+      setShut(load("map-shut", isYes) ?? false);
     }
     setState("loading");
     /* eslint-enable react-hooks/set-state-in-effect */
@@ -156,7 +165,12 @@ export default function SnowMap() {
         const h = home.current, c = m.getCenter().wrap();
         if (h && Math.min(Math.hypot(lat - h.lat, lon - h.lon), Math.hypot(c.lat - h.lat, c.lng - h.lon)) > 1) home.current = null;
         setNote("");
-        setView((v) => ({ ...v, pin: { lat, lon, name: "" } }));
+        setView((v) => ({ ...v, pin: { lat, lon, name: "", own: !!home.current } }));
+        // On a phone the reading makes the panel taller: keep the spot above it.
+        requestAnimationFrame(() => {
+          const under = m.project([lon, lat]).y - panel.current!.getBoundingClientRect().top + 12;
+          if (narrow() && under > 0) m.panBy([0, under]);
+        });
       };
       m.on("click", (ev) => pick(ev.lngLat.lat, ev.lngLat.wrap().lng));
       canvas.addEventListener("keydown", (ev) => {
@@ -180,7 +194,7 @@ export default function SnowMap() {
           el.hidden = mm === null;
           if (mm === null) return;
           // Zoomed out, a pixel is the average of several squares of NOAA's grid.
-          el.textContent = `${mm && m.getZoom() < info.zooms[1] ? "about " : ""}${amount(mm, u)}`.replace("about under", "under");
+          el.textContent = `${mm && mm !== ODD && m.getZoom() < info.zooms[1] ? "about " : ""}${amount(mm, u)}`.replace("about under", "under");
           el.style.transform = `translate(${ev.point.x}px, ${ev.point.y}px) translate(-50%, calc(-100% - 14px))`;
         }, hide);
       });
@@ -254,6 +268,23 @@ export default function SnowMap() {
     };
   }, [pin, meta]);
 
+  // Whether you could make snow there. Asked again on a return to the page, as "now" may be hours later; a recent answer
+  // comes from the cache.
+  useEffect(() => {
+    const again = () => document.visibilityState === "visible" && setSeen((n) => n + 1);
+    document.addEventListener("visibilitychange", again);
+    return () => document.removeEventListener("visibilitychange", again);
+  }, []);
+  useEffect(() => {
+    if (!pin) return;
+    const key = keyOf(pin), stop = new AbortController();
+    api.forecast({ ...pin, region: "" }, stop.signal).then(
+      (data) => !stop.signal.aborted && setAir({ key, data }),
+      () => !stop.signal.aborted && setAir({ key, failed: true }),
+    );
+    return () => stop.abort();
+  }, [pin, seen]);
+
   // The address always leads back to what's on screen, except when that is the visitor's own location.
   const query = () => writeView(home.current ? { layer, from, tilt } : view);
   useEffect(() => {
@@ -268,6 +299,7 @@ export default function SnowMap() {
   }
   function goTo(p: Pin, own = false) {
     home.current = own ? p : null;
+    p = { ...p, own };
     closeMenu();
     setNote("");
     // The old center goes too: it may be the visitor's home, and the map only reports the new one when it lands.
@@ -293,6 +325,19 @@ export default function SnowMap() {
     setView((v) => ({ ...v, at: undefined, pin: undefined }));
     map.current?.fitBounds([w, s, e, 50], { padding: room(), absolutePadding: true });
   }
+  function fold(next: boolean) {
+    setShut(next);
+    save("map-shut", next);
+    // Once the panel has its new height, what was in the middle of the free part goes to its new middle. Unfolding would
+    // cover a spot lower down, so then the spot goes there.
+    requestAnimationFrame(() => narrow() && map.current?.easeTo({ padding: room(), ...(pin && !next && { center: [pin.lon, pin.lat] }) }));
+  }
+  /** Where a drag of the panel's handle started, and whether it moved enough not to count as a tap. */
+  const grab = useRef({ y: 0, moved: false });
+  /** The visitor's own location goes to the forecast page through this tab's storage, not the address. */
+  function handOver(p: Pin) {
+    if (p.own) save("link", { name: pinName(p), region: "", lat: p.lat, lon: p.lon }, true);
+  }
   function toggle3d() {
     setNote(solid ? "" : matchMedia("(pointer: coarse)").matches ? "Twist two fingers to turn, or slide them to tilt." : "Drag with the right button to turn and tilt the map, or hold Shift and use the arrow keys.");
     setView((v) => ({ ...v, tilt: solid ? undefined : [55, 0] }));
@@ -314,6 +359,7 @@ export default function SnowMap() {
   const steps = LAYERS[layer][unit];
   const shown = pin && reading.key === keyOf(pin) ? reading : undefined;
   const time = meta && new Date(meta.time).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric" });
+  const make = pin && air.key === keyOf(pin) ? air : undefined;
   const range = from ? `Over ${steps[from]} ${unitName(unit)}` : "All snow";
 
   return (
@@ -347,7 +393,15 @@ export default function SnowMap() {
 
       <button className="smap-3d" aria-label="3D snow" aria-pressed={solid} disabled={state !== "ready"} onClick={toggle3d}>3D</button>
 
-      <section className="smap-panel" ref={panel} aria-label="Snow map controls">
+      <section className={`smap-panel${shut ? " smap-shut" : ""}${pin ? " smap-pinned" : ""}`} ref={panel} aria-label="Snow map controls">
+        <button className="smap-grab" aria-expanded={!shut} aria-label="Map controls"
+          onPointerDown={(e) => { grab.current = { y: e.clientY, moved: false }; e.currentTarget.setPointerCapture(e.pointerId); }}
+          onPointerUp={(e) => {
+            const by = e.clientY - grab.current.y;
+            grab.current.moved = Math.abs(by) > 12;
+            if (grab.current.moved) fold(by > 0);
+          }}
+          onClick={(e) => { if (!e.detail || !grab.current.moved) fold(!shut); }} />
         <div className="smap-row">
           <div className="seg" role="group" aria-label="What to show">
             {IDS.map((id) => <button key={id} aria-pressed={layer === id} onClick={() => setView((v) => ({ ...v, layer: id }))}>{LAYERS[id].name}</button>)}
@@ -362,6 +416,7 @@ export default function SnowMap() {
           : shown?.failed ? <p className="mute">Couldn’t read the snow there. Pick the spot again to retry.</p>
           : !shown?.mm ? <p className="mute">Reading the snow…</p>
           : shown.mm.depth === null ? <p className="mute">No snow data here. It covers land in the lower 48 states.</p>
+          : shown.mm.depth === ODD ? <p className="mute">NOAA’s number can’t be right here: it’s deeper than any snow measured in the US.</p>
           : (
             <dl>
               {IDS.map((id) => <div key={id}><dt>{LAYERS[id].name}</dt><dd>{amount(shown.mm![id] ?? 0, unit)}</dd></div>)}
@@ -369,14 +424,22 @@ export default function SnowMap() {
           )}
           {pin && (
             <p className="smap-where">
-              {pin.name || `${Math.abs(pin.lat).toFixed(2)}°${pin.lat < 0 ? "S" : "N"} ${Math.abs(pin.lon).toFixed(2)}°${pin.lon < 0 ? "W" : "E"}`}
+              {pinName(pin)}
               <button className="link" onClick={() => setView((v) => ({ ...v, pin: undefined }))}>Clear</button>
             </p>
           )}
         </div>
 
+        {pin && shown?.mm?.depth !== null && (
+          <a className="smap-make" href={pageLink("") + (pin.own ? "" : `?${new URLSearchParams({ name: pinName(pin), region: "", lat: pin.lat.toFixed(4), lon: pin.lon.toFixed(4) })}`)}
+            onClick={() => handOver(pin)} style={{ "--c": make?.data ? `var(--q${make.data.now.q})` : "var(--mute)" } as CSSProperties}>
+            <span>{make?.data ? snowmaking(make.data) : make?.failed ? "Couldn’t check the snowmaking weather" : "Checking the snowmaking weather…"}</span>
+            <b>Forecast</b>
+          </a>
+        )}
+
         <div className="smap-legend" style={{ "--ramp": RAMP.join(","), "--off": `${(from / (RAMP.length - 1)) * 100}%` } as CSSProperties}>
-          <label htmlFor="smap-from">Show <b>{range.toLowerCase()}</b></label>
+          <label htmlFor="smap-from">{LAYERS[layer].name} ({unitName(unit)}): <b>{range.toLowerCase()}</b></label>
           <input id="smap-from" type="range" min={0} max={RAMP.length - 1} step={1} value={from} aria-valuetext={range} onChange={(e) => setView((v) => ({ ...v, from: Number(e.target.value) }))} />
           <div className="smap-ticks" aria-hidden="true">{steps.map((v, i) => <span key={v}>{i ? v : `≤${v}`}</span>)}</div>
         </div>
@@ -387,7 +450,7 @@ export default function SnowMap() {
         </div>
         <p className="smap-note" role="status">{note}</p>
         <p className="smap-credit">
-          {time && <>{stale ? "NOAA hasn’t sent a newer map since" : "Snow as of"} {time}. Modeled on a grid of about 1 km, so your yard can differ.{" "}</>}
+          {time && <>{stale ? "NOAA hasn’t sent a newer map since" : "Snow as of"} {time}. <span className="smap-long">Modeled on a grid of about 1 km, so your yard can differ. </span></>}
           {solid && <b>3D height is the amount of snow, exaggerated, not the land. </b>}
           Snow: <a href="https://nsidc.org/data/g02158">NOAA SNODAS</a>. Map: <a href="https://openfreemap.org">OpenFreeMap</a>, <a href="https://www.openmaptiles.org/">© OpenMapTiles</a>, data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.
         </p>

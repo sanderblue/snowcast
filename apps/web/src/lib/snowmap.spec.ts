@@ -1,13 +1,14 @@
+import { analyseForecast } from "@snow/shared";
 import { expect, it } from "vitest";
 import { png, tilePixels, untar } from "../../scripts/snow-tiles.mjs";
-import { amount, cap, decode, LAYERS, lift, NONE, paint, pixelAt, RAMP, readView, writeView } from "./snowmap";
+import { amount, cap, decode, LAYERS, lift, NONE, ODD, paint, pinName, pixelAt, RAMP, readView, snowmaking, writeView } from "./snowmap";
 
 /** A made-up 1/120° grid around Vail, each cell with its own depth, and one lake cell. */
 const grid = (() => {
   const cols = 240, rows = 240;
   const cells = Int16Array.from({ length: cols * rows }, (_, i) => i % 20_000);
   cells[100 * cols + 100] = -9999;
-  return { cols, rows, none: -9999, west: -107, east: -105, south: 39, north: 41, cells, time: "" };
+  return { cols, rows, none: -9999, west: -107, east: -105, south: 39, north: 41, cells, odd: new Uint8Array(cells.length), time: "" };
 })();
 const read = (lat: number, lon: number, z: number) => {
   const { x, y, i } = pixelAt(lat, lon, z);
@@ -78,4 +79,43 @@ it("keeps the few glaciers with impossible depths from towering over the 3D map"
   const rgba = Uint8ClampedArray.from([127, 255, 0, 255, 3, 232, 0, 255, 0, 0, 1, 255]);
   cap(rgba, 3657.6);
   expect([...decode(rgba)]).toEqual([3658, 1000, NONE]);
+});
+
+it("flags a depth that can't be right, and leaves it out of the averages", () => {
+  const odd = new Uint8Array(grid.cells.length);
+  const at = 60 * 240 + 60;
+  odd[at] = 1;
+  const cells = grid.cells.map((_, i) => (i === at ? 32_767 : 500));
+  const seen = (z: number) => {
+    const { x, y, i } = pixelAt(41 - 60.5 / 120, -107 + 60.5 / 120, z);
+    const rgb = tilePixels({ ...grid, cells, odd }, z, x, y);
+    return decode([rgb[i * 3], rgb[i * 3 + 1], rgb[i * 3 + 2], 255])[0];
+  };
+  expect(seen(7)).toBe(ODD);
+  expect(seen(4)).toBe(500);
+  expect(amount(ODD, "F")).toBe("Not reliable");
+});
+
+it("says in one line whether a spot can make snow", () => {
+  /** Noon on a Friday, then one hour per letter: c is cold enough, w is too warm. */
+  const say = (now: "c" | "w", hours: string) => {
+    const temp = (k: string) => (k === "c" ? -12 : 10);
+    const time = [...hours].map((_, i) => new Date(Date.UTC(2027, 0, 1, 12 + i)).toISOString().slice(0, 16));
+    const flat = time.map(() => 50);
+    return snowmaking(analyseForecast({
+      lat: 0, lon: 0, timezone: "UTC", now: { time: "2027-01-01T12:15", tempC: temp(now), rh: 50, code: 0, windMph: 0 },
+      hourly: { time, tempC: [...hours].map(temp), rh: flat, code: flat, windMph: flat },
+    }));
+  };
+  expect(say("c", "cccw")).toBe("Ideal for making snow now, until today at 3 PM");
+  expect(say("c", "cccc")).toBe("Ideal for making snow now, and cold enough all week");
+  expect(say("c", "wwcc")).toBe("Ideal for making snow now, but warming up");
+  expect(say("w", "wwwwwwc")).toBe("Too warm to make snow until tonight around 6 PM");
+  expect(say("w", "ccw")).toBe("Just too warm to make snow right now");
+  expect(say("w", "www")).toBe("Too warm to make snow all week");
+});
+
+it("names a spot that isn't a town by its position", () => {
+  expect(pinName({ lat: 39.6403, lon: -106.3742, name: "" })).toBe("39.64°N 106.37°W");
+  expect(pinName({ lat: 39.6403, lon: -106.3742, name: "Vail" })).toBe("Vail");
 });

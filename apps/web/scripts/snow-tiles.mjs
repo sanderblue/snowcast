@@ -10,6 +10,8 @@ const ARCHIVE = "https://noaadata.apps.nsidc.org/NOAA/G02158/masked";
 const OUT = fileURLToPath(new URL("../public/snow", import.meta.url));
 /** Part of the file name NOAA gives each layer. Both hold whole millimetres. */
 const LAYERS = { depth: "11036tS", water: "11034tS" };
+/** Deeper than any snow measured in the US: 451 inches, at Tamarack, California, in 1911. NOAA's model goes past it on a few glaciers. */
+const RECORD = 11_455;
 const SIZE = 512;
 /** 3D takes its shape from one or two zooms below the one on screen, so these start at the whole world. Zoom 7 is the first level finer than the data's 1/120° grid. */
 const ZOOMS = [0, 1, 2, 3, 4, 5, 6, 7];
@@ -72,24 +74,28 @@ function spans(tile, z, count, toCell) {
   });
 }
 
-/** RGB pixels: millimetres = red * 256 + green; blue is 1 where NOAA has no value (sea, lakes, outside the US). */
+/**
+ * RGB pixels: millimetres = red * 256 + green. Blue is 1 where NOAA has no value (sea, lakes, outside the US), and 2
+ * where its depth can't be right (`g.odd`, one flag per cell). Those cells stay out of the averages.
+ */
 export function tilePixels(g, z, x, y) {
   const cols = spans(x, z, g.cols, (t) => ((lonOf(t) - g.west) / (g.east - g.west)) * g.cols);
   const rows = spans(y, z, g.rows, (t) => ((g.north - latOf(t)) / (g.north - g.south)) * g.rows);
   const px = Buffer.alloc(SIZE * SIZE * 3);
   for (let j = 0, o = 0; j < SIZE; j++) {
     for (let i = 0; i < SIZE; i++, o += 3) {
-      let sum = 0, n = 0;
+      let sum = 0, n = 0, odd = 0;
       if (rows[j] && cols[i]) {
         for (let r = rows[j][0]; r <= rows[j][1]; r++) {
           for (let c = cols[i][0]; c <= cols[i][1]; c++) {
-            const v = g.cells[r * g.cols + c];
-            if (v !== g.none) { sum += v; n++; }
+            const at = r * g.cols + c, v = g.cells[at];
+            if (g.odd[at]) odd = v;
+            else if (v !== g.none) { sum += v; n++; }
           }
         }
       }
-      if (n) px.writeUInt16BE(Math.round(sum / n), o);
-      else px[o + 2] = 1;
+      if (n || odd) px.writeUInt16BE(n ? Math.round(sum / n) : odd, o);
+      if (!n) px[o + 2] = odd ? 2 : 1;
     }
   }
   return px;
@@ -144,10 +150,12 @@ async function main() {
   const files = untar(await latest());
   const tmp = `${OUT}.new`;
   rmSync(tmp, { recursive: true, force: true });
+  const odd = Uint8Array.from(readGrid(files, LAYERS.depth).cells, (v) => (v > RECORD ? 1 : 0));
   let meta;
   for (const [name, code] of Object.entries(LAYERS)) {
-    const g = readGrid(files, code);
+    const g = { ...readGrid(files, code), odd };
     assert(!meta || meta.time === g.time, "Depth and water are from different times");
+    assert(g.cells.length === odd.length, "Depth and water are on different grids");
     meta = { time: g.time, bounds: [g.west, g.south, g.east, g.north], zooms: [ZOOMS[0], ZOOMS.at(-1)] };
     let bytes = 0, count = 0;
     for (const z of ZOOMS) {

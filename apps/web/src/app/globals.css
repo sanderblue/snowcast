@@ -577,6 +577,12 @@ footer .eyebrow, footer .eyebrow a { color: var(--ink); }
 .smap-read dd { margin: 0; font: 600 30px/1.1 var(--head); }
 .smap-read .smap-where { display: flex; align-items: center; gap: 8px; min-height: 32px; color: var(--mute); }
 .smap-where .link { min-height: 32px; font-size: 15px; }
+/* What the spot is like for making snow, and the way to its forecast. */
+.smap-make { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-bottom: 10px; padding: 6px 12px; border-radius: 12px; font-size: 14px; line-height: 1.3; text-decoration: none; color: var(--ink); background: var(--cell); }
+.smap-make::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+.smap-make span { flex: 1; }
+.smap-make b { font-weight: 600; color: var(--q1); text-decoration: underline; }
+.smap-grab { display: none; }
 .smap-legend label { font-size: 14px; color: var(--mute); }
 .smap-legend label b { color: var(--ink); font-weight: 600; }
 /* The legend is the filter: a slider whose track is the color scale. Its thumb is 24px, so the scale starts and ends 12px in. */
@@ -596,11 +602,19 @@ footer .eyebrow, footer .eyebrow a { color: var(--ink); }
 .smap-credit a { color: inherit; }
 .smap-credit b { color: var(--ink); font-weight: 600; }
 @media (max-width: 760px) {
-  .smap-panel { left: 0; right: 0; bottom: 0; width: auto; max-height: 62%; padding: 10px 14px 8px; border-width: 1px 0 0; border-radius: 22px 22px 0 0; }
+  .smap-panel { left: 0; right: 0; bottom: 0; width: auto; max-height: 66%; padding: 10px 14px 8px; border-width: 1px 0 0; border-radius: 22px 22px 0 0; }
   /* The place sits beside its numbers instead of under them: the map needs the height. */
   .smap-read { display: flex; justify-content: space-between; gap: 12px; min-height: 52px; margin: 10px 0 4px; }
   .smap-read dl { gap: 18px; flex: none; }
   .smap-read .smap-where { display: block; text-align: right; font-size: 14px; line-height: 20px; }
   .smap-where .link { padding-right: 0; }
   .smap-credit { margin-top: 8px; font-size: 11px; }
+  /* The handle folds the panel down to the color scale, or to the reading once a spot is picked. */
+  .smap-panel { padding-top: 0; }
+  .smap-grab { display: grid; place-items: center; width: 100%; min-height: 28px; padding: 0; border: 0; border-radius: 0; touch-action: none; }
+  .smap-grab::before { content: ""; width: 40px; height: 5px; border-radius: 3px; background: var(--mute); }
+  .smap-shut > :not(.smap-grab, .smap-legend, .smap-note, .smap-credit), .smap-shut.smap-pinned > .smap-legend, .smap-shut .smap-long { display: none; }
+  .smap-shut.smap-pinned > .smap-read { display: flex; margin-top: 0; }
+  .smap-shut.smap-pinned > .smap-make { display: flex; }
+  .smap-shut .smap-ticks { margin-bottom: 0; }
 }
