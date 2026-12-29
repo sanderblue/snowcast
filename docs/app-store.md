@@ -93,6 +93,7 @@ Bundle ID `com.sanderblue.snowcast`, iPhone only, iOS 16+, version 1.0.2 (5).
   - Linked to the user's identity: **No**
   - Used for tracking: **No**
 - Nothing else: no contact info, identifiers, usage data, diagnostics or purchases.
+- The website uses Google Analytics; the app does not (`apps/web/src/lib/analytics.ts` stops there). Turning it on in the app would mean declaring Usage Data here and in the privacy manifests.
 - Town searches go to Open-Meteo to find places. They are not stored or linked to anyone; if a reviewer asks, they fall under "Search History, not linked, app functionality".
 
 ## Notes for App Review

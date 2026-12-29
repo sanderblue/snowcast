@@ -9,13 +9,34 @@ export default function Privacy() {
       <div className="wrap">
         <p className="eyebrow"><a href="./">← Snowgun</a></p>
         <h1>Privacy</h1>
-        <p className="mute">Last updated December 26, 2026. This covers the Snowgun website and the Snowgun iOS app.</p>
+        <p className="mute">Last updated December 28, 2026. This covers the Snowgun website and the Snowgun iOS app.</p>
 
         <h2>The short version</h2>
         <p>
-          Snowgun has no accounts, no ads, no analytics and no tracking, and no server of its own. Nothing you do in it is
-          sent to us. To show a forecast, your device asks two weather and map services directly, as described below.
+          Snowgun has no accounts, no ads and no server of its own. To show a forecast, your device asks two weather and map
+          services directly, as described below. The website uses Google Analytics to count visits and see which controls
+          get used. The iOS app has no analytics and no tracking.
         </p>
+
+        <h2>Analytics on the website</h2>
+        <ul>
+          <li>
+            The website, but not the iOS app, uses Google Analytics. It tells us which pages are viewed and scrolled, which
+            links to other sites are followed, and which buttons and sliders are used on the 3D model, How it works and Build
+            yours pages.
+          </li>
+          <li>
+            Google also receives your IP address, your browser and device type, your approximate area (worked out from the IP
+            address) and the page that linked you here. It sets cookies to tell a new visit from a returning one.
+          </li>
+          <li>We do not send Google your forecast location, the town you chose, or anything you type.</li>
+          <li>Ad features are off. In the European Economic Area, the UK and Switzerland, analytics cookies are off too.</li>
+          <li>
+            To opt out, use <a href="https://tools.google.com/dlpage/gaoptout">Google’s opt-out add-on</a> or any tracker
+            blocker. The site works the same. See{" "}
+            <a href="https://policies.google.com/technologies/partner-sites">how Google uses this data</a>.
+          </li>
+        </ul>
 
         <h2>Your location</h2>
         <ul>
@@ -54,7 +75,7 @@ export default function Privacy() {
         </p>
 
         <h2>Children</h2>
-        <p>Snowgun collects no personal information from anyone, including children.</p>
+        <p>Snowgun is not aimed at children, and never asks anyone for their name, contact details or age.</p>
 
         <h2>Questions</h2>
         <p>
