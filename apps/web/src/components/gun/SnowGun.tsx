@@ -188,7 +188,7 @@ export default function SnowGun() {
                 <div><dt>Type</dt><dd>{kind.spec}</dd></div>
                 <div><dt>Rated</dt><dd>{kind.rated}</dd></div>
                 <div><dt>Cost</dt><dd>{usd(kind.cost)}{kind.pack ? ` for a ${kind.pack}` : kind.qty > 1 ? ` for ${kind.qty}` : ""}</dd></div>
-                <div><dt>Buy</dt><dd><a href={kind.url}>{kind.sku}</a></dd></div>
+                <div><dt>Buy</dt><dd><a href={kind.url} target="_blank" rel="noopener">{kind.sku}</a></dd></div>
               </dl>
               <p>{kind.fit}</p>
             </details>
@@ -230,7 +230,7 @@ export default function SnowGun() {
                 <input type="checkbox" aria-label={`I have the ${k.name.toLowerCase()}`} checked={have.includes(id)} onChange={() => tick(id)} />
                 <button className="link" onClick={() => open(pieces.find((p) => p.kind === id)!.id)}>{k.n}. {k.qty > 1 && `${k.qty} × `}{k.name}</button>
                 <span className="cost">{usd(k.cost)}</span>
-                <small>{k.spec}. {k.rated}. <a href={k.url}>{k.sku}</a>{k.ask && <b> {k.ask}.</b>}</small>
+                <small>{k.spec}. {k.rated}. <a href={k.url} target="_blank" rel="noopener">{k.sku}</a>{k.ask && <b> {k.ask}.</b>}</small>
               </li>
             ))}
             {extras.map((e) => (
@@ -238,7 +238,7 @@ export default function SnowGun() {
                 <input type="checkbox" aria-label={`I have the ${e.name.toLowerCase()}`} checked={have.includes(e.name)} onChange={() => tick(e.name)} />
                 <span>{e.name}</span>
                 <span className="cost">{usd(e.cost)}</span>
-                <small>{e.does}. <a href={e.url}>{e.sku}</a>{e.ask && <b> {e.ask}.</b>}</small>
+                <small>{e.does}. <a href={e.url} target="_blank" rel="noopener">{e.sku}</a>{e.ask && <b> {e.ask}.</b>}</small>
               </li>
             ))}
           </ul>
