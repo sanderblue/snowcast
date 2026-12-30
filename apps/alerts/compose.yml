@@ -1,0 +1,39 @@
+# Everything that runs on the alert server's Droplet. See README.md.
+name: snowgun
+services:
+  alerts:
+    image: node:22-alpine
+    command: node /app/apps/alerts/src/server.ts
+    init: true
+    # Anyone can call it, so it gets no more rights than it needs.
+    user: node
+    read_only: true
+    cap_drop: [ALL]
+    environment:
+      HOST: 0.0.0.0
+      APNS_KEY_ID: ${APNS_KEY_ID:?}
+      APNS_TEAM_ID: MY72AYKYL4
+      APNS_KEY_FILE: /key/apns.p8
+      DB_FILE: /data/alerts.db
+    volumes:
+      - .:/app/apps/alerts:ro
+      - ../../packages/shared:/app/packages/shared:ro
+      - /etc/snowgun-alerts:/key:ro
+      - /var/lib/snowgun-alerts:/data
+    restart: unless-stopped
+    logging: &logging
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  # Adds HTTPS, and gets and renews the certificate by itself.
+  caddy:
+    image: caddy:2-alpine
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+    restart: unless-stopped
+    logging: *logging
+
+volumes:
+  caddy:

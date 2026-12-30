@@ -3,7 +3,7 @@
 The app and website were called Snowcast until December 19, 2026; the domain, repository and bundle ID still say snowcast.
 
 The iOS app is the website wrapped with [Capacitor](https://capacitorjs.com) 9 (`apps/web/ios`, Swift Package Manager, no CocoaPods).
-Bundle ID `com.sanderblue.snowcast`, iPhone only, iOS 16+, version 1.0.2 (5).
+Bundle ID `com.sanderblue.snowcast`, iPhone only, iOS 16+, version 1.0.3 (6).
 
 ## Status
 
@@ -24,6 +24,7 @@ Bundle ID `com.sanderblue.snowcast`, iPhone only, iOS 16+, version 1.0.2 (5).
 | App Review approval and release | Apple | Approved December 24, 2026: iOS 1.0 (2) Ready for Distribution, released automatically the same day. Live at https://apps.apple.com/us/app/id6849682715; App Store search can take a few days to list a new app |
 | Update 1.0.1 (3D snowmaker and build-your-own pages, bottom menu, forecast refresh when you come back to the app, rating prompt) | Claude, you sign in | Build 3 was submitted December 25, 2026, then removed from review and replaced by build 4, submitted December 26, 2026. Approved and live the same day. Checked in the Simulator and on a real iPhone. Screenshots are still the 1.0 set |
 | Update 1.0.2 (How it works: the picture stays in view while you change the controls) | Claude, you sign in | Build 5 submitted December 28, 2026; releases automatically on approval. Checked in the Simulator, not on a real iPhone. Screenshots are still the 1.0 set |
+| Cold-enough alerts (push notifications sent by `apps/alerts`) | Claude, you for the push key and Droplet | Alert server live December 29, 2026. Version 1.0.3 (6) uploaded to TestFlight the same day, not submitted; a real alert reached an iPhone 13 Pro on December 30, 2026. Before submitting: change the App Privacy answers, description and review notes below in App Store Connect |
 | TestFlight internal group "Me" (automatic distribution, build 1.0 (1)) | Claude | Done December 20, 2026 |
 
 ## What you need to do
@@ -75,10 +76,11 @@ Bundle ID `com.sanderblue.snowcast`, iPhone only, iOS 16+, version 1.0.2 (5).
   • A wet-bulb chart that shows why dry air makes snow at higher temperatures
   • Last 12 months of snowmaking days
   • A home-screen widget with the current answer
+  • An optional alert when it gets cold enough, at 27°F, 24°F or 20°F wet bulb
 
   Snowmaking needs a wet bulb of 27°F (−3°C) or colder; the best, driest snow comes at 20°F (−7°C) and below.
 
-  Private by design: no account, no ads, no tracking. Your location is rounded to about 1 km and stays on your phone, apart from the forecast and town-name lookups.
+  Private by design: no account, no ads, no tracking. Your location is rounded to about 1 km and stays on your phone, apart from the forecast and town-name lookups and, if you turn on alerts, the server that sends them.
 
   Weather data by Open-Meteo.com.
   ```
@@ -90,9 +92,10 @@ Bundle ID `com.sanderblue.snowcast`, iPhone only, iOS 16+, version 1.0.2 (5).
 - **Do you or your third-party partners collect data from this app?** Yes (the weather and place-name services receive coarse location).
 - **Data type**: Location → **Coarse Location**
   - Used for: **App Functionality** only
-  - Linked to the user's identity: **No**
+  - Linked to the user's identity: **Yes** from the version with alerts on (**No** before): the alert server keeps the place next to the phone's push token, and Apple counts a link through a device
   - Used for tracking: **No**
-- Nothing else: no contact info, identifiers, usage data, diagnostics or purchases.
+- **Data type** (from the version with alerts on): Identifiers → **Device ID**, for the push token. App Functionality only, linked **Yes**, tracking **No**
+- Nothing else: no contact info, usage data, diagnostics or purchases.
 - The website uses Google Analytics; the app does not (`apps/web/src/lib/analytics.ts` stops there). Turning it on in the app would mean declaring Usage Data here and in the privacy manifests.
 - Town searches go to Open-Meteo to find places. They are not stored or linked to anyone; if a reviewer asks, they fall under "Search History, not linked, app functionality".
 
@@ -116,6 +119,13 @@ A menu at the bottom of every screen leads to: Forecast, How it works, 3D model,
 - After good snowmaking weather on three different days, the app may show Apple's standard rating prompt, once.
 
 The answers below were written for version 1.0 and still apply. The screen recording mentioned in answer 1 is of 1.0, so it does not show the new pages.
+```
+
+To add for the version with alerts:
+
+```
+NEW: COLD-ENOUGH ALERTS
+Optional push notifications, off by default. Tap the place button (top right), then choose a temperature next to "Alert me at"; iOS asks for permission at that point. Alerts are for the place shown when they are turned on. The server sends one notification when the wet-bulb temperature there is at or below that value, checking every 15 minutes. To see one during review, first choose a place that is cold right now (the forecast screen shows the current wet bulb): it arrives within about 15 minutes. Choosing "Off" deletes the phone's record from the server.
 ```
 
 ## Things to check once Xcode is installed

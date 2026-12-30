@@ -6,7 +6,8 @@ A snowmaking forecast for backyard snow guns. Pick a town and it answers: **can 
 - **Next 7 days:** an hourly wet-bulb chart against the 27°F snowmaking line, with every snowmaking window listed on the same timeline.
 - **Your own thermometer:** enter a yard reading of temperature and humidity and get the wet bulb and a quality rating.
 - **Last 12 months:** a day-by-day calendar of snowmaking weather.
-- **Where:** your current location if you allow it, shown by its town name. The coordinates are rounded to about 1 km, kept only in your browser and never put in the URL; they are sent to Open-Meteo for the weather and to BigDataCloud's free reverse-geocoding service for the town name; otherwise a simple "Where are you making snow?" screen with a search box. A town you search for is remembered and gets a shareable link (`?name=…&lat=…&lon=…`). °F/°C is remembered too.
+- **Alerts (iPhone app):** a push notification when the wet bulb reaches 27, 24 or 20°F at the place you choose.
+- **Where:** your current location if you allow it, shown by its town name. The coordinates are rounded to about 1 km, kept only in your browser (and on the alert server, if you turn alerts on) and never put in the URL; they are sent to Open-Meteo for the weather and to BigDataCloud's free reverse-geocoding service for the town name; otherwise a simple "Where are you making snow?" screen with a search box. A town you search for is remembered and gets a shareable link (`?name=…&lat=…&lon=…`). °F/°C is remembered too.
 
 ## Run it
 
@@ -22,7 +23,7 @@ pnpm dev
 
 Unreleased draft pages (named `page.draft.tsx`) show up only in this dev mode, not in the built site.
 
-Then open http://localhost:3000. This builds the shared package in watch mode and starts the Next.js dev server. The page calls Open-Meteo's free API straight from the browser, so there's no server and no key.
+Then open http://localhost:3000. This builds the shared package in watch mode and starts the Next.js dev server. The page calls Open-Meteo's free API straight from the browser, so the site needs no server and no key. Only the iPhone app's alerts use one: [apps/alerts](apps/alerts/README.md).
 
 Other commands, run from the root: `pnpm test`, `pnpm lint`, `pnpm build` (the static site lands in `apps/web/out`).
 
@@ -31,6 +32,7 @@ Other commands, run from the root: `pnpm test`, `pnpm lint`, `pnpm build` (the s
 ```
 packages/shared   Snowmaking rules, forecast analysis and types
 apps/web          Next.js app: the UI, built as a static site
+apps/alerts       The server that sends the iPhone app's cold-enough alerts
 prototype/        The original single-file design prototype
 ```
 

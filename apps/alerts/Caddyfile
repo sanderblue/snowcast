@@ -1,0 +1,10 @@
+{
+	# Paths contain phones' push tokens. Caddy keeps no access log unless asked, but would log the path of a failed request.
+	log {
+		exclude http.log.error http.handlers.reverse_proxy
+	}
+}
+
+alerts.sanderblue.com {
+	reverse_proxy alerts:8787
+}

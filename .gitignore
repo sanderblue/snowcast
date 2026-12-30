@@ -11,3 +11,7 @@ docs/*.[mM][oO][vV]
 docs/*.[mM][pP]4
 # Personal photos: show the yard, and can carry location data
 docs/IMG_*
+
+# Alert server: the Apple push key and the registered phones.
+*.p8
+alerts.db*

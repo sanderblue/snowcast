@@ -8,7 +8,7 @@ import { api } from "@/lib/api";
 import { isUnit, type Unit } from "@/lib/format";
 import { rateAfterGoodDays } from "@/lib/rating";
 import { load, save } from "@/lib/store";
-import { shareWithWidget } from "@/lib/widget";
+import { ALERT_LINES, alertProblem, setAlerts, shareWithWidget, type Alert } from "@/lib/widget";
 import Calculator from "./Calculator";
 import Hero from "./Hero";
 import PlacePicker from "./PlacePicker";
@@ -25,6 +25,10 @@ const keyOf = (p: Place) => `${p.lat},${p.lon}`;
 const HERE = "Your location";
 /** A place to show. `here` marks the visitor's own location: it is re-read on each visit and never put in the URL. */
 type Spot = Place & { here?: boolean };
+const called = (p: Place) => (p.name === HERE ? "your location" : p.name);
+const alertsOn = (p: Place) => `Alerts are on for ${called(p)}: one per cold spell, within about 15 minutes of it being cold enough.`;
+/** Same named town, or the same spot: a phone's position wobbles by a kilometer from day to day. */
+const samePlace = (a: Place, b: Place) => (a.name !== HERE && a.name === b.name && a.region === b.region) || keyOf(a) === keyOf(b);
 const isHere = (p: Spot) => !!p.here || p.name === HERE;
 
 function isPlace(x: unknown): x is Spot {
@@ -32,6 +36,8 @@ function isPlace(x: unknown): x is Spot {
   return !!p && typeof p.name === "string" && typeof p.region === "string" && Number.isFinite(p.lat) && Number.isFinite(p.lon)
     && Math.abs(p.lat) <= 90 && Math.abs(p.lon) <= 180;
 }
+
+const isAlert = (x: unknown): x is Alert => isPlace(x) && ALERT_LINES.includes((x as Alert).line) && (x as Alert).line > 0;
 
 /**
  * Where the device is. Inside the iOS app this uses iOS's own location service (one permission prompt, and
@@ -71,6 +77,8 @@ export default function SnowApp() {
   const [seen, setSeen] = useState(0);
   const [searchMsg, setSearchMsg] = useState("");
   const [menu, setMenu] = useState(false);
+  const [alert, setAlert] = useState<Alert | null>(null);
+  const [alertMsg, setAlertMsg] = useState("");
   const placeButton = useRef<HTMLButtonElement>(null);
   function closeMenu() {
     setMenu(false);
@@ -144,6 +152,7 @@ export default function SnowApp() {
     /* eslint-disable react-hooks/set-state-in-effect */
     setUnitState(load("unit", isUnit) ?? "F");
     setPlace(link ?? spot ?? null);
+    setAlert(load("alert", isAlert) ?? null);
     /* eslint-enable react-hooks/set-state-in-effect */
     if (link || (spot && !isHere(spot))) return;
     // No town chosen: use the device's location, unless the visitor has already said no. The page doesn't wait for
@@ -156,6 +165,43 @@ export default function SnowApp() {
   useEffect(() => {
     if (place) shareWithWidget(place, unit);
   }, [place, unit]);
+
+  // What the alert server was last told. It is told again on each launch and when the unit changes; a failure is tried
+  // again at the next `seen`.
+  const told = useRef("");
+  useEffect(() => {
+    const on = load("alert", isAlert);
+    if (!native() || !place || !on) return;
+    const want = JSON.stringify([on, unit]);
+    if (told.current === want) return;
+    told.current = want;
+    setAlerts(on, unit).then(
+      () => told.current === want && setAlertMsg(""),
+      (e) => {
+        if (told.current !== want) return;
+        told.current = "";
+        setAlertMsg(alertProblem(e));
+      },
+    );
+  }, [place, unit, seen]);
+  /** The menu's choice. It is only kept once the server has it, so "Off" never hides alerts that are still on. */
+  function chooseAlert(next: Alert | null) {
+    const was = alert;
+    setAlert(next);
+    save("alert", next);
+    const want = (told.current = JSON.stringify([next, unit]));
+    setAlertMsg("Saving…");
+    setAlerts(next, unit).then(
+      () => told.current === want && setAlertMsg(""),
+      (e) => {
+        if (told.current !== want) return;
+        told.current = "";
+        setAlert(was);
+        save("alert", was);
+        setAlertMsg(alertProblem(e));
+      },
+    );
+  }
 
   // Phones keep the app in memory for days, so the forecast is read again on every return, and each minute while it
   // stays on screen. A recent one comes from the cache, so the weather service is only asked once it is 10 minutes old.
@@ -224,6 +270,12 @@ export default function SnowApp() {
       onClose={floating ? closeMenu : undefined}
       unit={place ? unit : undefined}
       onUnit={place ? setUnit : undefined}
+      alert={floating && native() && place ? {
+        line: alert?.line ?? 0,
+        msg: alertMsg || (alert ? alertsOn(alert) : ""),
+        onLine: (line) => line !== (alert?.line ?? 0) && chooseAlert(line ? { ...(alert ?? place), line } : null),
+        move: alert && !samePlace(alert, place) ? { to: called(place), go: () => chooseAlert({ ...place, line: alert.line }) } : undefined,
+      } : undefined}
     />
   );
 

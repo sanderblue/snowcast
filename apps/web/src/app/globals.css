@@ -115,6 +115,10 @@ input { font-size: 16px; min-height: 44px; padding: 0 14px; border-radius: 22px;
 .pp-none { margin: 6px 10px 10px; color: var(--mute); font-size: 14px; }
 
 .pp-foot { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px 12px 18px; border-top: 1px solid rgba(143, 214, 255, 0.1); color: var(--mute); font-size: 14px; }
+.pp-alert { flex-wrap: wrap; gap: 6px 10px; }
+.pp-alert .seg button { padding: 0 11px; }
+.pp-alert small { flex-basis: 100%; font-size: 13px; }
+.pp-alert .link { min-height: 44px; padding: 0; text-align: left; }
 .seg { display: flex; padding: 3px; border-radius: 12px; background: rgba(8, 23, 46, 0.7); border: 1px solid var(--line); }
 .seg button { min-height: 32px; padding: 0 16px; border: 0; border-radius: 9px; color: var(--mute); font-weight: 600; }
 .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }

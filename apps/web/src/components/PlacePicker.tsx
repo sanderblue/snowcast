@@ -1,9 +1,10 @@
 "use client";
 
-import type { Place } from "@snow/shared";
+import { toC, type Place } from "@snow/shared";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { api, FEATURED } from "@/lib/api";
-import type { Unit } from "@/lib/format";
+import { deg, type Unit } from "@/lib/format";
+import { ALERT_LINES, type AlertLine } from "@/lib/widget";
 
 /** The geocoder's matches for one or two letters are exact names only ("De", Burkina Faso): wait for three. */
 const MIN = 3;
@@ -32,13 +33,15 @@ type Props = {
   onClose?: () => void;
   unit?: Unit;
   onUnit?: (u: Unit) => void;
+  /** Cold-enough alerts, in the iPhone app only: the chosen wet bulb, what to say about it, and, while the app shows another place, a way to move them there. */
+  alert?: { line: AlertLine; msg: string; onLine: (l: AlertLine) => void; move?: { to: string; go: () => void } };
 };
 
 /**
  * Town search that suggests as you type. In the header it floats over the page, so nothing moves; on the first
  * screen it sits inline and its suggestions drop over the content below.
  */
-export default function PlacePicker({ onPick, onLocate, msg, onClose, unit, onUnit }: Props) {
+export default function PlacePicker({ onPick, onLocate, msg, onClose, unit, onUnit, alert }: Props) {
   const floating = !!onClose;
   const id = useId();
   const [q, setQ] = useState("");
@@ -204,6 +207,18 @@ export default function PlacePicker({ onPick, onLocate, msg, onClose, unit, onUn
         {none && <p className="pp-none">No town called “{term}”. Try the full name.</p>}
       </div>
 
+      {alert && unit && (
+        <div className="pp-foot pp-alert">
+          <span>Alert me at</span>
+          <div className="seg" role="group" aria-label="Alert me when the wet bulb reaches">
+            {ALERT_LINES.map((l) => (
+              <button key={l} aria-pressed={alert.line === l} onClick={() => alert.onLine(l)}>{l ? deg(toC(l), unit) : "Off"}</button>
+            ))}
+          </div>
+          <small role="status">{alert.msg}</small>
+          {alert.move && <button className="link" onClick={alert.move.go}>Move alerts to {alert.move.to}</button>}
+        </div>
+      )}
       {onUnit && (
         <div className="pp-foot">
           <span>Units</span>
