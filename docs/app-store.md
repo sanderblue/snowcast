@@ -23,8 +23,8 @@ Bundle ID `com.sanderblue.snowcast`, iPhone only, iOS 16+, version 1.0.3 (6).
 | Answer App Review's 2.1 "Information Needed" (screen recording on a real iPhone + 7 questions) | You recorded, Claude replied | Replied December 20, 2026; the same answers are in App Review Information → Notes. Resubmitted with build 1.0 (2) on December 22, 2026 |
 | App Review approval and release | Apple | Approved December 24, 2026: iOS 1.0 (2) Ready for Distribution, released automatically the same day. Live at https://apps.apple.com/us/app/id6849682715; App Store search can take a few days to list a new app |
 | Update 1.0.1 (3D snowmaker and build-your-own pages, bottom menu, forecast refresh when you come back to the app, rating prompt) | Claude, you sign in | Build 3 was submitted December 25, 2026, then removed from review and replaced by build 4, submitted December 26, 2026. Approved and live the same day. Checked in the Simulator and on a real iPhone. Screenshots are still the 1.0 set |
-| Update 1.0.2 (How it works: the picture stays in view while you change the controls) | Claude, you sign in | Build 5 submitted December 28, 2026; releases automatically on approval. Checked in the Simulator, not on a real iPhone. Screenshots are still the 1.0 set |
-| Cold-enough alerts (push notifications sent by `apps/alerts`) | Claude, you for the push key and Droplet | Alert server live December 29, 2026. Version 1.0.3 (6) uploaded to TestFlight the same day, not submitted; a real alert reached an iPhone 13 Pro on December 30, 2026. Before submitting: change the App Privacy answers, description and review notes below in App Store Connect |
+| Update 1.0.2 (How it works: the picture stays in view while you change the controls) | Claude, you sign in | Build 5 submitted December 28, 2026; approved and live by December 30. Checked in the Simulator, not on a real iPhone. Screenshots are still the 1.0 set |
+| Cold-enough alerts (push notifications sent by `apps/alerts`) | Claude, you for the push key and Droplet | Alert server live December 29, 2026. Tested on an iPhone 13 Pro through TestFlight, then submitted as version 1.0.3 (6) on December 30, 2026; releases automatically on approval. The App Privacy answers, description and review notes below are in App Store Connect |
 | TestFlight internal group "Me" (automatic distribution, build 1.0 (1)) | Claude | Done December 20, 2026 |
 
 ## What you need to do
@@ -121,11 +121,11 @@ A menu at the bottom of every screen leads to: Forecast, How it works, 3D model,
 The answers below were written for version 1.0 and still apply. The screen recording mentioned in answer 1 is of 1.0, so it does not show the new pages.
 ```
 
-To add for the version with alerts:
+Added above those on December 30, 2026, for 1.0.3 (6):
 
 ```
 NEW: COLD-ENOUGH ALERTS
-Optional push notifications, off by default. Tap the place button (top right), then choose a temperature next to "Alert me at"; iOS asks for permission at that point. Alerts are for the place shown when they are turned on. The server sends one notification when the wet-bulb temperature there is at or below that value, checking every 15 minutes. To see one during review, first choose a place that is cold right now (the forecast screen shows the current wet bulb): it arrives within about 15 minutes. Choosing "Off" deletes the phone's record from the server.
+Optional push notifications, off by default. Tap the place button (top right), then choose a temperature next to "Alert me at"; iOS asks for permission at that point. Alerts are for the place shown when they are turned on. The server sends one notification when the wet-bulb temperature there is at or below that value, checking every 15 minutes. To see one during review, first choose a place that is cold right now (the forecast screen shows the current wet bulb): it arrives within about 15 minutes. Choosing "Off" deletes the phone's record from the server. This adds one service to answer 4 below: our own alert server (alerts.sanderblue.com), contacted only when alerts are used.
 ```
 
 ## Things to check once Xcode is installed
