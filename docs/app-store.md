@@ -114,7 +114,7 @@ A menu at the bottom of every screen leads to: Forecast, How it works, 3D model,
 - 3D model: a 3D view of a homemade snowmaker. Explore shows the parts, Build goes through assembly step by step, and Run lists the start and shutdown steps.
 - Build yours: a calculator. It takes a pressure washer and an air compressor (typical values are filled in) and shows whether they can make snow and which parts are still needed.
 - Both pages are reference guides only. The app does not connect to or control any equipment. They show safety warnings on screen, including that high pressure can cut skin, that every fitting must be rated above the washer's maximum, and that the design is calculated and not yet tested.
-- Parts lists link to McMaster-Carr, Zoro and Lowe's, which open in Safari. These are physical goods sold by those stores. Nothing is sold in the app and the links carry no affiliate codes.
+- Parts lists link to McMaster-Carr, Zoro, National Hardlines and Lowe's, which open in Safari. These are physical goods sold by those stores. Nothing is sold in the app and the links carry no affiliate codes.
 - These pages save progress (build step, ticked parts, washer and compressor numbers) on the device only. No new services or data collection.
 - After good snowmaking weather on three different days, the app may show Apple's standard rating prompt, once.
 

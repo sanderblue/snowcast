@@ -33,14 +33,14 @@
    "name": "Mist nozzle",
    "spec": "40° flat fan, size 1.0, stamped 40010",
    "qty": 2,
-   "cost": 17.18,
-   "pack": "pair of 4-packs",
+   "cost": 3.28,
+   "pack": "4-pack",
    "rated": "4,000 psi",
    "does": "Breaks the water into fine droplets. Each passes about 0.5 gallons a minute.",
-   "fit": "Set the slot level, so the fan spreads sideways. McMaster has nothing this small, which is why these come from Zoro.",
+   "fit": "Set the slot level, so the fan spreads sideways. The store’s title and photos say size 1.0 but its description says 2.0, so check for the 40010 stamp before fitting them.",
    "ask": "Confirm the stamp",
-   "sku": "Zoro, Clean Strike CS-1048",
-   "url": "https://zoro.com/clean-strike-replacement-surface-cleaner-40-degree-spray-tips-4pk-10-orifice-cs-1048/i/G105299115"
+   "sku": "National Hardlines, Clean Strike CS-1048",
+   "url": "https://nationalhardlines.com/products/clean-strike-professional-nozzle-replacements-40-degree-threaded-spray-nozzles-with-1-4-inch-male-npt-1-0-orifice-and-pressure-washer-rated-4000-psi-4-pack"
   },
   "long": {
    "n": 4,
