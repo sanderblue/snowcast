@@ -12,7 +12,7 @@
    "fit": "Goes in last on the column, facing you. Pick the 5,000 psi range when ordering. Rated for 0°F and warmer.",
    "ask": "",
    "sku": "McMaster-Carr 3845K1",
-   "url": "https://www.mcmaster.com/3845K1/"
+   "url": "https://www.mcmaster.com/3845K1-3845K24/"
   },
   "tee": {
    "n": 2,
@@ -124,7 +124,7 @@
    "fit": "Set the slot level. Pick the 65° spray angle when ordering.",
    "ask": "",
    "sku": "McMaster-Carr 3234K53",
-   "url": "https://www.mcmaster.com/3234K53/"
+   "url": "https://www.mcmaster.com/3234K53-3234K215/"
   },
   "check": {
    "n": 10,
@@ -208,7 +208,7 @@
    "fit": "Any 1/4\" industrial-style hose works, so reuse yours if it stays flexible in the cold. Shown cut short.",
    "ask": "",
    "sku": "McMaster-Carr 5138K14",
-   "url": "https://www.mcmaster.com/5138K14/"
+   "url": "https://www.mcmaster.com/5138K14-5138K21/"
   }
  },
  "extras": [
