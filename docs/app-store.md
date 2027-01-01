@@ -3,7 +3,7 @@
 The app and website were called Snowcast until December 19, 2026; the domain, repository and bundle ID still say snowcast.
 
 The iOS app is the website wrapped with [Capacitor](https://capacitorjs.com) 9 (`apps/web/ios`, Swift Package Manager, no CocoaPods).
-Bundle ID `com.sanderblue.snowcast`, iPhone only, iOS 16+, version 1.0.3 (6).
+Bundle ID `com.sanderblue.snowcast`, iPhone only, version 1.0.3 (6). Up to 1.0.3 it asks for iOS 16.0; from the next version 16.4, the oldest Next.js supports.
 
 ## Status
 

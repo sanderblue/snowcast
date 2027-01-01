@@ -86,10 +86,12 @@ export default function PlacePicker({ onPick, onLocate, msg, onClose, unit, onUn
     req.current?.abort();
   }, []);
 
-  // A mouse or trackpad gets the cursor straight away; on a phone the keyboard would hide the panel, so it waits for a tap.
+  // A mouse or trackpad gets the cursor straight away. On a phone that waits for a tap where the panel also holds units
+  // and alerts, as the keyboard would hide them. The map's panel only searches.
+  const searchOnly = !onUnit;
   useEffect(() => {
-    if (floating && matchMedia("(pointer: fine)").matches) input.current?.focus();
-  }, [floating]);
+    if (floating && (searchOnly || matchMedia("(pointer: fine)").matches)) input.current?.focus();
+  }, [floating, searchOnly]);
 
   // On a phone the keyboard shrinks the visible area: keep the floating panel above it.
   useEffect(() => {

@@ -46,7 +46,7 @@ export default function BuildYourOwn() {
     <main className="band how">
       <div className="wrap">
         <header>
-          <p className="eyebrow"><a href="./">← Snowgun</a></p>
+          <p className="eyebrow"><a href="./">Snowgun</a></p>
           <h1>Build your own snow gun</h1>
           <p className="lead">Tell us what you have. We’ll tell you if it can make snow, how much, and what else you need.</p>
         </header>

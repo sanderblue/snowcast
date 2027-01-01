@@ -12,6 +12,7 @@ export type Alert = Place & { line: AlertLine };
 export const SnowWidget = registerPlugin<{
   setPlace(p: { name: string; lat: number; lon: number; unit: Unit }): Promise<void>;
   askForRating(): Promise<void>;
+  tap(t: { style: "light" | "tick" }): Promise<void>;
   setAlerts(a: { line: AlertLine; name: string; lat: number; lon: number; unit: Unit }): Promise<void>;
 }>("SnowWidget");
 

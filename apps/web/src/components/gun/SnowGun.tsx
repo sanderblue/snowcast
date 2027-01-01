@@ -119,7 +119,7 @@ export default function SnowGun() {
     <main className="gun">
       <h1 className="sr">Snow gun in 3D</h1>
       <header className="gun-top">
-        <a href="./">← Snowgun</a>
+        <a href="./">Snowgun</a>
         <div className="gun-tabs" role="group" aria-label="What to do">
           <button aria-pressed={tab === "explore"} onClick={() => whole("explore")}>Explore</button>
           <button aria-pressed={tab === "build"} onClick={build}>Build</button>
