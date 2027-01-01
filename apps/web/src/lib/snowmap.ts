@@ -141,7 +141,7 @@ async function drawn(file: Blob) {
 let exact: Promise<boolean> | undefined;
 /**
  * Whether a canvas here gives back an image's own pixels (see `unpng`). The first of our tiles is read both ways to find
- * out. Until then it is taken to, as it is on iPhones before iOS 16.4, which can't unpack a tile themselves.
+ * out. Until then it is taken to.
  */
 export const canvasIsExact = () => exact ?? Promise.resolve(true);
 

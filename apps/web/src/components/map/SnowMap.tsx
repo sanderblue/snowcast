@@ -185,6 +185,7 @@ export default function SnowMap() {
   useEffect(() => {
     let gone = false;
     let made: LibreMap | undefined;
+    let worker = "";
     // A link wins. Without one the map opens where this tab last had it, or on the place the forecast page sent it.
     // A map that is made again (after "Try again", lost graphics or a new day's snow) opens as the last one was.
     // Either way the tab remembers the visitor's own location, if the map has been told it.
@@ -201,14 +202,20 @@ export default function SnowMap() {
     setState("loading");
     (async () => {
       const root = tilesAt();
-      const [lib, info, style] = await Promise.all([
+      const [lib, code, info, style] = await Promise.all([
         import("maplibre-gl"),
+        // The library can't find its worker file once it has been bundled.
+        fetch(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url)).then((res) => {
+          if (!res.ok) throw new Error(`${res.status} from ${res.url}`);
+          return res.text();
+        }),
         json<Meta>(`${root}/meta.json`, { cache: "no-cache" }),
         json<StyleSpecification>("https://tiles.openfreemap.org/styles/dark"),
       ]);
       if (gone) return;
-      // The library can't find its worker file once it has been bundled.
-      lib.setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).href);
+      // As a blob, its type is ours to say. The app goes by a file's ending, and iOS 16 may not know that `.mjs` is a script.
+      worker = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
+      lib.setWorkerUrl(worker);
       url.current = tileUrl(root, info);
       const [w, s, e] = info.bounds, most = info.zooms[1];
       for (const id of IDS) {
@@ -309,6 +316,7 @@ export default function SnowMap() {
       gone = true;
       map.current = null;
       made?.remove();
+      URL.revokeObjectURL(worker);
     };
   }, [attempt]);
 
