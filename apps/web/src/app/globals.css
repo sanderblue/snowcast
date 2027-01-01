@@ -632,7 +632,7 @@ body:has(.smap)::before { background: linear-gradient(rgba(4, 11, 24, 0.75), tra
 /* What the spot is like for making snow, and the way to its forecast. */
 .smap-make { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 6px 14px; border-radius: 14px; font-size: 14px; line-height: 1.3; text-decoration: none; color: var(--ink); background: rgba(143, 214, 255, 0.12); }
 .smap-make::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c); box-shadow: 0 0 10px var(--c); }
-.smap-make span { flex: 1; }
+.smap-make span { flex: 1; text-wrap: balance; }
 .smap-make b { font-weight: 600; color: var(--q1); }
 .smap-make b::after { content: " ›"; }
 .smap-spot + .smap-more > .smap-legend { margin-top: 14px; }
