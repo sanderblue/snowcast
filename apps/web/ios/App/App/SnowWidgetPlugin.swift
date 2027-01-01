@@ -4,7 +4,8 @@ import UserNotifications
 import WidgetKit
 
 /// Hands the place shown in the app to the home-screen widget, through the App Group both targets share, shows
-/// Apple's rating dialog (src/lib/rating.ts decides when), and signs this phone up for cold-enough alerts.
+/// Apple's rating dialog (src/lib/rating.ts decides when), signs this phone up for cold-enough alerts, and gives a small
+/// tap under the finger when a control moves (src/lib/haptics.ts).
 @objc(SnowWidgetPlugin)
 public class SnowWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "SnowWidgetPlugin"
@@ -12,6 +13,7 @@ public class SnowWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "setPlace", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "askForRating", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "tap", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setAlerts", returnType: CAPPluginReturnPromise)
     ]
 
@@ -35,6 +37,14 @@ public class SnowWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
         defaults.set(place, forKey: "place")
         WidgetCenter.shared.reloadAllTimelines()
         call.resolve()
+    }
+
+    @objc func tap(_ call: CAPPluginCall) {
+        let tick = call.getString("style") == "tick"
+        DispatchQueue.main.async {
+            if tick { UISelectionFeedbackGenerator().selectionChanged() } else { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+            call.resolve()
+        }
     }
 
     @objc func askForRating(_ call: CAPPluginCall) {

@@ -21,7 +21,8 @@ export const viewport: Viewport = { themeColor: "#08172e", colorScheme: "dark", 
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${body.variable} ${head.variable}`}>
+    // The iOS app's web view adds its own style to <html> before React starts, which React would report as a mismatch.
+    <html lang="en" className={`${body.variable} ${head.variable}`} suppressHydrationWarning>
       <body>
         {children}
         <TabBar />

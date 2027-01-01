@@ -4,11 +4,13 @@ import type { Forecast, History, Place } from "@snow/shared";
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { isUnit, type Unit } from "@/lib/format";
-import { denied, mayAsk, native, position } from "@/lib/location";
+import { pageLink } from "@/lib/kit";
+import { denied, HERE, isHere, mayAsk, native, position, type Spot } from "@/lib/location";
 import { rateAfterGoodDays } from "@/lib/rating";
 import { load, save } from "@/lib/store";
 import { ALERT_LINES, alertProblem, setAlerts, shareWithWidget, type Alert } from "@/lib/widget";
 import Calculator from "./Calculator";
+import { MapCard, useGround } from "./Ground";
 import Hero from "./Hero";
 import PlacePicker from "./PlacePicker";
 import PastYear from "./PastYear";
@@ -20,15 +22,10 @@ export type Loaded<T> = { key: string; data?: T; error?: string };
 /** How long an earlier forecast may stay up when a refresh fails. */
 const KEEP = 3 * 3600_000;
 const keyOf = (p: Place) => `${p.lat},${p.lon}`;
-/** What the visitor's own location is called until (or unless) its town name has been looked up. */
-const HERE = "Your location";
-/** A place to show. `here` marks the visitor's own location: it is re-read on each visit and never put in the URL. */
-type Spot = Place & { here?: boolean };
 const called = (p: Place) => (p.name === HERE ? "your location" : p.name);
 const alertsOn = (p: Place) => `Alerts are on for ${called(p)}: one per cold spell, within about 15 minutes of it being cold enough.`;
 /** Same named town, or the same spot: a phone's position wobbles by a kilometer from day to day. */
 const samePlace = (a: Place, b: Place) => (a.name !== HERE && a.name === b.name && a.region === b.region) || keyOf(a) === keyOf(b);
-const isHere = (p: Spot) => !!p.here || p.name === HERE;
 
 function isPlace(x: unknown): x is Spot {
   const p = x as Spot;
@@ -54,6 +51,8 @@ export default function SnowApp() {
   const [seen, setSeen] = useState(0);
   const [searchMsg, setSearchMsg] = useState("");
   const [menu, setMenu] = useState(false);
+  /** The visitor's own choice, while the page shows a place from a link or the snow map instead. */
+  const [mine, setMine] = useState<Spot | null>(null);
   const [alert, setAlert] = useState<Alert | null>(null);
   const [alertMsg, setAlertMsg] = useState("");
   const placeButton = useRef<HTMLButtonElement>(null);
@@ -72,6 +71,7 @@ export default function SnowApp() {
     naming.current?.abort();
     locating.current++;
     setSearchMsg("");
+    setMine(null);
     if (menu) closeMenu();
     setPlace((cur) => (cur && cur.name === p.name && keyOf(cur) === keyOf(p) ? cur : p));
     save("spot", p);
@@ -129,6 +129,7 @@ export default function SnowApp() {
     /* eslint-disable react-hooks/set-state-in-effect */
     setUnitState(load("unit", isUnit) ?? "F");
     setPlace(link ?? spot ?? null);
+    setMine(link && spot && !samePlace(link, spot) ? spot : null);
     setAlert(load("alert", isAlert) ?? null);
     /* eslint-enable react-hooks/set-state-in-effect */
     if (link || (spot && !isHere(spot))) return;
@@ -140,7 +141,9 @@ export default function SnowApp() {
   }, []);
 
   useEffect(() => {
-    if (place) shareWithWidget(place, unit);
+    // The widget stays on the place you chose: a spot you only looked at, from the map or a link, doesn't move it.
+    const mine = load("link", isPlace, true) ? load("spot", isPlace) : place;
+    if (mine) shareWithWidget(mine, unit);
   }, [place, unit]);
 
   // What the alert server was last told. It is told again on each launch and when the unit changes; a failure is tried
@@ -228,6 +231,7 @@ export default function SnowApp() {
   const key = place ? keyOf(place) : "";
   const fc = forecast.key === key ? forecast : { key };
   const hist = past.key === key ? past : { key };
+  const mm = useGround(place);
 
   // An open menu means someone is in the middle of something: not a moment to ask for a rating.
   const goodNews = !!fc.data && fc.data.now.q < 2 && !menu;
@@ -286,18 +290,20 @@ export default function SnowApp() {
       </header>
 
       <main>
-        <Hero place={place} fc={fc} unit={unit} onRetry={() => setAttempt((n) => n + 1)}>{picker(false)}</Hero>
+        <Hero place={place} fc={fc} unit={unit} mm={mm} onRetry={() => setAttempt((n) => n + 1)}
+          back={mine && <button className="back" onClick={() => show(mine)}>Back to {called(mine)}</button>}>{picker(false)}</Hero>
         {place !== null && !fc.error && <Week fc={fc} unit={unit} />}
+        {place && mm !== undefined && <MapCard place={place} mm={mm} unit={unit} />}
         <Calculator unit={unit} now={fc.data?.now} ask={place === null} />
         {place !== null && <div ref={pastRef}><PastYear hist={hist} unit={unit} /></div>}
       </main>
 
       <footer className="band">
         <div className="wrap">
-          <p className="eyebrow">Snowgun · <a href="how-it-works.html">How it works</a> · <a href="privacy.html">Privacy</a></p>
+          <p className="eyebrow">Snowgun · <a href={pageLink("map")}>Snow map</a> · <a href={pageLink("how-it-works")}>How it works</a> · <a href={pageLink("privacy")}>Privacy</a></p>
           <p className="mute">
             Weather from <a href="https://open-meteo.com/">Open-Meteo</a>; the name of your location from{" "}
-            <a href="https://www.bigdatacloud.com/">BigDataCloud</a>. Wet bulb is calculated from temperature and relative humidity
+            <a href="https://www.bigdatacloud.com/">BigDataCloud</a>; snow on the ground from <a href="https://nsidc.org/data/g02158">NOAA</a>. Wet bulb is calculated from temperature and relative humidity
             with the standard psychrometric equation at sea-level pressure. Forecasts are for a grid point near you: a thermometer in your yard is better.
           </p>
         </div>

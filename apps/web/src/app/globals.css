@@ -40,7 +40,17 @@ code { font-size: 14px; }
 .mute { color: var(--mute); }
 button, input { font: inherit; color: inherit; }
 button { min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid var(--line); background: transparent; cursor: pointer; }
-button:hover { border-color: var(--mute); }
+/* Only with a mouse: on a touch screen the last button tapped would stay lit. */
+@media (hover: hover) { button:hover { border-color: var(--mute); } }
+/* Everything you can press gives a little under the finger, instead of the browser's gray flash. */
+a, button, input, [role="slider"] { -webkit-tap-highlight-color: transparent; }
+button, .tabbar a, .smap-make, .smap-back, .mapcard a { touch-action: manipulation; transition: transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.4), background-color 0.15s, border-color 0.15s, color 0.15s; }
+button:active, .tabbar a:active, .smap-make:active, .smap-back:active { transform: scale(0.95); }
+.mapcard a:active { transform: scale(0.985); }
+@media (prefers-reduced-motion: reduce) { button:active, .tabbar a:active, .smap-make:active, .smap-back:active, .mapcard a:active { transform: none; } }
+/* The menu's pages fade into each other, and the menu itself stays put. */
+@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
+::view-transition-group(root), ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.18s; }
 button[aria-pressed="true"], button.solid { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 button.solid { margin-top: 16px; }
 button.link { border: 0; padding: 0 4px; color: var(--q1); text-decoration: underline; align-self: end; }
@@ -50,8 +60,8 @@ input { font-size: 16px; min-height: 44px; padding: 0 14px; border-radius: 22px;
 .ghost-box { background: var(--panel); border-radius: 12px; opacity: 0.5; }
 
 /* Header: brand and one place button. Search, location and units live in the panel it opens. */
-.top { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; border-bottom: 1px solid var(--line); padding-block: max(12px, env(safe-area-inset-top)) 12px; }
-.brand { font: 700 26px/1 var(--head); margin-right: auto; display: flex; gap: 10px; align-items: center; min-height: 44px; }
+.top { display: flex; gap: 16px; align-items: center; border-bottom: 1px solid rgba(143, 214, 255, 0.1); padding-block: max(12px, env(safe-area-inset-top)) 12px; }
+.brand { flex: none; font: 700 26px/1 var(--head); margin-right: auto; display: flex; gap: 10px; align-items: center; min-height: 44px; }
 .brand svg { width: 28px; height: 28px; }
 .place { display: inline-flex; align-items: center; gap: 8px; max-width: 58vw; background: var(--panel); font-weight: 500; }
 .place span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -62,7 +72,7 @@ input { font-size: 16px; min-height: 44px; padding: 0 14px; border-radius: 22px;
 /* Place picker: floats over the page from the header, so opening it never moves anything; inline on the first screen. */
 .top { position: relative; }
 [hidden] { display: none !important; }
-.pp-scrim { position: fixed; inset: 0; z-index: 40; background: rgba(3, 10, 22, 0.55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); animation: pp-fade 0.18s ease-out; }
+.pp-scrim { position: fixed; inset: 0; z-index: 40; background: rgba(3, 10, 22, 0.55); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: pp-fade 0.18s ease-out; }
 .pp-float {
   position: absolute; z-index: 50; top: calc(100% + 8px); right: max(5vw, 16px); width: min(420px, calc(100vw - 32px));
   display: flex; flex-direction: column; max-height: min(600px, var(--room, 70vh)); overflow: hidden;
@@ -160,6 +170,12 @@ input { font-size: 16px; min-height: 44px; padding: 0 14px; border-radius: 22px;
 .stats { display: flex; gap: clamp(18px, 3vw, 40px); margin: 22px 0 0; }
 .stats dt { font-size: 13px; color: var(--mute); }
 .stats dd { margin: 0; font: 600 24px/1.1 var(--head); }
+/* Padded out to a comfortable size for a finger. */
+.stats a { display: inline-block; margin: -26px -12px -12px; padding: 26px 12px 12px; color: inherit; text-decoration: none; }
+.stats a::after { content: " ›"; color: var(--q1); }
+/* From a place you are only looking at, back to your own. */
+.back { display: block; margin: 0 0 16px; padding: 0 14px; font-size: 14px; color: var(--q1); background: rgba(143, 214, 255, 0.08); border-color: transparent; }
+.back::before { content: "‹ "; }
 .asof { margin: 14px 0 0; font-size: 13px; color: var(--mute); }
 /* No frame: the scene's edges dissolve into the page. Two plain masks (sides on the box, top and bottom on the
    drawing) instead of one composited mask, which older phone browsers draw wrongly. */
@@ -314,9 +330,12 @@ input { font-size: 16px; min-height: 44px; padding: 0 14px; border-radius: 22px;
 }
 
 /* Below the place picker's scrim (z-index 40), so an open picker dims the menu too. */
-.tabbar { position: fixed; inset: auto 0 0; z-index: 35; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; height: var(--nav); padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); background: var(--bg); border-top: 1px solid var(--line); }
-.tabbar a { display: grid; place-items: center; text-align: center; font-size: 14px; color: var(--mute); text-decoration: none; }
-.tabbar a[aria-current] { color: var(--ink); font-weight: 600; box-shadow: inset 0 2px var(--q1); }
+.tabbar { position: fixed; inset: auto 0 0; z-index: 35; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; height: var(--nav); padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); background: rgba(8, 23, 46, 0.86); -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5); border-top: 1px solid rgba(143, 214, 255, 0.12); view-transition-name: tabbar; }
+.tabbar a { display: grid; justify-items: center; align-content: center; gap: 3px; text-align: center; font-size: 11px; line-height: 1.2; font-weight: 500; white-space: nowrap; color: var(--mute); text-decoration: none; }
+.tabbar svg { width: 24px; height: 24px; stroke-width: 1.8; }
+.tabbar a[aria-current] { color: var(--ink); font-weight: 600; }
+.tabbar a[aria-current] svg { color: var(--q1); filter: drop-shadow(0 0 8px rgba(143, 214, 255, 0.45)); }
+@media (min-width: 761px) { .tabbar a { grid-auto-flow: column; justify-content: center; align-items: center; gap: 8px; font-size: 14px; } .tabbar svg { width: 20px; height: 20px; } }
 footer { font-size: 14px; border-top: 1px solid rgba(143, 214, 255, 0.1); }
 footer.band { padding-bottom: clamp(28px, 4vw, 56px); }
 footer .eyebrow, footer .eyebrow a { color: var(--ink); }
@@ -540,81 +559,128 @@ footer .eyebrow, footer .eyebrow a { color: var(--ink); }
   .gun-card { max-height: none; border-top: 0; border-left: 1px solid var(--line); }
 }
 
-/* Snow map. Fills the screen, app style, with one panel over it: bottom left, or across the bottom of a phone. */
-.smap { position: fixed; inset: 0 0 var(--nav); overflow: hidden; background: #0b1d38; }
+/* The way to the snow map from the forecast: a picture taken on it, of the Tetons. */
+.mapcard { padding-block: 0 clamp(28px, 4vw, 56px); }
+.mapcard a {
+  display: flex; align-items: flex-end; min-height: clamp(168px, 24vw, 280px); padding: 18px 20px; border-radius: 24px; border: 1px solid rgba(170, 210, 255, 0.16);
+  color: var(--ink); text-decoration: none; background: linear-gradient(transparent 20%, rgba(6, 17, 36, 0.9)) border-box, url("../components/map/tetons.webp") 50% 40% / cover border-box;
+}
+.mapcard span { line-height: 1.35; text-shadow: 0 1px 8px rgba(4, 11, 24, 0.7); }
+.mapcard span::after { content: " ›"; color: var(--q1); }
+.mapcard b { display: block; font: 700 clamp(26px, 3vw, 34px)/1.1 var(--head); margin-bottom: 4px; }
+
+/* Snow map. Fills the screen, with no menu, and one panel over it: bottom left, or across the bottom of a phone. */
+.smap { --glass: rgba(9, 24, 48, 0.86); --edge: rgba(170, 210, 255, 0.16); --foot: env(safe-area-inset-bottom, 0px); position: fixed; inset: 0; overflow: hidden; }
+/* The night sky behind the globe. */
+.smap {
+  background:
+    radial-gradient(1px 1px at 12% 18%, #fff, transparent), radial-gradient(1px 1px at 27% 7%, #cfe6ff, transparent), radial-gradient(1.5px 1.5px at 41% 13%, #fff, transparent),
+    radial-gradient(1px 1px at 58% 5%, #cfe6ff, transparent), radial-gradient(1px 1px at 69% 21%, #fff, transparent), radial-gradient(1.5px 1.5px at 83% 11%, #cfe6ff, transparent),
+    radial-gradient(1px 1px at 92% 27%, #fff, transparent), radial-gradient(1px 1px at 6% 41%, #cfe6ff, transparent), radial-gradient(1px 1px at 95% 62%, #fff, transparent),
+    radial-gradient(1px 1px at 18% 72%, #fff, transparent), radial-gradient(1px 1px at 77% 81%, #cfe6ff, transparent), radial-gradient(1px 1px at 36% 88%, #fff, transparent),
+    radial-gradient(120% 80% at 50% 40%, #0b1c3a, #030811 75%);
+}
+/* The map runs under the clock here, so the strip that hides scrolling pages only dims it. */
+body:has(.smap)::before { background: linear-gradient(rgba(4, 11, 24, 0.75), transparent); }
 /* Two classes, to win over the map library's own `position: relative`. */
-.smap .smap-map { position: absolute; inset: 0; }
+.smap .smap-map { position: absolute; inset: 0; opacity: 0; transition: opacity 0.7s ease-out; }
+.smap-on .smap-map { opacity: 1; }
 .smap-map .maplibregl-canvas:focus-visible { outline-offset: -3px; }
-/* The 3D button sits above the zoom buttons. */
-.smap .maplibregl-ctrl-top-right { top: calc(env(safe-area-inset-top) + 54px); right: env(safe-area-inset-right); }
-.smap .maplibregl-ctrl-group { background: rgba(14, 33, 62, 0.94); border: 1px solid rgba(143, 214, 255, 0.16); border-radius: 14px; overflow: hidden; box-shadow: none; }
-.smap .maplibregl-ctrl-group button { width: 44px; height: 44px; border-radius: 0; }
-.smap .maplibregl-ctrl-group button + button { border-top-color: rgba(143, 214, 255, 0.16); }
-.smap .maplibregl-ctrl-icon { filter: invert(1); }
-.smap:not(.smap-solid) .maplibregl-ctrl-compass { display: none; }
-.smap-3d { position: absolute; z-index: 1; top: calc(env(safe-area-inset-top) + 10px); right: calc(env(safe-area-inset-right) + 10px); width: 46px; min-height: 46px; padding: 0; border-radius: 14px; font-weight: 600; background: rgba(14, 33, 62, 0.94); }
-.smap-3d[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
-.smap-tip { position: absolute; top: 0; left: 0; padding: 3px 10px; border-radius: 10px; pointer-events: none; white-space: nowrap; font-size: 14px; font-weight: 600; background: var(--ink); color: var(--bg); }
-.smap-wait { position: absolute; inset: 0; display: grid; place-content: start center; justify-items: center; padding: 20dvh 24px 24px; text-align: center; background: #0b1d38; }
-.smap-top { position: absolute; z-index: 2; top: max(10px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); }
-.smap-top .place { max-width: min(340px, 70vw); background: rgba(14, 33, 62, 0.94); }
+.smap-panel, .smap-tools, .smap-back, .smap-top .place, .smap .maplibregl-ctrl-group { background: var(--glass); border: 1px solid var(--edge); -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35); }
+@media (prefers-reduced-transparency: reduce) { .smap { --glass: #0e213e; } }
+.smap-top { position: absolute; z-index: 2; top: calc(env(safe-area-inset-top, 0px) + 10px); left: calc(env(safe-area-inset-left, 0px) + 12px); display: flex; gap: 8px; }
+.smap-top .place { min-height: 48px; max-width: min(340px, calc(100vw - 148px)); border-radius: 24px; }
+.smap-back { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; color: var(--ink); }
+.smap-back svg { width: 22px; height: 22px; }
 .smap-top .pp-scrim { z-index: 40; }
 /* With the search open, its scrim has to cover the panel as well. */
 .smap-top:has(.pp-scrim) { z-index: 45; }
 @media (min-width: 601px) { .smap-top .pp-float { right: auto; left: 0; width: 400px; transform-origin: top left; } }
-.smap-panel {
-  position: absolute; z-index: 1; bottom: 12px; left: max(12px, env(safe-area-inset-left)); width: 372px; padding: 14px 16px 12px;
-  max-height: calc(100% - 84px); overflow-y: auto; background: #0e213e; border: 1px solid rgba(143, 214, 255, 0.16); border-radius: 22px;
-}
+/* One column of buttons, then the map library's own: zoom, and in 3D a compass. */
+.smap-tools { position: absolute; z-index: 1; top: calc(env(safe-area-inset-top, 0px) + 10px); right: calc(env(safe-area-inset-right, 0px) + 12px); display: flex; flex-direction: column; border-radius: 24px; overflow: hidden; }
+.smap-tools button { display: grid; place-items: center; width: 48px; height: 46px; padding: 0; border: 0; border-radius: 0; font-weight: 600; }
+.smap-tools button:first-child { height: 48px; }
+.smap-tools button + button { box-shadow: inset 0 1px var(--edge); }
+.smap-tools svg { width: 20px; height: 20px; }
+.smap .maplibregl-ctrl-top-right { z-index: 0; top: calc(env(safe-area-inset-top, 0px) + 200px); right: calc(env(safe-area-inset-right, 0px) + 2px); }
+.smap .maplibregl-ctrl-group { border-radius: 24px; overflow: hidden; }
+.smap .maplibregl-ctrl-group button { width: 48px; height: 44px; border-radius: 0; }
+.smap .maplibregl-ctrl-group button + button { border-top-color: var(--edge); }
+.smap .maplibregl-ctrl-icon { filter: invert(1); }
+.smap:not(.smap-solid) .maplibregl-ctrl-compass { display: none; }
+.smap-tip { position: absolute; top: 0; left: 0; padding: 3px 10px; border-radius: 10px; pointer-events: none; white-space: nowrap; font-size: 14px; font-weight: 600; background: var(--ink); color: var(--bg); }
+.smap-wait { position: absolute; inset: 0; display: grid; place-content: start center; justify-items: center; padding: 30dvh 24px 24px; text-align: center; }
+/* The picked spot: a small light with a slow ripple. */
+.smap-pin { width: 18px; height: 18px; border-radius: 50%; border: 3px solid #fff; background: var(--stop); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6); }
+.smap-pin::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 2px solid #fff; animation: smap-ripple 2.4s ease-out infinite; }
+@keyframes smap-ripple { from { opacity: 0.8; } to { opacity: 0; transform: scale(3.2); } }
+@media (prefers-reduced-motion: reduce) { .smap-pin::after { animation: none; opacity: 0; } .smap .smap-map { transition: none; } }
+
+.smap-panel { position: absolute; z-index: 1; bottom: calc(36px + var(--foot)); left: calc(env(safe-area-inset-left, 0px) + 12px); width: 372px; padding: 14px 16px; border-radius: 24px; }
 .smap-row { display: flex; justify-content: space-between; gap: 8px; }
-.smap-row > button { flex: 1; font-size: 15px; }
 .smap-panel .seg button { min-height: 38px; padding: 0 12px; font-size: 15px; }
-/* Tall enough for a reading, so the panel doesn't jump when a spot is picked. */
-.smap-read { min-height: 88px; margin: 12px 0 8px; }
-.smap-read p { margin: 0; font-size: 15px; }
-.smap-read dl { display: flex; gap: 28px; margin: 0; }
-.smap-read dt { font-size: 13px; color: var(--mute); }
-.smap-read dd { margin: 0; font: 600 30px/1.1 var(--head); }
-.smap-read .smap-where { display: flex; align-items: center; gap: 8px; min-height: 32px; color: var(--mute); }
-.smap-where .link { min-height: 32px; font-size: 15px; }
+.smap-where { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 15px; }
+.smap-where b { flex: 1; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.smap-where button { display: grid; place-items: center; width: 44px; margin: -6px -10px -6px 0; padding: 0; border: 0; color: var(--mute); }
+.smap-where svg { width: 18px; height: 18px; }
+/* Tall enough for a reading, so the panel doesn't jump when one arrives. */
+.smap-read { min-height: 56px; margin: 2px 0 10px; }
+.smap-read p { margin: 0; font-size: 15px; color: var(--mute); }
+.smap-read dl { display: flex; gap: 32px; margin: 0; }
+.smap-read dt { font-size: 13px; line-height: 1.3; color: var(--mute); }
+.smap-read dd { margin: 0; font: 700 36px/1 var(--head); font-variant-numeric: tabular-nums; }
 /* What the spot is like for making snow, and the way to its forecast. */
-.smap-make { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-bottom: 10px; padding: 6px 12px; border-radius: 12px; font-size: 14px; line-height: 1.3; text-decoration: none; color: var(--ink); background: var(--cell); }
-.smap-make::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+.smap-make { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 6px 14px; border-radius: 14px; font-size: 14px; line-height: 1.3; text-decoration: none; color: var(--ink); background: rgba(143, 214, 255, 0.12); }
+.smap-make::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c); box-shadow: 0 0 10px var(--c); }
 .smap-make span { flex: 1; }
-.smap-make b { font-weight: 600; color: var(--q1); text-decoration: underline; }
-.smap-grab { display: none; }
-.smap-legend label { font-size: 14px; color: var(--mute); }
+.smap-make b { font-weight: 600; color: var(--q1); }
+.smap-make b::after { content: " ›"; }
+.smap-spot + .smap-more > .smap-legend { margin-top: 14px; }
+.smap-legend label { display: flex; justify-content: space-between; font-size: 14px; color: var(--mute); }
 .smap-legend label b { color: var(--ink); font-weight: 600; }
 /* The legend is the filter: a slider whose track is the color scale. Its thumb is 24px, so the scale starts and ends 12px in. */
 .smap-legend input { appearance: none; -webkit-appearance: none; display: block; width: 100%; height: 44px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 12px; cursor: pointer; background: none; }
 .smap-legend input {
   background:
-    linear-gradient(90deg, var(--cell) var(--off), transparent var(--off)) 12px 50% / calc(100% - 24px) 14px no-repeat,
-    linear-gradient(90deg, var(--ramp)) 12px 50% / calc(100% - 24px) 14px no-repeat;
+    linear-gradient(90deg, #14284a var(--off), transparent var(--off)) 12px 50% / calc(100% - 24px) 12px no-repeat,
+    linear-gradient(90deg, var(--ramp)) 12px 50% / calc(100% - 24px) 12px no-repeat;
 }
-.smap-legend input::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; border-radius: 50%; background: var(--bg); border: 4px solid var(--ink); }
-.smap-legend input::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: var(--bg); border: 4px solid var(--ink); }
-.smap-ticks { display: flex; justify-content: space-between; margin: -6px 0 12px; font-size: 13px; color: var(--mute); font-variant-numeric: tabular-nums; }
+.smap-legend input::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; border-radius: 50%; background: #fff; border: 0; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); }
+.smap-legend input::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; background: #fff; border: 0; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); }
+.smap-ticks { display: flex; justify-content: space-between; margin: -8px 0 12px; font-size: 13px; color: var(--mute); font-variant-numeric: tabular-nums; }
 .smap-ticks span { width: 24px; text-align: center; white-space: nowrap; }
-.smap-note { margin: 8px 0 0; font-size: 14px; }
-.smap-note:empty { display: none; }
-.smap-credit { margin: 10px 0 0; font-size: 12px; line-height: 1.45; color: var(--mute); }
-.smap-credit a { color: inherit; }
-.smap-credit b { color: var(--ink); font-weight: 600; }
-@media (max-width: 760px) {
-  .smap-panel { left: 0; right: 0; bottom: 0; width: auto; max-height: 66%; padding: 10px 14px 8px; border-width: 1px 0 0; border-radius: 22px 22px 0 0; }
-  /* The place sits beside its numbers instead of under them: the map needs the height. */
-  .smap-read { display: flex; justify-content: space-between; gap: 12px; min-height: 52px; margin: 10px 0 4px; }
-  .smap-read dl { gap: 18px; flex: none; }
-  .smap-read .smap-where { display: block; text-align: right; font-size: 14px; line-height: 20px; }
-  .smap-where .link { padding-right: 0; }
-  .smap-credit { margin-top: 8px; font-size: 11px; }
+.smap-ticks .off { opacity: 0.45; }
+/* Famous places to fly to: one row that scrolls sideways, out to the panel's edges. */
+.smap-spots { display: flex; gap: 8px; margin: 12px -16px 0; padding: 0 16px; list-style: none; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.smap-spots li { flex: none; }
+.smap-spots button { padding: 0 14px; font-size: 14px; white-space: nowrap; background: rgba(143, 214, 255, 0.08); border-color: transparent; }
+.smap-spots b { margin-left: 4px; font-weight: 600; color: var(--q1); }
+.smap-when { margin: 10px 0 0; font-size: 12px; line-height: 1.45; color: var(--mute); }
+/* Messages float over the map for a few seconds, so the panel never moves under your finger. */
+.smap-note { position: absolute; bottom: calc(100% + 12px); left: 0; right: 0; display: grid; justify-items: center; pointer-events: none; }
+.smap-note p { margin: 0; padding: 9px 16px; border-radius: 18px; font-size: 14px; line-height: 1.35; text-align: center; background: var(--ink); color: var(--bg); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4); animation: smap-note 7s ease-out both; }
+@keyframes smap-note { 0% { opacity: 0; transform: translateY(8px); } 4%, 92% { opacity: 1; transform: none; } 100% { opacity: 0; visibility: hidden; } }
+.smap-credit { position: absolute; top: calc(100% + 6px); left: 4px; margin: 0; font-size: 11px; line-height: 1.3; padding: 1px 7px; border-radius: 8px; white-space: nowrap; color: #c6d7f2; background: rgba(4, 11, 24, 0.6); }
+.smap-credit a { color: inherit; text-decoration: none; }
+.smap-credit a:hover { text-decoration: underline; }
+.smap-grab { display: none; }
+@media (max-width: 760px) and (min-height: 501px) {
+  .smap-panel { left: 0; right: 0; bottom: 0; width: auto; padding: 0 16px max(14px, var(--foot)); border-width: 1px 0 0; border-radius: 24px 24px 0 0; }
+  .smap-credit { top: auto; bottom: calc(100% + 6px); left: 12px; font-size: 10px; }
+  .smap-note { bottom: calc(100% + 32px); left: 16px; right: 16px; }
   /* The handle folds the panel down to the color scale, or to the reading once a spot is picked. */
-  .smap-panel { padding-top: 0; }
   .smap-grab { display: grid; place-items: center; width: 100%; min-height: 28px; padding: 0; border: 0; border-radius: 0; touch-action: none; }
-  .smap-grab::before { content: ""; width: 40px; height: 5px; border-radius: 3px; background: var(--mute); }
-  .smap-shut > :not(.smap-grab, .smap-legend, .smap-note, .smap-credit), .smap-shut.smap-pinned > .smap-legend, .smap-shut .smap-long { display: none; }
-  .smap-shut.smap-pinned > .smap-read { display: flex; margin-top: 0; }
-  .smap-shut.smap-pinned > .smap-make { display: flex; }
-  .smap-shut .smap-ticks { margin-bottom: 0; }
+  .smap-grab::before { content: ""; width: 40px; height: 5px; border-radius: 3px; background: rgba(190, 215, 250, 0.4); }
+  .smap-more { overflow: hidden; margin-inline: -16px; padding-inline: 16px; }
+  .smap-shut .smap-more { height: 0; visibility: hidden; }
+  /* Fingers zoom the map. The buttons stay for a keyboard or a screen reader. */
+  .smap .maplibregl-ctrl-zoom-in:not(:focus-visible), .smap .maplibregl-ctrl-zoom-out:not(:focus-visible) { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .smap:not(.smap-solid) .maplibregl-ctrl-group:not(:focus-within) { opacity: 0; pointer-events: none; }
+}
+/* On a short phone the open panel reaches up to the buttons: the credits stay clear of them. */
+@media (max-width: 760px) and (min-height: 501px) and (max-height: 700px) { .smap-credit { max-width: calc(100% - 84px); white-space: normal; } }
+/* A phone on its side: the panel sits at the left, only as tall as the screen, and scrolls. */
+@media (max-height: 500px) {
+  .smap-panel { bottom: calc(12px + var(--foot)); max-height: calc(100% - 82px - var(--foot)); overflow-y: auto; }
+  .smap-credit { position: static; white-space: normal; }
 }

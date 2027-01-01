@@ -9,11 +9,11 @@ export default function Privacy() {
       <div className="wrap">
         <p className="eyebrow"><a href="./">← Snowgun</a></p>
         <h1>Privacy</h1>
-        <p className="mute">Last updated December 29, 2026. This covers the Snowgun website and the Snowgun iOS app.</p>
+        <p className="mute">Last updated December 31, 2026. This covers the Snowgun website and the Snowgun iOS app.</p>
 
         <h2>The short version</h2>
         <p>
-          Snowgun has no accounts and no ads. To show a forecast, your device asks two weather and map services directly, as
+          Snowgun has no accounts and no ads. To show a forecast, your device asks a few weather and map services directly, as
           described below. Only if you turn on alerts in the iPhone app does Snowgun keep anything on a server of its own:
           what it needs to send them. The website uses Google Analytics to count visits and see which controls
           get used. The iOS app has no analytics and no tracking.
@@ -49,8 +49,8 @@ export default function Privacy() {
           </li>
           <li>Your location is kept only on your device, unless you turn on alerts, and is never added to a link you can share.</li>
           <li>
-            If you add the Snowgun widget to your iPhone home screen, it asks Open-Meteo for the forecast at your last-shown
-            place (the same rounded coordinates) about once an hour, even while the app is closed. Remove the widget to stop this.
+            If you add the Snowgun widget to your iPhone home screen, it asks Open-Meteo for the forecast at the place you
+            chose (the same rounded coordinates) about once an hour, even while the app is closed. Remove the widget to stop this.
           </li>
         </ul>
 
@@ -72,13 +72,27 @@ export default function Privacy() {
           </li>
         </ul>
 
+        <h2>The snow map</h2>
+        <ul>
+          <li>
+            The map is drawn from pieces your device downloads as you move it: the base map from{" "}
+            <a href="https://openfreemap.org/">OpenFreeMap</a>, the shape of the land from{" "}
+            <a href="https://mapterhorn.com/">Mapterhorn</a>, and the snow from this website. Each can see which parts of the map
+            were asked for. The forecast page also downloads one piece of the snow, about 200 km across, to show how deep it is
+            at your place.
+          </li>
+          <li>When you pick a spot, its coordinates, rounded to about 1 km, are sent to Open-Meteo to check the weather there.</li>
+          <li>If the map is showing your own location, a link you share leaves the place out.</li>
+        </ul>
+
         <h2>Town searches</h2>
         <p>The text you type into the town search is sent to Open-Meteo to find matching places.</p>
 
         <h2>What is stored on your device</h2>
         <p>
           Your chosen place, °F or °C, your alert setting, and recent forecasts (so the app opens quickly and makes fewer requests) are saved
-          in your device’s local storage. A town you open from a shared link is kept only until you close the tab. The
+          in your device’s local storage. Whether you folded the snow map’s controls away is saved too. A town you open from a shared link, and
+          where the snow map was, are kept only until you close the tab. The
           iPhone app also notes the days it showed good snowmaking weather, and whether it has asked you for an App Store
           rating, so that it asks only once. The 3D model and Build yours pages save your place in the steps, what you
           ticked and the washer and compressor numbers you entered. None of this leaves your device except as described
@@ -88,8 +102,9 @@ export default function Privacy() {
         <h2>The services Snowgun uses</h2>
         <p>
           Like any web request, calls to these services include your device’s IP address. Their own policies apply:{" "}
-          <a href="https://open-meteo.com/en/terms">Open-Meteo terms</a> and{" "}
-          <a href="https://www.bigdatacloud.com/privacy-policy">BigDataCloud privacy policy</a>. The website is hosted on{" "}
+          <a href="https://open-meteo.com/en/terms">Open-Meteo terms</a>,{" "}
+          <a href="https://www.bigdatacloud.com/privacy-policy">BigDataCloud privacy policy</a> and{" "}
+          <a href="https://openfreemap.org/privacy/">OpenFreeMap privacy policy</a>. The website is hosted on{" "}
           <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub Pages</a>.
         </p>
 

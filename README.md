@@ -46,7 +46,13 @@ prototype/        The original single-file design prototype
 
 **apps/web** (Next.js 16.5, React 19). `src/lib/api.ts` fetches from Open-Meteo (forecast, archive and town search) and runs the shared analysis in the browser. `next build` produces a static export, so it can be hosted anywhere that serves files. The chart is hand-drawn SVG, so there's no chart library.
 
-**The snow map** (`src/components/map`, `src/lib/snowmap.ts`) shows NOAA's daily SNODAS analysis: snow depth and the water in the snow, on a grid of about 1 km, for the lower 48 states. `scripts/snow-tiles.mjs` turns NOAA's file into about 900 small PNG tiles (15 MB) in `public/snow`, which is not in git. Each pixel holds the amount in millimetres, so MapLibre colors it on the graphics card and the page can read the number under the pointer. In 3D the same numbers become the height of the map's surface, exaggerated: it is the shape of the snow, not of the land. The base map comes from OpenFreeMap. The iOS app doesn't carry the tiles; it loads them from the website.
+**The snow map** (`src/components/map`, `src/lib/snowmap.ts`) shows NOAA's daily SNODAS analysis: snow depth and the water in the snow, on a grid of about 1 km, for the lower 48 states. `scripts/snow-tiles.mjs` turns NOAA's file into about 900 small PNG tiles (15 MB) in `public/snow`, which is not in git. Each pixel holds the amount in millimetres, so MapLibre colors it on the graphics card and the page can read the number under the pointer. In 3D the same numbers become the height of the map's surface, exaggerated, until you zoom in past zoom 8.4, where the real mountains take over. The base map comes from OpenFreeMap and the shape of the land from Mapterhorn; both are free and need no key.
+
+Closer in than NOAA's 1 km squares, `src/lib/sharpen.ts` draws the snow finer by following the terrain. That is an estimate, for the picture only: the numbers the page shows are always NOAA's. Set `STRENGTH` there to 0 for plain smoothing.
+
+The map isn't in the bottom menu. It opens full screen from the forecast page: the "On the ground" number, the picture under the week, or the footer.
+
+Where the map was is kept in the tab's storage, not the address, because Google Analytics counts every address change as a page view. The iOS app doesn't carry the tiles; it loads them from the website.
 
 ## Deploying (GitHub Pages, free)
 

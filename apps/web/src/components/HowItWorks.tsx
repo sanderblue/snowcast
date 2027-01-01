@@ -188,7 +188,7 @@ export default function HowItWorks() {
     <main className="band how">
       <div className="wrap">
         <header>
-          <p className="eyebrow"><a href="./">← Snowgun</a></p>
+          <p className="eyebrow"><a href="./">Snowgun</a></p>
           <h1>How a snow gun makes snow</h1>
           <p className="mute">
             A backyard snow gun doesn’t make snow inside the pipe. It throws a cloud of tiny water drops and tiny ice seeds into cold

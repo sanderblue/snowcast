@@ -1,7 +1,7 @@
 import { analyseForecast } from "@snow/shared";
 import { expect, it } from "vitest";
-import { png, tilePixels, untar } from "../../scripts/snow-tiles.mjs";
-import { amount, cap, decode, LAYERS, lift, NONE, ODD, paint, pinName, pixelAt, RAMP, readView, snowmaking, writeView } from "./snowmap";
+import { png, spotsIn, tilePixels, untar } from "../../scripts/snow-tiles.mjs";
+import { amount, cap, decode, LAYERS, lift, NEAR, NONE, ODD, paint, pinName, pixelAt, RAMP, readView, snowmaking, writeView, type LayerId } from "./snowmap";
 
 /** A made-up 1/120° grid around Vail, each cell with its own depth, and one lake cell. */
 const grid = (() => {
@@ -21,6 +21,12 @@ it("reads back from a tile the exact cell that was written, at the closest zoom"
     expect(read(41 - (r + 0.5) / 120, -107 + (c + 0.5) / 120, 7), `row ${r}, column ${c}`).toBe((r * 240 + c) % 20_000);
   expect(read(41 - 100.5 / 120, -107 + 100.5 / 120, 7), "lake").toBe(NONE);
   expect(read(42, -106, 7), "off the grid").toBe(NONE);
+});
+
+it("lists a famous place with the depth a tap there would read", () => {
+  // Berthoud Pass, the only one on the made-up grid with a value.
+  const [lat, lon] = [39.798, -105.777], { x, y } = pixelAt(lat, lon, 7);
+  expect(spotsIn(tilePixels(grid, 7, x, y), 7, x, y)).toEqual([{ name: "Berthoud Pass", lat, lon, mm: read(lat, lon, 7) }]);
 });
 
 it("averages cells when zoomed out, without counting the ones that have no value", () => {
@@ -66,13 +72,22 @@ it("carries a view through a link, and ignores a broken one", () => {
 });
 
 it("stands the snow up as the map tilts, about as tall on screen at any zoom", () => {
-  expect(lift("depth", 5, 0)).toBe(0);
-  expect(lift("depth", 5, 20)).toBeLessThan(lift("depth", 5, 45));
-  expect(lift("depth", 5, 60)).toBe(lift("depth", 5, 45));
-  const onScreen = (z: number) => lift("depth", z, 55) * 2 ** z;
-  expect(onScreen(10) / onScreen(4)).toBeLessThan(2);
+  const tall = (layer: LayerId, zoom: number, pitch: number) => lift(layer, zoom, pitch).times;
+  expect(tall("depth", 5, 0)).toBe(0);
+  expect(tall("depth", 5, 20)).toBeLessThan(tall("depth", 5, 45));
+  expect(tall("depth", 5, 60)).toBe(tall("depth", 5, 45));
+  const onScreen = (z: number) => tall("depth", z, 55) * 2 ** z;
+  expect(onScreen(7) / onScreen(2)).toBeLessThan(2);
   // The top of both legends is equally tall.
-  expect(lift("water", 5, 55) * LAYERS.water.F[7]).toBeCloseTo(lift("depth", 5, 55) * LAYERS.depth.F[7]);
+  expect(tall("water", 5, 55) * LAYERS.water.F[7]).toBeCloseTo(tall("depth", 5, 55) * LAYERS.depth.F[7]);
+});
+
+it("changes from snow to real mountains while both lie flat", () => {
+  expect(lift("depth", NEAR - 0.01, 55)).toMatchObject({ land: false });
+  expect(lift("depth", NEAR, 55)).toEqual({ land: true, times: 0 });
+  // At most a hundredth of the snow's full height is left when it goes.
+  expect(lift("depth", NEAR - 0.01, 55).times).toBeLessThan(lift("depth", NEAR - 1, 55).times / 50);
+  expect(lift("depth", 12, 55).times).toBeCloseTo(1.3);
 });
 
 it("keeps the few glaciers with impossible depths from towering over the 3D map", () => {

@@ -12,6 +12,13 @@ const OUT = fileURLToPath(new URL("../public/snow", import.meta.url));
 const LAYERS = { depth: "11036tS", water: "11034tS" };
 /** Deeper than any snow measured in the US: 451 inches, at Tamarack, California, in 1911. NOAA's model goes past it on a few glaciers. */
 const RECORD = 11_455;
+/** Places people know for snow, offered on the map as somewhere to fly to. */
+const SPOTS = [
+  ["Paradise, Mt. Rainier", 46.786, -121.735], ["Mt. Baker Ski Area", 48.857, -121.665], ["Timberline, Mt. Hood", 45.331, -121.711], ["Crater Lake", 42.909, -122.142],
+  ["Donner Pass", 39.317, -120.327], ["Mammoth Mountain", 37.631, -119.033], ["Logan Pass", 48.696, -113.718], ["Jackson Hole Resort", 43.597, -110.87],
+  ["Alta", 40.588, -111.638], ["Berthoud Pass", 39.798, -105.777], ["Wolf Creek Pass", 37.483, -106.802], ["Mount Mansfield", 44.543, -72.814],
+  ["Mount Washington", 44.27, -71.303], ["Tug Hill", 43.74, -75.63], ["Keweenaw", 47.36, -88.05], ["Lutsen", 47.664, -90.716],
+];
 const SIZE = 512;
 /** 3D takes its shape from one or two zooms below the one on screen, so these start at the whole world. Zoom 7 is the first level finer than the data's 1/120° grid. */
 const ZOOMS = [0, 1, 2, 3, 4, 5, 6, 7];
@@ -101,6 +108,17 @@ export function tilePixels(g, z, x, y) {
   return px;
 }
 
+/** The famous places on one tile that have snow, read from its pixels, so each shows the number a tap on the map gives. */
+export function spotsIn(px, z, x, y) {
+  const n = SIZE * 2 ** z;
+  return SPOTS.flatMap(([name, lat, lon]) => {
+    const i = Math.floor(xOf(lon) * n) - x * SIZE, j = Math.floor(yOf(lat) * n) - y * SIZE;
+    if (i < 0 || j < 0 || i >= SIZE || j >= SIZE) return [];
+    const o = (j * SIZE + i) * 3, mm = px.readUInt16BE(o);
+    return px[o + 2] || !mm ? [] : [{ name, lat, lon, mm }];
+  });
+}
+
 /** A minimal 8-bit RGB PNG. Each row is stored as its difference from the row above, which suits smooth data. */
 export function png(px) {
   const chunk = (type, body) => {
@@ -151,19 +169,22 @@ async function main() {
   const tmp = `${OUT}.new`;
   rmSync(tmp, { recursive: true, force: true });
   const odd = Uint8Array.from(readGrid(files, LAYERS.depth).cells, (v) => (v > RECORD ? 1 : 0));
+  const spots = [];
   let meta;
   for (const [name, code] of Object.entries(LAYERS)) {
     const g = { ...readGrid(files, code), odd };
     assert(!meta || meta.time === g.time, "Depth and water are from different times");
     assert(g.cells.length === odd.length, "Depth and water are on different grids");
-    meta = { time: g.time, bounds: [g.west, g.south, g.east, g.north], zooms: [ZOOMS[0], ZOOMS.at(-1)] };
+    meta = { time: g.time, bounds: [g.west, g.south, g.east, g.north], zooms: [ZOOMS[0], ZOOMS.at(-1)], spots };
     let bytes = 0, count = 0;
     for (const z of ZOOMS) {
       const n = 2 ** z;
       for (let x = Math.floor(xOf(g.west) * n); x <= Math.floor(xOf(g.east) * n); x++) {
         mkdirSync(`${tmp}/${name}/${z}/${x}`, { recursive: true });
         for (let y = Math.floor(yOf(g.north) * n); y <= Math.floor(yOf(g.south) * n); y++) {
-          const image = png(tilePixels(g, z, x, y));
+          const px = tilePixels(g, z, x, y);
+          if (name === "depth" && z === ZOOMS.at(-1)) spots.push(...spotsIn(px, z, x, y));
+          const image = png(px);
           writeFileSync(`${tmp}/${name}/${z}/${x}/${y}.png`, image);
           bytes += image.length;
           count++;
@@ -172,6 +193,7 @@ async function main() {
     }
     console.log(`${name}: ${count} tiles, ${(bytes / 1e6).toFixed(1)} MB, ${g.time}`);
   }
+  spots.sort((a, b) => b.mm - a.mm);
   writeFileSync(`${tmp}/meta.json`, JSON.stringify(meta));
   // Swapped in whole, so a failed run never leaves half a map.
   rmSync(OUT, { recursive: true, force: true });

@@ -1,6 +1,9 @@
 import { daylight, QUALITY, quality, SNOW_LINE_C, toC, toF, type Forecast, type Hour, type Place } from "@snow/shared";
 import { useEffect, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { clock, deg, hour, plural, sky, wall, when, type Unit } from "@/lib/format";
+import { tap } from "@/lib/haptics";
+import { amount } from "@/lib/snowmap";
+import { toMap } from "./Ground";
 import { DeepScene } from "./scene/DeepScene";
 import type { Loaded } from "./SnowApp";
 
@@ -100,7 +103,9 @@ function Ribbon({ f, unit }: { f: Forecast; unit: Unit }) {
   const shown = pick === null ? null : at(Math.min(pick, hrs.length - 1));
   const fromX = (e: PointerEvent<HTMLDivElement>) => {
     const b = e.currentTarget.getBoundingClientRect();
-    setPick(Math.max(0, Math.min(hrs.length - 1, Math.floor(((e.clientX - b.left) / b.width) * hrs.length))));
+    const i = Math.max(0, Math.min(hrs.length - 1, Math.floor(((e.clientX - b.left) / b.width) * hrs.length)));
+    if (i !== pick && e.pointerType !== "mouse") tap("tick");
+    setPick(i);
   };
   const key = (e: KeyboardEvent<HTMLDivElement>) => {
     const i = pick ?? 0, n = hrs.length - 1;
@@ -110,7 +115,7 @@ function Ribbon({ f, unit }: { f: Forecast; unit: Unit }) {
     setPick(Math.max(0, Math.min(n, pick === null && e.key.startsWith("Arrow") ? 0 : next)));
   };
   const cold = qs.filter((q) => q < 3).length;
-  const days = hrs.flatMap((h, i) => (i >= 6 && h.time.endsWith("T00:00") ? [{ i, d: wall(h.time).toLocaleDateString("en-US", { weekday: "short" }) }] : []));
+  const days = hrs.flatMap((h, i) => (i >= 6 && i < hrs.length - 3 && h.time.endsWith("T00:00") ? [{ i, d: wall(h.time).toLocaleDateString("en-US", { weekday: "short" }) }] : []));
   return (
     <div className="ribbon">
       <p className="r-head"><b>Next {hrs.length} hours</b><span>{cold ? plural(cold, "snowmaking hour") : "No snowmaking"}</span></p>
@@ -130,7 +135,7 @@ function Ribbon({ f, unit }: { f: Forecast; unit: Unit }) {
       </div>
       {/* Fixed height, so reading an hour doesn't shift the page. */}
       <p className="r-pick" aria-hidden="true">
-        {shown ? <><b>{shown.at}</b> {shown.wb}<span>{shown.air}</span></> : <span>Hover, tap or drag along the hours to see each one.</span>}
+        {shown ? <><b>{shown.at}</b> {shown.wb}<span>{shown.air}</span></> : <span>Slide along the hours to see each one.</span>}
       </p>
       <p className="r-key" aria-hidden="true">
         {QUALITY.map((z, i) => <span key={z.name} className={i === 3 ? "warm" : undefined} style={{ "--z": `var(--q${i})` } as CSSProperties}>{z.name}</span>)}
@@ -139,8 +144,8 @@ function Ribbon({ f, unit }: { f: Forecast; unit: Unit }) {
   );
 }
 
-/** `children` are the place controls, shown here only while no place is chosen. */
-export default function Hero({ place, fc, unit, onRetry, children }: { place: Place | null | undefined; fc: Loaded<Forecast>; unit: Unit; onRetry: () => void; children: ReactNode }) {
+/** `children` are the place controls, shown here only while no place is chosen. `back` leads to the visitor's own place from one they are only looking at. */
+export default function Hero({ place, fc, unit, mm, back, onRetry, children }: { place: Place | null | undefined; fc: Loaded<Forecast>; unit: Unit; mm?: number; back?: ReactNode; onRetry: () => void; children: ReactNode }) {
   const f = fc.data;
   const v = f && verdict(f, unit);
   useMinute();
@@ -148,6 +153,7 @@ export default function Hero({ place, fc, unit, onRetry, children }: { place: Pl
     <section className="band hero" aria-busy={place !== null && !f && !fc.error}>
       <div className="wrap">
         <div className="h-main">
+          {back}
           {place === null ? (
             <>
               <h1>Where are you making snow?</h1>
@@ -189,6 +195,7 @@ export default function Hero({ place, fc, unit, onRetry, children }: { place: Pl
                 <div><dt>Air</dt><dd>{deg(f.now.tempC, unit)}</dd></div>
                 <div><dt>Humidity</dt><dd>{Math.round(f.now.rh)}%</dd></div>
                 <div><dt>Wind</dt><dd>{Math.round(f.now.windMph)} mph</dd></div>
+                {place && mm !== undefined && <div><dt>On the ground</dt><dd><a {...toMap(place)}>{amount(mm, unit)}</a></dd></div>}
               </dl>
               <p className="asof">{place?.name}{place?.region && `, ${place.region}`} · {sky(f.now.code)} · as of {clock(wall(f.now.time))}</p>
             </>

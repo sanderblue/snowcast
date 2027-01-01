@@ -2,10 +2,13 @@
 import { QUALITY, type Forecast } from "@snow/shared";
 import type { ExpressionSpecification } from "maplibre-gl";
 import { wall, when, type Unit } from "./format";
+import { native } from "./location";
 
 export type LayerId = "depth" | "water";
 /** What the tile script writes beside the tiles. */
-export interface Meta { time: string; bounds: [number, number, number, number]; zooms: [number, number] }
+export interface Meta { time: string; bounds: [number, number, number, number]; zooms: [number, number]; spots?: Spot[] }
+/** A famous snowy place, with NOAA's depth there in millimetres. */
+export interface Spot { name: string; lat: number; lon: number; mm: number }
 
 /** Where each color sits on the legend. The two units' lists line up, so a filter keeps its place when the unit changes. */
 export const LAYERS: Record<LayerId, { name: string; what: string } & Record<Unit, number[]>> = {
@@ -26,14 +29,17 @@ export function paint(layer: LayerId, unit: Unit, from: number): ExpressionSpeci
   return ["interpolate", ["linear"], ["elevation"], start - 0.5, "rgba(0,0,0,0)", start, RAMP[from], ...steps] as ExpressionSpecification;
 }
 
+/** The zoom where 3D changes from the shape of the snow to the real mountains. Both lie flat there, so nothing jumps. */
+export const NEAR = 8.4;
 /**
- * How many times taller than life the snow stands in 3D. A metre of snow can't be seen on a map of a country, so the
- * height shrinks as you zoom in and stays about the same size on screen. It grows with the tilt, from flat when seen
- * from above. Each layer's brightest color stands equally high. Past zoom 9 single squares of NOAA's grid fill the
- * screen and would turn into cliffs, so it shrinks faster there.
+ * How many times taller than life the ground stands in 3D. Zoomed out it is the snow that stands up: a metre of it can't
+ * be seen on a map of a country, so the height shrinks as you zoom in and stays about the same size on screen. Each
+ * layer's brightest color stands equally high. Closer in it is the land, a little taller than it really is. Both grow
+ * with the tilt, from flat when seen from above.
  */
-export function lift(layer: LayerId, zoom: number, pitch: number): number {
-  return pitch < 1 ? 0 : ((4e6 * 2 ** (-0.9 * zoom - 0.6 * Math.max(0, zoom - 9))) / top(layer)) * Math.min(1, pitch / 45);
+export function lift(layer: LayerId, zoom: number, pitch: number): { land: boolean; times: number } {
+  const land = zoom >= NEAR, lean = pitch < 1 ? 0 : Math.min(1, pitch / 45);
+  return { land, times: lean * (land ? 1.3 * Math.min(1, zoom - NEAR) : (4e6 * 2 ** (-0.9 * zoom) * Math.min(1, NEAR - zoom)) / top(layer)) };
 }
 
 /** Millimetres as people read them: "No snow", "under 0.1 in", "3.4 in", "27 in". */
@@ -55,7 +61,20 @@ export function snowmaking(f: Forecast): string {
   return w.open ? `${good}, and cold enough all week` : `${good}, until ${when(wall(f.hours[w.end].time), now).replace(" around ", " at ")}`;
 }
 
-const SIZE = 512;
+export const SITE = "https://snowcast.sanderblue.com";
+/** Where the snow is. The iOS app carries its pages with it, but the snow changes daily, so there it comes from the website. */
+export const tilesAt = () => (native() && process.env.NODE_ENV === "production" ? `${SITE}/snow` : `${location.origin}${process.env.BASE_PATH ?? ""}/snow`);
+/** The date in the address makes each day's tiles new to the browser's cache. */
+export const tileUrl = (root: string, meta: Meta) => (id: LayerId) => (z: number, x: number, y: number) => `${root}/${id}/${z}/${x}/${y}.png?${meta.time.slice(0, 13)}`;
+/** Millimetres of snow on the ground at a place, or null where that isn't known. */
+export async function depthAt(lat: number, lon: number): Promise<number | null> {
+  const root = tilesAt(), res = await fetch(`${root}/meta.json`, { cache: "no-cache" });
+  if (!res.ok) return null;
+  const meta = (await res.json()) as Meta, mm = await valueAt(tileUrl(root, meta)("depth"), meta, lat, lon);
+  return mm === ODD ? null : mm;
+}
+
+export const SIZE = 512;
 /** Marks a pixel NOAA gives no value for. No snow is that deep: the data stops at 32,767. */
 export const NONE = 0xffff;
 /** Marks one where its number can't be right: deeper than any snow measured in the US. */
@@ -79,7 +98,7 @@ export function decode(rgba: ArrayLike<number>): Uint16Array {
 /** Decoded tiles take half a megabyte each, so only the last few are kept. */
 const KEEP = 16;
 const tiles = new Map<string, Promise<Uint16Array>>();
-async function draw(url: string, signal?: AbortSignal) {
+export async function pixels(url: string, signal?: AbortSignal) {
   const res = await fetch(url, { signal });
   if (!res.ok) throw new Error(`${res.status} from ${url}`);
   const image = await createImageBitmap(await res.blob(), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
@@ -90,7 +109,14 @@ async function draw(url: string, signal?: AbortSignal) {
   image.close();
   return { ctx, image: ctx.getImageData(0, 0, SIZE, SIZE) };
 }
-const load = async (url: string) => decode((await draw(url)).image.data);
+const load = async (url: string) => decode((await pixels(url)).image.data);
+
+/** One of NOAA's tiles as it is. The numbers are in its colors, so the browser must not adjust them. */
+export async function plainTile(url: string, signal: AbortSignal): Promise<ImageBitmap> {
+  const res = await fetch(url, { signal });
+  if (!res.ok) throw new Error(`${res.status} from ${url}`);
+  return createImageBitmap(await res.blob(), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
+}
 
 /** The most a layer's snow is worth in height, in millimetres: the legend's brightest color. */
 const top = (layer: LayerId) => LAYERS[layer].F[RAMP.length - 1] * mmPer("F");
@@ -100,7 +126,7 @@ const top = (layer: LayerId) => LAYERS[layer].F[RAMP.length - 1] * mmPer("F");
  * up to 32,767 mm, the most its files can store, and would stand over the map like towers.
  */
 export async function shapeTile(url: string, layer: LayerId, signal: AbortSignal): Promise<ImageBitmap> {
-  const { ctx, image } = await draw(url, signal);
+  const { ctx, image } = await pixels(url, signal);
   cap(image.data, top(layer));
   ctx.putImageData(image, 0, 0);
   return createImageBitmap(ctx.canvas);
@@ -153,7 +179,7 @@ export function writeView(v: View): string {
 }
 
 /** As far as the map leans, in degrees from straight down. */
-export const MAX_TILT = 60;
+export const MAX_TILT = 70;
 
 /** Reads a link back. Anyone can edit one, so whatever doesn't make sense is ignored. */
 export function readView(search: string): View {
