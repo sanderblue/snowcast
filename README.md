@@ -56,7 +56,7 @@ Where the map was is kept in the tab's storage, not the address, because Google 
 
 ## Deploying (GitHub Pages, free)
 
-`.github/workflows/pages.yml` tests, builds and publishes the site on every push to `main`, and twice a day so the snow map stays current. If NOAA's archive is down it reuses the last tiles, and the page shows their date. GitHub pauses scheduled runs after 60 days without a commit; the **Actions** tab turns them back on.
+`.github/workflows/pages.yml` tests, builds and publishes the site on every push to `main`, and twice a day so the snow map stays current. If NOAA's archive is down, a push still publishes with the last tiles and the page shows their date; a twice-daily run fails instead and leaves the site as it is, so a map that has stopped updating doesn't go unnoticed. GitHub pauses scheduled runs after 60 days without a commit; the **Actions** tab turns them back on.
 
 1. Push the repository to GitHub. It needs to be public for free Pages hosting.
 2. In the repository's **Settings → Pages**, set **Source** to **GitHub Actions**.

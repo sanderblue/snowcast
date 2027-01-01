@@ -1,7 +1,7 @@
 import { analyseForecast } from "@snow/shared";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { png, spotsIn, tilePixels, untar } from "../../scripts/snow-tiles.mjs";
-import { amount, cap, decode, LAYERS, lift, NEAR, NONE, ODD, paint, pinName, pixelAt, RAMP, readView, snowmaking, writeView, type LayerId } from "./snowmap";
+import { amount, cap, decode, LAYERS, lift, NEAR, nearHome, NONE, ODD, ownSpot, paint, pinName, pixelAt, RAMP, readView, shareView, snowmaking, unpng, valueAt, writeView, type LayerId, type Meta } from "./snowmap";
 
 /** A made-up 1/120° grid around Vail, each cell with its own depth, and one lake cell. */
 const grid = (() => {
@@ -23,10 +23,60 @@ it("reads back from a tile the exact cell that was written, at the closest zoom"
   expect(read(42, -106, 7), "off the grid").toBe(NONE);
 });
 
-it("lists a famous place with the depth a tap there would read", () => {
-  // Berthoud Pass, the only one on the made-up grid with a value.
+/** The page's own way of reading a point, from tiles the script makes of the made-up grid. */
+const meta: Meta = { time: "", bounds: [grid.west, grid.south, grid.east, grid.north], zooms: [0, 7] };
+const tap = async (lat: number, lon: number) => {
+  vi.stubGlobal("fetch", async (url: string) => new Response(png(tilePixels(grid, ...(url.split("/").map(Number) as [number, number, number])))));
+  try {
+    return await valueAt((z, x, y) => `${z}/${x}/${y}`, meta, lat, lon);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+};
+
+it("reads a point anywhere in one of NOAA's squares as that square, not the one next door", async () => {
+  // The closest tiles' pixels are smaller than a square, and each holds the square under its own middle.
+  for (const [r, c] of [[0, 0], [17, 203], [120, 120], [239, 239]])
+    for (const [down, across] of [[0.02, 0.02], [0.5, 0.97], [0.98, 0.03], [0.97, 0.97], [0.03, 0.5]])
+      expect(await tap(41 - (r + down) / 120, -107 + (c + across) / 120), `row ${r}, column ${c}, ${down} down and ${across} across`).toBe((r * 240 + c) % 20_000);
+  expect(await tap(41 - 100.9 / 120, -107 + 100.1 / 120), "lake").toBeNull();
+});
+
+it("lists a famous place with the depth a tap there reads", async () => {
+  // Berthoud Pass, the only one on the made-up grid with a value. It is near the corner of its square.
   const [lat, lon] = [39.798, -105.777], { x, y } = pixelAt(lat, lon, 7);
-  expect(spotsIn(tilePixels(grid, 7, x, y), 7, x, y)).toEqual([{ name: "Berthoud Pass", lat, lon, mm: read(lat, lon, 7) }]);
+  const mm = grid.cells[Math.floor((41 - lat) * 120) * 240 + Math.floor((lon + 107) * 120)];
+  expect(spotsIn(grid, tilePixels(grid, 7, x, y), 7, x, y)).toEqual([{ name: "Berthoud Pass", lat, lon, mm }]);
+  expect(await tap(lat, lon)).toBe(mm);
+});
+
+it("leaves out a value below zero instead of failing, and a square whose depth is wrong but has no water", () => {
+  const cells = grid.cells.slice(), odd = new Uint8Array(cells.length), at = 50 * 240 + 50;
+  cells[at] = -1;
+  cells[at + 1] = -9999;
+  odd[at + 1] = 1;
+  for (const c of [50, 51]) {
+    const { x, y, i } = pixelAt(41 - 50.5 / 120, -107 + (c + 0.5) / 120, 7), rgb = tilePixels({ ...grid, cells, odd }, 7, x, y);
+    expect([...rgb.subarray(i * 3, i * 3 + 3)], `column ${c}`).toEqual([0, 0, 1]);
+  }
+});
+
+it("tells a canvas that gives back what was drawn from one that alters it, even when the first tile is one the 3D shape caps", async () => {
+  // Every square is over the legend's top, so the 3D shape changes each pixel it was handed.
+  const { x, y } = pixelAt(40, -106, 7), file = png(tilePixels({ ...grid, cells: grid.cells.map(() => 9000) }, 7, x, y));
+  for (const alters of [false, true]) {
+    vi.resetModules();
+    const fresh = await import("./snowmap");
+    let on = new Uint8ClampedArray();
+    vi.stubGlobal("fetch", async () => new Response(file));
+    vi.stubGlobal("ImageData", class { constructor(public data: Uint8ClampedArray) {} });
+    vi.stubGlobal("createImageBitmap", async (from: Blob | { data: Uint8ClampedArray }) => ({ data: from instanceof Blob ? await fresh.unpng(await from.arrayBuffer()) : from.data, close() {} }));
+    // Brave's canvas flips a bit here and there.
+    vi.stubGlobal("document", { createElement: () => ({ getContext: () => ({ clearRect() {}, drawImage(image: { data: Uint8ClampedArray }) { on = image.data.slice(); if (alters) on[5] ^= 1; }, getImageData: () => ({ data: on }) }) }) });
+    await fresh.shapeTile("tile", "depth", new AbortController().signal);
+    expect(await fresh.canvasIsExact(), alters ? "altered" : "exact").toBe(!alters);
+    vi.unstubAllGlobals();
+  }
 });
 
 it("averages cells when zoomed out, without counting the ones that have no value", () => {
@@ -34,6 +84,16 @@ it("averages cells when zoomed out, without counting the ones that have no value
   const { x, y, i } = pixelAt(40, -106, 4);
   const rgb = tilePixels(flat, 4, x, y);
   expect(rgb[i * 3] * 256 + rgb[i * 3 + 1]).toBe(500);
+});
+
+it("reads a tile back byte for byte, without a canvas, and turns down any other image", async () => {
+  const { x, y } = pixelAt(39.6, -106.35, 7), px = tilePixels(grid, 7, x, y), file = png(px);
+  const rgba = await unpng(file.buffer.slice(file.byteOffset, file.byteOffset + file.length) as ArrayBuffer);
+  expect(Buffer.from(rgba.filter((_, i) => i % 4 < 3)).equals(px)).toBe(true);
+  expect(rgba.filter((_, i) => i % 4 === 3).every((a) => a === 255)).toBe(true);
+  const gray = Buffer.from(file);
+  gray[25] = 0; // An image of another kind, which the canvas reads instead.
+  await expect(unpng(gray.buffer.slice(gray.byteOffset, gray.byteOffset + gray.length) as ArrayBuffer)).rejects.toThrow("Not one of our tiles");
 });
 
 it("unpacks a tar and writes a PNG", () => {
@@ -69,6 +129,31 @@ it("carries a view through a link, and ignores a broken one", () => {
   expect(writeView({ layer: "depth", from: 0 })).toBe("");
   expect(readView("?layer=lava&over=99&at=1,2&spot=,&name=x")).toEqual({ layer: "depth", from: 0 });
   expect(readView("?at=99,0,3&spot=40,-999&over=1.5&tilt=89,0")).toEqual({ layer: "depth", from: 0 });
+});
+
+it("leaves every trace of the visitor's own location out of a shared link", () => {
+  const home = { lat: 44.48, lon: -73.21 }, far = { lat: 39.7, lon: -105 };
+  expect(nearHome(home, { lat: 44.9, lon: -73.6 })).toBe(true);
+  expect(nearHome(home, far)).toBe(false);
+  // The forecast page names the visitor's own place by its town, so a name alone doesn't make a spot shareable.
+  expect(ownSpot(home, { ...home, name: "Burlington" }), "home itself").toBe(true);
+  expect(ownSpot(home, { lat: 44.9, lon: -73.6, name: "" }), "a spot picked near home").toBe(true);
+  expect(ownSpot(home, { lat: 44.53, lon: -72.78, name: "Stowe" }), "a town chosen by name").toBe(false);
+  expect(ownSpot(home, { ...far, name: "" }), "a spot picked far away").toBe(false);
+
+  const link = "?layer=water&over=3&at=44.480,-73.210,9.0&tilt=60,-15&spot=44.4800,-73.2100&name=Burlington", view = readView(link);
+  const mine = { ...view, pin: { ...view.pin!, own: true } };
+  expect(shareView(view, null), "nobody's home").toBe(writeView(view));
+  expect(shareView(mine, home)).toBe("?layer=water&over=3&tilt=60,-15");
+  // Such a link opens on the whole country, which is squeezed against the horizon if it leans as far as a close-up does.
+  expect(readView(shareView(mine, home))).toEqual({ layer: "water", from: 3, tilt: [40, 0] });
+  expect(readView(shareView(view, null)).tilt).toEqual([60, -15]);
+  // A flight away from home that was cut short: the place it was headed for is said, where the map still is isn't.
+  const stowe = { lat: 44.53, lon: -72.78, name: "Stowe" };
+  expect(shareView({ ...view, at: [44.5, -73.1, 8.3], pin: stowe }, home)).toBe("?layer=water&over=3&tilt=60,-15&spot=44.5300,-72.7800&name=Stowe");
+  // Far from home again, everything is shared, except a spot picked back near home.
+  expect(shareView({ ...view, at: [39.7, -105, 9], pin: { ...far, name: "" } }, home)).toBe("?layer=water&over=3&at=39.700,-105.000,9.0&tilt=60,-15&spot=39.7000,-105.0000");
+  expect(shareView({ ...view, at: [39.7, -105, 4], pin: { lat: 44.9, lon: -73.6, name: "", own: true } }, home)).toBe("?layer=water&over=3&at=39.700,-105.000,4.0&tilt=60,-15");
 });
 
 it("stands the snow up as the map tilts, about as tall on screen at any zoom", () => {

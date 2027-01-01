@@ -13,7 +13,7 @@ import { tap } from "@/lib/haptics";
 import { pageLink } from "@/lib/kit";
 import { denied, HERE, native, position } from "@/lib/location";
 import { finerTile } from "@/lib/sharpen";
-import { amount, LAYERS, lift, MAX_TILT, NEAR, ODD, paint, pinName, plainTile, RAMP, readView, shapeTile, SITE, snowmaking, tilesAt, tileUrl, unitName, valueAt, writeView, type LayerId, type Meta, type Pin, type View } from "@/lib/snowmap";
+import { amount, FAR_TILT, LAYERS, lift, MAX_TILT, NEAR, ODD, ownSpot, paint, pinName, plainTile, RAMP, readView, shapeTile, shareView, SITE, snowmaking, tilesAt, tileUrl, unitName, valueAt, writeView, type LayerId, type Meta, type Pin, type View } from "@/lib/snowmap";
 import { load, save } from "@/lib/store";
 
 const IDS = Object.keys(LAYERS) as LayerId[];
@@ -168,9 +168,12 @@ export default function SnowMap() {
   const close = (view.at?.[2] ?? 0) >= NEAR;
 
   // The map's own events outlive a render, so they read the latest choices from here.
-  const live = useRef({ layer, unit });
-  useEffect(() => { live.current = { layer, unit }; }, [layer, unit]);
-  /** The visitor's own location once the map has gone there. Until they move on, links leave out the place entirely. */
+  const live = useRef({ layer, unit, view });
+  useEffect(() => { live.current = { layer, unit, view }; }, [layer, unit, view]);
+  /**
+   * The visitor's own location, once they have had the map go there, for the rest of the visit. It is never forgotten on
+   * the way to somewhere else: a flight can be cut short over home. Links go by how far from it things are (`shareView`).
+   */
   const home = useRef<{ lat: number; lon: number }>(null);
 
   /** Keeps what matters clear of the panel and the buttons: beside the panel on a wide screen, above it on a phone. */
@@ -183,18 +186,19 @@ export default function SnowMap() {
     let gone = false;
     let made: LibreMap | undefined;
     // A link wins. Without one the map opens where this tab last had it, or on the place the forecast page sent it.
-    const kept = location.search ? undefined : load("map", isKept, true);
-    const start = readView(location.search || (kept?.query ?? ""));
-    home.current = kept?.home ?? null;
-    if (home.current && start.pin) start.pin.own = true;
-    /* eslint-disable react-hooks/set-state-in-effect -- the link and saved unit exist only in the browser */
+    // A map that is made again (after "Try again", lost graphics or a new day's snow) opens as the last one was.
+    // Either way the tab remembers the visitor's own location, if the map has been told it.
+    const kept = attempt ? undefined : load("map", isKept, true);
+    const link = readView(location.search || (kept?.query ?? ""));
+    const start = attempt ? live.current.view : kept?.home && link.pin ? { ...link, pin: { ...link.pin, own: ownSpot(kept.home, link.pin) } } : link;
+    // The link and the saved unit exist only in the browser, so they can't be the first render's state.
     if (!attempt) {
+      home.current = kept?.home ?? null;
       setView(start);
       setUnit(load("unit", isUnit) ?? "F");
       setShut(!!start.pin || (load("map-shut", isYes) ?? false));
     }
     setState("loading");
-    /* eslint-enable react-hooks/set-state-in-effect */
     (async () => {
       const root = tilesAt();
       const [lib, info, style] = await Promise.all([
@@ -212,7 +216,7 @@ export default function SnowMap() {
         lib.addProtocol(riseOf(id), async (req, stop) => ({ data: await shapeTile(at(...tileOf(req.url)), id, stop.signal) }));
         lib.addProtocol(idOf(id), async (req, stop) => {
           const [z, x, y] = tileOf(req.url);
-          return { data: await (z > most ? finerTile(at, landAt, info, z, x, y) : plainTile(at(z, x, y), stop.signal)) };
+          return { data: await (z > most ? finerTile(at, landAt, info, z, x, y, stop.signal) : plainTile(at(z, x, y), stop.signal)) };
         });
       }
       const m = (made = new lib.Map({
@@ -225,6 +229,8 @@ export default function SnowMap() {
         attributionControl: false, // The panel carries the credits.
       }));
       m.addControl(new lib.NavigationControl(), "top-right");
+      // The library doesn't put the snow and the land back once the graphics have been lost, as when a phone has kept the page asleep. A new map does.
+      m.on("webglcontextrestored", () => setAttempt((n) => n + 1));
       if (start.at) m.jumpTo({ center: [start.at[1], start.at[0]], zoom: start.at[2], padding: room() });
       // From the forecast it starts high up and swoops down to the place, below.
       else if (start.pin) m.jumpTo({ center: [start.pin.lon, start.pin.lat], zoom: 5, padding: room() });
@@ -233,13 +239,13 @@ export default function SnowMap() {
       canvas.setAttribute("aria-label", "Snow map. Arrow keys move it, plus and minus zoom, and Enter reads the snow at its center.");
 
       const pick = (lat: number, lon: number) => {
-        // A spot near home, or a map still centered on it, would give the location away. One degree is about 100 km.
-        const h = home.current, c = m.getCenter().wrap();
-        if (h && Math.min(Math.hypot(lat - h.lat, lon - h.lon), Math.hypot(c.lat - h.lat, c.lng - h.lon)) > 1) home.current = null;
+        const h = home.current, c = m.getCenter().wrap(), spot = { lat, lon, name: "" };
         setNote("");
         tap();
         setShut(true);
-        setView((v) => ({ ...v, pin: { lat, lon, name: "", own: !!home.current } }));
+        // Where the map is goes on record too, if it hasn't moved yet: a map that is made again with a spot and no
+        // position flies to the spot, as it does on arriving from the forecast.
+        setView((v) => ({ ...v, at: v.at ?? [c.lat, c.lng, m.getZoom()], pin: { ...spot, own: !!h && ownSpot(h, spot) } }));
         // On a phone the reading makes the panel taller: keep the spot above it.
         requestAnimationFrame(() => {
           const under = m.project([lon, lat]).y - panel.current!.getBoundingClientRect().top + 40;
@@ -354,13 +360,17 @@ export default function SnowMap() {
     };
   }, [pin, meta]);
 
-  // Whether you could make snow there. Asked again on a return to the page, as "now" may be hours later; a recent answer
-  // comes from the cache.
+  // On a return to the page "now" may be hours later. Whether you could make snow is asked again (a recent answer comes
+  // from the cache), and if NOAA has sent a newer snow map since, the map is made again with it.
   useEffect(() => {
-    const again = () => document.visibilityState === "visible" && setSeen((n) => n + 1);
+    const again = () => {
+      if (document.visibilityState !== "visible") return;
+      setSeen((n) => n + 1);
+      if (meta) json<Meta>(`${tilesAt()}/meta.json`, { cache: "no-cache" }).then((now) => now.time !== meta.time && setAttempt((n) => n + 1), () => {});
+    };
     document.addEventListener("visibilitychange", again);
     return () => document.removeEventListener("visibilitychange", again);
-  }, []);
+  }, [meta]);
   useEffect(() => {
     if (!pin) return;
     const key = keyOf(pin), stop = new AbortController();
@@ -380,19 +390,20 @@ export default function SnowMap() {
     setMenu(false);
     setSearchMsg("");
     locating.current++;
-    if (matchMedia("(pointer: fine)").matches) searchButton.current?.focus({ preventScroll: true });
+    // Only from the menu itself: a button elsewhere that flies the map keeps the keyboard's place.
+    if (menu && matchMedia("(pointer: fine)").matches) searchButton.current?.focus({ preventScroll: true });
   }
-  /** Flies to a place. `look` is for the famous ones: close in and leaning, so the mountains stand up. */
-  function goTo(p: Pin, own = false, look?: [number, number]) {
-    home.current = own ? p : null;
-    p = { ...p, own };
+  /** Flies to a place; `mine` is the visitor's own location. `look` is for the famous ones: close in and leaning, so the mountains stand up. */
+  function goTo(p: Pin, mine = false, look?: [number, number]) {
+    if (mine) home.current = p;
+    p = { ...p, own: !!home.current && ownSpot(home.current, p) };
     closeMenu();
     setNote("");
     tap();
     // Drawn at once, as the flight ends above the panel's new height.
     flushSync(() => {
       setShut(true);
-      // The old center goes too: it may be the visitor's home, and the map only reports the new one when it lands.
+      // The old center goes too: the map only reports the new one when it lands.
       setView((v) => ({ ...v, at: undefined, pin: p, tilt: look ?? v.tilt }));
     });
     map.current?.flyTo({ center: [p.lon, p.lat], zoom: look ? 11.4 : 9, padding: room(), ...(look && { pitch: look[0], bearing: look[1] }) });
@@ -420,11 +431,10 @@ export default function SnowMap() {
   }
   function wholeCountry() {
     const [w, s, e] = meta!.bounds;
-    home.current = null;
     tap();
     clear();
     setView((v) => ({ ...v, at: undefined }));
-    map.current?.fitBounds([w, s, e, 50], { padding: room(), absolutePadding: true, pitch: solid ? 40 : 0, bearing: 0 });
+    map.current?.fitBounds([w, s, e, 50], { padding: room(), absolutePadding: true, pitch: solid ? FAR_TILT : 0, bearing: 0 });
   }
 
   /** Folds the panel on a phone, or unfolds it, from wherever a finger left it. */
@@ -468,18 +478,19 @@ export default function SnowMap() {
     tap();
     setNote(solid ? "" : matchMedia("(pointer: coarse)").matches ? "Twist two fingers to turn, or slide them to tilt." : "Drag with the right button to turn and tilt the map, or hold Shift and use the arrow keys.");
     // Leaning far over the whole country would squeeze it against the horizon.
-    const m = map.current!, pitch = solid ? 0 : m.getZoom() < 4 ? 40 : 55;
+    const m = map.current!, pitch = solid ? 0 : m.getZoom() < 4 ? FAR_TILT : 55;
     setView((v) => ({ ...v, tilt: solid ? undefined : [pitch, 0] }));
     m.easeTo({ pitch, bearing: 0, duration: 1400 });
   }
   async function share() {
-    // The link leads to what's on screen, except when that is the visitor's own location.
-    const link = `${native() ? `${SITE}/map.html` : location.origin + location.pathname}${writeView(home.current ? { layer, from, tilt } : view)}`;
+    // The link leads to what's on screen, except the visitor's own spot and a map that is still near their home.
+    const query = shareView(view, home.current), hid = query !== writeView(view) && !query.includes("spot=");
+    const link = `${native() ? `${SITE}/map.html` : location.origin + location.pathname}${query}`;
     try {
       if (navigator.share && matchMedia("(pointer: coarse)").matches) await navigator.share({ title: "Snow map", url: link });
       else {
         await navigator.clipboard.writeText(link);
-        setNote(home.current ? "Link copied. It leaves out the place, to keep your location private." : "Link copied.");
+        setNote(hid ? "Link copied. It leaves out the place, to keep your location private." : "Link copied.");
       }
     } catch (e) {
       if ((e as Error).name !== "AbortError") setNote("Couldn’t copy the link: the browser didn’t allow it.");
@@ -551,7 +562,7 @@ export default function SnowMap() {
           <div className="smap-spot" aria-live="polite">
             <p className="smap-where">
               <b>{pinName(pin)}</b>
-              <button aria-label="Clear this spot" onClick={() => { clear(); map.current?.easeTo({ padding: room() }); }}><Icon d="M6 6l12 12M18 6 6 18" /></button>
+              <button aria-label="Clear this spot" onClick={() => { clear(); map.current?.easeTo({ padding: room() }); map.current?.getCanvas().focus({ preventScroll: true }); }}><Icon d="M6 6l12 12M18 6 6 18" /></button>
             </p>
             <div className="smap-read">
               {shown?.failed ? <p>Couldn’t read the snow there. Pick the spot again to retry.</p>

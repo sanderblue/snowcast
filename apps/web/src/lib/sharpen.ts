@@ -1,7 +1,7 @@
 // Draws the snow finer than NOAA's 1 km squares by following the lay of the land. The squares around a spot show how much
 // more snow there is higher up, and each point between them is then colored by its own height. It is an estimate, for the
 // picture only: every number the page gives is NOAA's own.
-import { decode, NONE, ODD, pixelAt, pixels, SIZE, type Meta } from "./snowmap";
+import { canvasIsExact, decode, NONE, ODD, PER_DEGREE, pixelAt, pixels, SIZE, type Meta } from "./snowmap";
 
 /**
  * How much of that difference to believe. Tested on December 30, 2026 in nine mountain areas, by averaging NOAA's squares
@@ -11,8 +11,6 @@ import { decode, NONE, ODD, pixelAt, pixels, SIZE, type Meta } from "./snowmap";
 const STRENGTH = 0.5;
 /** Hills lower than about this many metres say nothing about the snow, so flat land is only smoothed. */
 const HILL = 30;
-/** NOAA's grid: 120 squares to a degree. */
-const PER_DEGREE = 120;
 /** Glaciers aside, no square holds more than this many millimetres of depth: the legend's top. */
 const TOP = 3658;
 
@@ -74,16 +72,16 @@ function keep<T>(most: number, make: (key: string) => Promise<T>) {
   };
 }
 const snowTile = keep(12, async (url) => {
-  const mm = decode((await pixels(url)).image.data);
+  const mm = decode(await pixels(url));
   return Float32Array.from(mm, (v) => (v === NONE ? NaN : v === ODD ? TOP : Math.min(v, TOP)));
 });
-const landTile = keep(12, async (url) => metres((await pixels(url, AbortSignal.timeout?.(8000))).image.data));
+const landTile = keep(12, async (url) => metres(await pixels(url, AbortSignal.timeout?.(8000))));
 
 type At = (z: number, x: number, y: number) => string;
 const latAt = (y: number) => (Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180) / Math.PI;
 
 /** A tile finer than NOAA's finest. If the land doesn't load, the snow is smoothed instead. */
-export async function finerTile(snowAt: At, landAt: At, meta: Meta, z: number, x: number, y: number): Promise<ImageBitmap> {
+export async function finerTile(snowAt: At, landAt: At, meta: Meta, z: number, x: number, y: number, signal: AbortSignal): Promise<ImageBitmap> {
   const most = meta.zooms[1], [west, south, east, north] = meta.bounds, n = SIZE * 2 ** z, whole = SIZE * 2 ** most;
   const cols = Math.round((east - west) * PER_DEGREE), rows = Math.round((north - south) * PER_DEGREE);
   /** Where this tile's pixels fall on NOAA's grid, in squares from the middle of the first. */
@@ -105,11 +103,14 @@ export async function finerTile(snowAt: At, landAt: At, meta: Meta, z: number, x
     return Promise.all(jobs);
   };
   const { x: tw, y: tn } = pixelAt(north, west, most), { x: te, y: ts } = pixelAt(south, east, most);
-  const [snows, lands, high] = await Promise.all([
-    each((tx, ty) => (tx >= tw && tx <= te && ty >= tn && ty <= ts ? snowTile(snowAt(most, tx, ty)) : undefined)),
-    each((tx, ty) => landTile(landAt(most, tx, ty))).catch(() => undefined),
-    landTile(landAt(z, x, y)).catch(() => undefined),
-  ]);
+  const snows = await each((tx, ty) => (tx >= tw && tx <= te && ty >= tn && ty <= ts ? snowTile(snowAt(most, tx, ty)) : undefined));
+  // A flight asks for tiles all along its way and drops most of them again. The downloads and the work from here on are for those still wanted.
+  signal.throwIfAborted();
+  // shortcut: where a canvas alters what it gives back, the land's heights would be off by up to 256 m, so there the snow is only smoothed; reading them through a VideoFrame would keep the detail.
+  const [lands, high] = (await canvasIsExact())
+    ? await Promise.all([each((tx, ty) => landTile(landAt(most, tx, ty))).catch(() => undefined), landTile(landAt(z, x, y)).catch(() => undefined)])
+    : [];
+  signal.throwIfAborted();
   const snow = new Float32Array(wide * tall).fill(NaN), land = new Float32Array(wide * tall), count = new Uint8Array(wide * tall);
   for (let py = py0; py <= py1; py++) {
     const r = rowOf(py), ty = Math.floor(py / SIZE);
@@ -124,9 +125,7 @@ export async function finerTile(snowAt: At, landAt: At, meta: Meta, z: number, x
     }
   }
   const got = rules(snow, land.map((v, o) => v / count[o]), wide), known = lands && high;
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = SIZE;
-  const ctx = canvas.getContext("2d")!, image = ctx.createImageData(SIZE, SIZE), rgba = image.data;
+  const rgba = new Uint8ClampedArray(SIZE * SIZE * 4);
   for (let j = 0, o = 0; j < SIZE; j++) {
     for (let i = 0; i < SIZE; i++, o++) {
       const mm = between(got, us[i] - c0, vs[j] - r0, known ? high[o] : undefined);
@@ -135,6 +134,5 @@ export async function finerTile(snowAt: At, landAt: At, meta: Meta, z: number, x
       rgba[o * 4 + 3] = 255;
     }
   }
-  ctx.putImageData(image, 0, 0);
-  return createImageBitmap(canvas);
+  return createImageBitmap(new ImageData(rgba, SIZE));
 }

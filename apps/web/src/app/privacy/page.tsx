@@ -82,7 +82,10 @@ export default function Privacy() {
             at your place.
           </li>
           <li>When you pick a spot, its coordinates, rounded to about 1 km, are sent to Open-Meteo to check the weather there.</li>
-          <li>If the map is showing your own location, a link you share leaves the place out.</li>
+          <li>
+            Once the map has been to your own location, a link you share leaves out that place, a spot you pick within about 100 km
+            of it, and where the map is while it is that near. A town or mountain you chose by name is shared as it is.
+          </li>
         </ul>
 
         <h2>Town searches</h2>

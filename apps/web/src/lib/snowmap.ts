@@ -70,11 +70,16 @@ export const tileUrl = (root: string, meta: Meta) => (id: LayerId) => (z: number
 export async function depthAt(lat: number, lon: number): Promise<number | null> {
   const root = tilesAt(), res = await fetch(`${root}/meta.json`, { cache: "no-cache" });
   if (!res.ok) return null;
-  const meta = (await res.json()) as Meta, mm = await valueAt(tileUrl(root, meta)("depth"), meta, lat, lon);
+  const meta = (await res.json()) as Meta;
+  // The forecast shows this without a date, so not once the map has gone a week without new snow from NOAA.
+  if (Date.now() - Date.parse(meta.time) > 7 * 864e5) return null;
+  const mm = await valueAt(tileUrl(root, meta)("depth"), meta, lat, lon);
   return mm === ODD ? null : mm;
 }
 
 export const SIZE = 512;
+/** NOAA's grid: 120 squares to a degree. */
+export const PER_DEGREE = 120;
 /** Marks a pixel NOAA gives no value for. No snow is that deep: the data stops at 32,767. */
 export const NONE = 0xffff;
 /** Marks one where its number can't be right: deeper than any snow measured in the US. */
@@ -95,21 +100,73 @@ export function decode(rgba: ArrayLike<number>): Uint16Array {
   return mm;
 }
 
+/**
+ * One of our own tiles, byte for byte, as red, green, blue and alpha. Reading it back from a canvas is less code, but
+ * Brave, Firefox and Safari's private windows alter what a page reads from one, so that it can't be used to tell
+ * visitors apart. In Brave that made one depth in a thousand wrong, some by ten inches.
+ */
+export async function unpng(file: ArrayBuffer): Promise<Uint8ClampedArray<ArrayBuffer>> {
+  // shortcut: reads only what scripts/snow-tiles.mjs writes (8-bit RGB, each row as its difference from the row above); any other image goes to the canvas.
+  const odd = new Error("Not one of our tiles"), at = new DataView(file), parts: Uint8Array<ArrayBuffer>[] = [];
+  if (at.getUint32(16) !== SIZE || at.getUint32(20) !== SIZE || at.getUint16(24) !== 0x0802 || at.getUint8(28)) throw odd;
+  for (let o = 8; o < file.byteLength; o += at.getUint32(o) + 12)
+    if (at.getUint32(o + 4) === 0x49444154) parts.push(new Uint8Array(file, o + 8, at.getUint32(o))); // "IDAT"
+  const raw = new Uint8Array(await new Response(new Blob(parts).stream().pipeThrough(new DecompressionStream("deflate"))).arrayBuffer());
+  const row = SIZE * 3 + 1, above = SIZE * 4, out = new Uint8ClampedArray(SIZE * above);
+  if (raw.length !== row * SIZE) throw odd;
+  for (let j = 0, o = 0; j < SIZE; j++) {
+    if (raw[j * row] !== 2) throw odd;
+    for (let i = j * row + 1; i < (j + 1) * row; i += 3, o += 4) {
+      for (let k = 0; k < 3; k++) out[o + k] = (raw[i + k] + (j ? out[o + k - above] : 0)) & 255;
+      out[o + 3] = 255;
+    }
+  }
+  return out;
+}
+
+let scratch: CanvasRenderingContext2D | undefined;
+/** Any other image's pixels, read from a canvas. One canvas serves them all: iPhones limit how much canvas a page may hold. */
+async function drawn(file: Blob) {
+  const image = await createImageBitmap(file, { colorSpaceConversion: "none", premultiplyAlpha: "none" });
+  if (!scratch) {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = SIZE;
+    scratch = canvas.getContext("2d", { willReadFrequently: true })!;
+  }
+  scratch.clearRect(0, 0, SIZE, SIZE);
+  scratch.drawImage(image, 0, 0);
+  image.close();
+  return scratch.getImageData(0, 0, SIZE, SIZE).data;
+}
+let exact: Promise<boolean> | undefined;
+/**
+ * Whether a canvas here gives back an image's own pixels (see `unpng`). The first of our tiles is read both ways to find
+ * out. Until then it is taken to, as it is on iPhones before iOS 16.4, which can't unpack a tile themselves.
+ */
+export const canvasIsExact = () => exact ?? Promise.resolve(true);
+
+/** A 512-pixel tile's red, green, blue and alpha. */
+export async function pixels(url: string, signal?: AbortSignal): Promise<Uint8ClampedArray<ArrayBuffer>> {
+  const res = await fetch(url, { signal });
+  if (!res.ok) throw new Error(`${res.status} from ${url}`);
+  const file = await res.blob();
+  let rgba;
+  try {
+    rgba = await unpng(await file.arrayBuffer());
+  } catch {
+    return drawn(file);
+  }
+  if (!exact) {
+    const own = rgba.slice(); // The caller may change what it is handed before the canvas has been read.
+    exact = drawn(file).then((seen) => seen.every((v, i) => v === own[i]), () => false);
+  }
+  return rgba;
+}
+
 /** Decoded tiles take half a megabyte each, so only the last few are kept. */
 const KEEP = 16;
 const tiles = new Map<string, Promise<Uint16Array>>();
-export async function pixels(url: string, signal?: AbortSignal) {
-  const res = await fetch(url, { signal });
-  if (!res.ok) throw new Error(`${res.status} from ${url}`);
-  const image = await createImageBitmap(await res.blob(), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = SIZE;
-  const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
-  ctx.drawImage(image, 0, 0);
-  image.close();
-  return { ctx, image: ctx.getImageData(0, 0, SIZE, SIZE) };
-}
-const load = async (url: string) => decode((await pixels(url)).image.data);
+const load = async (url: string) => decode(await pixels(url));
 
 /** One of NOAA's tiles as it is. The numbers are in its colors, so the browser must not adjust them. */
 export async function plainTile(url: string, signal: AbortSignal): Promise<ImageBitmap> {
@@ -126,10 +183,9 @@ const top = (layer: LayerId) => LAYERS[layer].F[RAMP.length - 1] * mmPer("F");
  * up to 32,767 mm, the most its files can store, and would stand over the map like towers.
  */
 export async function shapeTile(url: string, layer: LayerId, signal: AbortSignal): Promise<ImageBitmap> {
-  const { ctx, image } = await pixels(url, signal);
-  cap(image.data, top(layer));
-  ctx.putImageData(image, 0, 0);
-  return createImageBitmap(ctx.canvas);
+  const rgba = await pixels(url, signal);
+  cap(rgba, top(layer));
+  return createImageBitmap(new ImageData(rgba, SIZE));
 }
 export function cap(rgba: Uint8ClampedArray, max: number) {
   const most = Math.round(max);
@@ -142,6 +198,12 @@ export async function valueAt(url: (z: number, x: number, y: number) => string, 
   const [w, s, e, n] = meta.bounds;
   if (lon < w || lon > e || lat < s || lat > n) return null;
   const z = Math.max(meta.zooms[0], Math.min(meta.zooms[1], Math.floor(zoom)));
+  // A pixel of the closest tiles is smaller than one of NOAA's squares and holds the square under its own middle. Near
+  // a square's edge that is the one next door, so the point is read at the middle of its own square.
+  if (z === meta.zooms[1]) {
+    lon = w + (Math.floor((lon - w) * PER_DEGREE) + 0.5) / PER_DEGREE;
+    lat = n - (Math.floor((n - lat) * PER_DEGREE) + 0.5) / PER_DEGREE;
+  }
   const { x, y, i } = pixelAt(lat, lon, z);
   const key = url(z, x, y);
   const tile = tiles.get(key) ?? load(key);
@@ -157,7 +219,7 @@ export async function valueAt(url: (z: number, x: number, y: number) => string, 
   }
 }
 
-/** `own` marks the visitor's own location, or a spot near it: it never goes in an address. */
+/** `own` marks the visitor's own location, or a spot they picked near it (see `ownSpot`): it never goes in an address. */
 export interface Pin { lat: number; lon: number; name: string; own?: boolean }
 /** What to call a spot that isn't a town: "39.64°N 106.37°W". */
 export const pinName = (p: Pin) =>
@@ -175,11 +237,30 @@ export function writeView(v: View): string {
     q.set("spot", `${v.pin.lat.toFixed(4)},${v.pin.lon.toFixed(4)}`);
     if (v.pin.name) q.set("name", v.pin.name);
   }
-  return q.size ? `?${q.toString().replaceAll("%2C", ",")}` : "";
+  const text = q.toString(); // Not q.size: iPhones before iOS 17 don't have it.
+  return text ? `?${text.replaceAll("%2C", ",")}` : "";
 }
+
+type Point = { lat: number; lon: number };
+/** Whether a point would give the visitor's own location away. One degree is about 100 km. */
+export const nearHome = (home: Point, p: Point) => Math.hypot(p.lat - home.lat, p.lon - home.lon) <= 1;
+/**
+ * Whether a spot is the visitor's own: their location itself, whatever it is called, or a spot they picked on the map
+ * near it. A town or mountain they chose by name is theirs to share, however near.
+ */
+export const ownSpot = (home: Point, p: Pin) => Math.hypot(p.lat - home.lat, p.lon - home.lon) < 0.001 || (!p.name && nearHome(home, p));
+/**
+ * What a shared link says: everything on screen, but never the visitor's own spot, nor where the map is while that is
+ * near their home. `home` is their location once the map has been told it, for the rest of the visit: a flight away from
+ * it can be cut short, and they can come back.
+ */
+export const shareView = (v: View, home: Point | null) =>
+  writeView({ ...v, at: home && v.at && nearHome(home, { lat: v.at[0], lon: v.at[1] }) ? undefined : v.at, pin: v.pin?.own ? undefined : v.pin });
 
 /** As far as the map leans, in degrees from straight down. */
 export const MAX_TILT = 70;
+/** And as far as it leans over the whole country: further squeezes it against the horizon. */
+export const FAR_TILT = 40;
 
 /** Reads a link back. Anyone can edit one, so whatever doesn't make sense is ignored. */
 export function readView(search: string): View {
@@ -190,11 +271,13 @@ export function readView(search: string): View {
   };
   const from = Number(q.get("over"));
   const at = nums("at", 3), tilt = nums("tilt", 2), pin = nums("spot", 2);
+  const lean = tilt && tilt[0] >= 0 && tilt[0] <= MAX_TILT ? tilt : undefined;
   return {
     layer: q.get("layer") === "water" ? "water" : "depth",
     from: Number.isInteger(from) && from > 0 && from < RAMP.length ? from : 0,
     ...(at && { at: at as [number, number, number] }),
-    ...(tilt && tilt[0] >= 0 && tilt[0] <= MAX_TILT && { tilt: tilt as [number, number] }),
+    // A lean without a place is over the whole country, north up: a link that left the visitor's own place out is one.
+    ...(lean && { tilt: (at || pin ? lean : [Math.min(FAR_TILT, lean[0]), 0]) as [number, number] }),
     ...(pin && { pin: { lat: pin[0], lon: pin[1], name: (q.get("name") ?? "").slice(0, 80) } }),
   };
 }

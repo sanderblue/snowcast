@@ -14,11 +14,12 @@ it("gives a ridge more snow than the valley beside it, but only half as much as 
   const r = rules(snow, land, N), at = (height: number) => between(r, 5, 5, height);
   expect(at(1700)).toBeGreaterThan(at(1500));
   expect(at(1700) - at(1500)).toBeGreaterThan(80);
-  expect(at(1700) - at(1500)).toBeLessThan(101);
+  expect(at(1700) - at(1500)).toBeLessThan(95);
 });
 
 it("only smooths flat land, and where the height isn't known", () => {
-  const bumpy = land.map((_, i) => 200 + (i % 3)), r = rules(snow, bumpy, N);
+  // A metre a square to the east, with the same snow: taken at its word, four metres up would be 200 mm more.
+  const bumpy = land.map((_, i) => 200 + (i % N)), r = rules(snow, bumpy, N);
   expect(Math.abs(between(r, 5, 5, 204) - between(r, 5, 5, 200))).toBeLessThan(20);
   expect(between(rules(snow, land, N), 5.5, 5, undefined)).toBe(550);
 });

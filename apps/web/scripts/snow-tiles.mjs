@@ -96,8 +96,10 @@ export function tilePixels(g, z, x, y) {
         for (let r = rows[j][0]; r <= rows[j][1]; r++) {
           for (let c = cols[i][0]; c <= cols[i][1]; c++) {
             const at = r * g.cols + c, v = g.cells[at];
+            // No value is -9999. Nothing else below zero is a measurement either, and it couldn't be stored.
+            if (v === g.none || v < 0) continue;
             if (g.odd[at]) odd = v;
-            else if (v !== g.none) { sum += v; n++; }
+            else { sum += v; n++; }
           }
         }
       }
@@ -108,11 +110,14 @@ export function tilePixels(g, z, x, y) {
   return px;
 }
 
-/** The famous places on one tile that have snow, read from its pixels, so each shows the number a tap on the map gives. */
-export function spotsIn(px, z, x, y) {
-  const n = SIZE * 2 ** z;
+/**
+ * The famous places on one tile that have snow, read from its pixels, so each shows the number a tap on the map gives:
+ * like a tap, in the middle of the place's cell (see `valueAt` in src/lib/snowmap.ts).
+ */
+export function spotsIn(g, px, z, x, y) {
+  const n = SIZE * 2 ** z, per = g.cols / (g.east - g.west), mid = (cells) => (Math.floor(cells) + 0.5) / per;
   return SPOTS.flatMap(([name, lat, lon]) => {
-    const i = Math.floor(xOf(lon) * n) - x * SIZE, j = Math.floor(yOf(lat) * n) - y * SIZE;
+    const i = Math.floor(xOf(g.west + mid((lon - g.west) * per)) * n) - x * SIZE, j = Math.floor(yOf(g.north - mid((g.north - lat) * per)) * n) - y * SIZE;
     if (i < 0 || j < 0 || i >= SIZE || j >= SIZE) return [];
     const o = (j * SIZE + i) * 3, mm = px.readUInt16BE(o);
     return px[o + 2] || !mm ? [] : [{ name, lat, lon, mm }];
@@ -183,7 +188,7 @@ async function main() {
         mkdirSync(`${tmp}/${name}/${z}/${x}`, { recursive: true });
         for (let y = Math.floor(yOf(g.north) * n); y <= Math.floor(yOf(g.south) * n); y++) {
           const px = tilePixels(g, z, x, y);
-          if (name === "depth" && z === ZOOMS.at(-1)) spots.push(...spotsIn(px, z, x, y));
+          if (name === "depth" && z === ZOOMS.at(-1)) spots.push(...spotsIn(g, px, z, x, y));
           const image = png(px);
           writeFileSync(`${tmp}/${name}/${z}/${x}/${y}.png`, image);
           bytes += image.length;
@@ -202,8 +207,11 @@ async function main() {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   await main().catch((e) => {
+    rmSync(`${OUT}.new`, { recursive: true, force: true }); // Else the build would publish the half-made map too.
     // A code release must not wait for NOAA: with tiles left from an earlier run, publish those. The page shows their date.
-    if (!existsSync(`${OUT}/meta.json`)) throw e;
+    // The twice-daily run is only there for the new snow, so it fails instead: the site stays as it is and GitHub says so
+    // by mail. Otherwise a fault in this script would keep publishing the old snow for ever, unnoticed.
+    if (process.env.GITHUB_EVENT_NAME === "schedule" || !existsSync(`${OUT}/meta.json`)) throw e;
     console.warn(`::warning::Keeping the snow map from ${JSON.parse(readFileSync(`${OUT}/meta.json`)).time}: ${e.message}`);
   });
 }

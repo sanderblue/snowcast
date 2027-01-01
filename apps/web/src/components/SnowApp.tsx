@@ -303,7 +303,8 @@ export default function SnowApp() {
           <p className="eyebrow">Snowgun · <a href={pageLink("map")}>Snow map</a> · <a href={pageLink("how-it-works")}>How it works</a> · <a href={pageLink("privacy")}>Privacy</a></p>
           <p className="mute">
             Weather from <a href="https://open-meteo.com/">Open-Meteo</a>; the name of your location from{" "}
-            <a href="https://www.bigdatacloud.com/">BigDataCloud</a>; snow on the ground from <a href="https://nsidc.org/data/g02158">NOAA</a>. Wet bulb is calculated from temperature and relative humidity
+            <a href="https://www.bigdatacloud.com/">BigDataCloud</a>; snow on the ground from <a href="https://nsidc.org/data/g02158">NOAA</a>; the picture of the snow map is drawn from{" "}
+            <a href="https://mapterhorn.com/attribution">Mapterhorn</a> and <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> data. Wet bulb is calculated from temperature and relative humidity
             with the standard psychrometric equation at sea-level pressure. Forecasts are for a grid point near you: a thermometer in your yard is better.
           </p>
         </div>
